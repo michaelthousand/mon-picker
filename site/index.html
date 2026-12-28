@@ -348,7 +348,7 @@ function damage(P){ // every attack of yours into every popular Pokemon
       const ok=h.filter(x=>x.hi>0),pool=ok.some(x=>!x.slow&&x.m.id!=='futuresight')?ok.filter(x=>!x.slow&&x.m.id!=='futuresight'):ok;
       return{p:a.p,h,best:pool.sort((x,y)=>(y.lo+y.hi)-(x.lo+x.hi))[0]||null}})}});
   calcMemo={key,r};return r}
-const grade=h=>!h||!h.ko?0:h.lo>=100?4:h.hi>=100?3:h.ko.n===2&&h.ko.c>=.9||h.ko.n===1?2:1;
+const grade=(h,f,p)=>!h||!h.ko?0:h.lo>=100?saver(f)&&!h.m.multihit&&!(p.ab==='Mold Breaker'&&f.item!=='Focus Sash')?3:4:h.hi>=100?3:h.ko.n===2&&h.ko.c>=.9||h.ko.n===1?2:1;
 const saver=f=>f.item==='Focus Sash'?'Focus Sash':f.ab==='Sturdy'?'Sturdy':f.ab==='Disguise'?'Disguise':'';
 function calcs(){
   if(S.view!=='calc')return;const T=S.team.filter(Boolean),c=S.calc,say=h=>{$('cs').innerHTML=h;['chint','ch','cb'].forEach(i=>$(i).innerHTML='');$('ck').hidden=true};
@@ -359,13 +359,13 @@ function calcs(){
   if(!engine){if(engineState!=='loading'){const again=engineState==='error';engineState='loading';import('./calc.js'+(again?`?r=${Date.now()}`:'')).then(m=>{engine={...m,g:m.Generations.get(0)};engineState='ready';calcs()}).catch(e=>{console.error(e);engineState='error';if(S.view==='calc')say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>')})}
     return say('Loading damage calcs…')}
   if(!P.some(p=>p.s.moves.some(m=>m&&dex.moves.get(m).category!=='Status')))return say('Choose some attacking moves to see your damage.');
-  const R=damage(P).map(x=>({...x,g:Math.max(...x.by.map(y=>grade(y.best)))})),one=R.filter(x=>x.g===4),none=R.filter(x=>x.g<2),V=R.filter(x=>c.f==='all'||(c.f==='noko'?x.g<4:x.g<2));
+  const R=damage(P).map(x=>({...x,g:Math.max(...x.by.map(y=>grade(y.best,x.f,y.p)))})),one=R.filter(x=>x.g===4),none=R.filter(x=>x.g<2),V=R.filter(x=>c.f==='all'||(c.f==='noko'?x.g<4:x.g<2));
   $('ck').hidden=false;
   $('cs').textContent=`Your team has a guaranteed OHKO on ${one.length} of ${R.length}.${none.length?` No reliable 2HKO on ${and(none.slice(0,4).map(x=>name(x.f.o)))}${none.length>4?` and ${none.length-4} more`:''}.`:''}`;
-  $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Most used first. Tap a row for every move.${meta.sets?'':' Common spreads haven\'t loaded yet, so these assume no points.'}`;
+  $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Focus Sash and Sturdy count against a guaranteed OHKO. Most used first. Tap a row for every move.${meta.sets?'':' Common spreads haven\'t loaded yet, so these assume no points.'}`;
   const n=`--n:${P.length}`;$('ch').style.setProperty('--n',P.length);
   $('ch').innerHTML=P.map(p=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}</span>`).join('');
-  $('cb').innerHTML=V.map(x=>{const id=x.f.o.id,op=opened.has(id);return`<div><button class="fr" data-f="${esc(id)}" aria-expanded="${op}"><span class="ft">${disc(x.f.o)}<span class="nm">${esc(name(x.f.o))}</span><small>${esc(!x.f.o.mega&&x.f.item||'')}</small></span><span class="cg" style="${n}">${x.by.map(y=>{const b=y.best,k=['k0','','k2','kc','k1'][grade(b)];return`<span class="cl ${k}" aria-label="${esc(name(y.p.o))}: ${b?`${b.m.name} ${Math.floor(b.lo)} to ${Math.floor(b.hi)} percent`:'no damage'}">${b?b.lo>=100?`${Math.floor(b.lo)}+`:`${Math.floor(b.lo)}–${Math.floor(b.hi)}`:y.h.length?'0':'–'}</span>`}).join('')}</span></button>${op?detail(x):''}</div>`}).join('')||'<p class="hint">None. Your team handles all of them.</p>';
+  $('cb').innerHTML=V.map(x=>{const id=x.f.o.id,op=opened.has(id);return`<div><button class="fr" data-f="${esc(id)}" aria-expanded="${op}"><span class="ft">${disc(x.f.o)}<span class="nm">${esc(name(x.f.o))}</span><small>${esc(!x.f.o.mega&&x.f.item||'')}</small></span><span class="cg" style="${n}">${x.by.map(y=>{const b=y.best,k=['k0','','k2','kc','k1'][grade(b,x.f,y.p)];return`<span class="cl ${k}" aria-label="${esc(name(y.p.o))}: ${b?`${b.m.name} ${Math.floor(b.lo)} to ${Math.floor(b.hi)} percent`:'no damage'}">${b?b.lo>=100?`${Math.floor(b.lo)}+`:`${Math.floor(b.lo)}–${Math.floor(b.hi)}`:y.h.length?'0':'–'}</span>`}).join('')}</span></button>${op?detail(x):''}</div>`}).join('')||'<p class="hint">None. Your team handles all of them.</p>';
 }
 function detail({f,by:B}){const c=S.calc,sv=saver(f),e=ST.map(([k],i)=>f.sp[i]?`${f.sp[i]} ${SN[k]}`:'').filter(Boolean).join(', ');
   const who=[c.bulk==='top'?f.known?`${f.nature}, ${e}`:'No spread data, so no points':c.bulk==='none'?'Neutral nature, no points':'32 HP and 32 in the defense you hit, with a helpful nature',f.ab,f.item].filter(Boolean).join('. ');
