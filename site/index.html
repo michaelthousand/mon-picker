@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Mon picker</title>
-<meta name="claude:search" content="A Pokémon Champions team picker for Regulation M-D. Search or filter every legal Pokémon by name, type or ability, choose the base or Mega form, then build its set: abilities before and after Mega Evolving, four moves, item, nature and Stat Points. A Speed tab ranks the team against the most used Pokémon with Tailwind, Trick Room, weather and Choice Scarf. Crimson team tray above a long list with two-tone type discs. Also known as a VGC team builder or roster browser.">
+<meta name="claude:search" content="A Pokémon Champions team picker for Regulation M-D. Search or filter every legal Pokémon by name, type or ability, choose the base or Mega form, then build its set: abilities before and after Mega Evolving, four moves, item, nature and Stat Points. A Coverage tab shows shared weaknesses and what the team's moves hit, by weather and terrain. A Speed tab ranks the team against the most used Pokémon with Tailwind, Trick Room, weather and Choice Scarf. Crimson team tray above a long list with two-tone type discs. Also known as a VGC team builder or roster browser.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon Picker"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#b3132f">
@@ -16,9 +16,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;bo
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}
 .wrap{max-width:1100px;margin:auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 .pill{display:inline-block;padding:1px 9px;border-radius:5px;font-size:13px;font-weight:600;background:var(--c);color:var(--t)}
-.disc{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:linear-gradient(120deg,var(--a) 50%,var(--b) 50%);display:grid;place-items:center;font:700 17px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 2px #000a,0 0 2px #000a}
-.disc img{position:absolute;inset:-9%;width:118%;height:118%;max-width:none;object-fit:contain;opacity:0}.disc.has{color:transparent;text-shadow:none}.disc.has img{opacity:1}
-.disc.mega{box-shadow:0 0 0 3px var(--ring,var(--bg)),0 0 0 6px var(--ink)}
+.disc{position:relative;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 17px "Barlow Condensed",sans-serif;color:transparent}
+.disc img{position:absolute;inset:-4%;width:108%;height:108%;max-width:none;object-fit:contain}
+.disc.no{background:linear-gradient(120deg,var(--a) 50%,var(--b) 50%);color:#fff;text-shadow:0 1px 2px #000a,0 0 2px #000a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
@@ -28,7 +28,6 @@ h1{font-size:clamp(34px,7vw,46px)}header p{margin:0}
 #tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(min-width:760px){#tray{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #tray button{--ring:var(--red);min-height:122px;padding:12px 6px 10px;background:#0000002e;display:grid;justify-items:center;align-content:start;gap:7px;text-align:center}
-#tray .disc.mega{box-shadow:0 0 0 3px var(--red),0 0 0 6px #fff}
 #tray .nm{font-size:18px}#tray small{font-size:13px;line-height:1.2}
 #tray .empty{align-content:center;background:none;border:2px dashed #ffffff80}
 #note{margin-top:12px;font-weight:500}#note:empty{display:none}
@@ -71,13 +70,31 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .hint{margin:0 0 8px;color:var(--dim);font-size:15px}
 </style>
 <main class="wrap">
-<div class="tabs" id="tabs"><button data-v="pick">Pokémon</button><button data-v="speed">Speed</button></div>
+<div class="tabs" id="tabs"><button data-v="pick">Pokémon</button><button data-v="cov">Coverage</button><button data-v="speed">Speed</button></div>
 <section id="speed" hidden>
 <div><h2>Field</h2><div class="tg" id="tg"><button data-g="tw">Your Tailwind</button><button data-g="otw">Their Tailwind</button><button data-g="tr">Trick Room</button><button data-g="scarf">Their Choice Scarfs</button><button data-g="unb">Unburden active</button></div></div>
-<div class="two"><label>Weather or terrain<select id="wx"><option value="">None</option><option value="Chlorophyll">Sun</option><option value="Swift Swim">Rain</option><option value="Sand Rush">Sand</option><option value="Slush Rush">Snow</option><option value="Surge Surfer">Electric Terrain</option></select></label>
+<div class="two"><label>Weather<select id="wx"></select></label><label>Terrain<select id="ter"></select></label>
 <label>Assume opponents are<select id="opp"><option value="max">Fastest</option><option value="neu">Max points, neutral</option><option value="none">No points, neutral</option><option value="min">Slowest</option></select></label></div>
 <div><h2>Your team</h2><div id="mine"></div></div>
 <div><h2 id="oh">Turn order</h2><p class="hint" id="os"></p><div id="order"></div></div>
+</section>
+<style>
+#cov{padding-top:18px;display:grid;gap:26px}#cov h2{font-size:26px;margin-bottom:6px}#cov .two{margin-top:12px}.lead{margin:0;font-size:17px;font-weight:500}
+.gt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-variant-numeric:tabular-nums}.gt th:first-child{width:78px;text-align:left}.gt th{padding:0;font-weight:600}.gt thead .disc{width:40px;height:40px;margin:auto}
+.gt tbody .pill{display:block;text-align:center;padding:5px 0}.gt td{height:32px;text-align:center;border-radius:5px;background:var(--soft);font-weight:600;font-size:15px}
+.gt .w2{background:light-dark(#f3b9c1,#7a2434)}.gt .w4{background:light-dark(#b3132f,#e0314f);color:#fff}.gt .r2{background:light-dark(#cfe3f5,#1f3f5c)}.gt .r4{background:light-dark(#8fbfe8,#2f6596)}.gt .r0{background:light-dark(#1d1214,#f8eef0);color:light-dark(#fff,#1d1214)}.gt .ab{text-decoration:underline;text-underline-offset:3px}
+.mr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.mr .disc{width:44px;height:44px}.mvs{display:flex;flex-wrap:wrap;gap:6px 14px}.mvs span{display:inline-flex;gap:6px;align-items:center}
+.hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px}.hits div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center;padding:4px;background:var(--soft);border-radius:7px;font-size:15px;font-weight:600}.hits .pill{text-align:center;padding:5px 0}.hits .bad{background:light-dark(#f3b9c1,#7a2434)}
+.foes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 8px}.foes div{display:grid;justify-items:center;gap:4px;text-align:center;font-size:14px;line-height:1.2}
+.notes{margin:10px 0 0;padding-left:18px;font-size:15px;color:var(--dim)}
+</style>
+<section id="cov" hidden>
+<div><h2>Field</h2><div class="tg" id="set"></div><div class="two"><label>Weather<select id="cwx"></select></label><label>Terrain<select id="cter"></select></label></div>
+<div id="mg"></div></div>
+<div><h2>What hits you</h2><p class="lead" id="dl"></p><div id="dg" style="margin-top:12px"></div></div>
+<div><h2>What you hit</h2><p class="lead" id="ol"></p><p class="hint" style="margin-top:6px">How many of your Pokémon hit each type super effectively.</p><div id="oh2" class="hits" style="margin-top:12px"></div></div>
+<div><h2>Popular Pokémon you don't hit hard</h2><p class="hint" id="fl"></p><div id="fg" class="foes"></div></div>
+<div><h2>Your attacks on this field</h2><p class="hint">Type and base power after abilities, weather and terrain. Damage boosts such as sun on Fire moves come with the damage calcs.</p><div id="ma"></div></div>
 </section>
 <div id="pickv">
 <div class="tools">
@@ -123,14 +140,14 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 <script>
 {
 const TY={Normal:['#8d8f78',0],Fire:['#d9531e',0],Water:['#2f6fd0',0],Electric:['#f2c81f',1],Grass:['#3d8b37',0],Ice:['#7fd3d8',1],Fighting:['#a92b24',0],Poison:['#8c3f9c',0],Ground:['#d3ad55',1],Flying:['#93a5ee',1],Psychic:['#d93a73',0],Bug:['#96a51c',1],Rock:['#94812f',0],Ghost:['#5f4a8b',0],Dragon:['#5a35d6',0],Dark:['#4f3f35',0],Steel:['#a9adc4',1],Fairy:['#eb9fb8',1]};
-// Abilities that change a move's type. Every later screen should ask moveType(), never read move.type directly.
+// Abilities that change a move's type. Every later screen should ask moveNow(), never read move.type directly.
 const ATE={Aerilate:'Flying',Pixilate:'Fairy',Refrigerate:'Ice',Dragonize:'Dragon'};
 const OWNTYPE=['weatherball','terrainpulse','judgment','technoblast','multiattack','revelationdance','naturalgift','hiddenpower'];
 const RAGE={'Paldea Combat':'Fighting','Paldea Blaze':'Fire','Paldea Aqua':'Water'};
 const ST=[['hp','HP'],['atk','Attack'],['def','Defense'],['spa','Sp. Atk'],['spd','Sp. Def'],['spe','Speed']],SN=Object.fromEntries(ST);
 const MULTI=['Meowstic','Tatsugiri'];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),KEY='mon-picker-v1';
-let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{}},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
+let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
 const name=o=>o.mega?`Mega ${o.species}${o.form.slice(4)}`:o.species+(o.form?` (${o.form})`:'');
 const col=t=>`--c:${TY[t][0]};--t:${TY[t][1]?'#1d1214':'#fff'}`;
 const pill=t=>TY[t]?`<span class="pill" style="${col(t)}">${t}</span>`:'';
@@ -140,9 +157,9 @@ function icons(o){const f=o.form,b=o.species.toLowerCase().replace(/[^a-z0-9]/g,
   const c=o.mega?`Mega ${o.species}${f.slice(4)}`:REG[f]?`${REG[f]} ${o.species}`:f.startsWith('Paldea ')?`Paldean ${o.species} ${f.slice(7)} Breed`:o.species==='Rotom'&&f?`Rotom ${f}`:f?'':o.species;
   const u=[`https://play.pokemonshowdown.com/sprites/gen5/${b}${x?'-'+x:''}.png`];if(c)u.unshift(`https://championsbattledata.com/pokemon_champions_assets/pokemon/${encodeURIComponent(c)}.png`);return u}
 const good=new Map(); // remembers which address worked, so redraws don't retry or flicker
-const disc=o=>{const g=good.get(o.sid),u=g===undefined?icons(o):g?[g]:[];return`<span class="disc${o.mega?' mega':''}${g?' has':''}" style="--a:${TY[o.types[0]][0]};--b:${TY[o.types[1]||o.types[0]][0]}" aria-hidden="true">${esc(o.species.replace(/[^A-Za-z]/g,'').slice(0,2))}${u.length?`<img alt="" loading="lazy" decoding="async" data-sid="${esc(o.sid)}" data-next="${esc(u[1]||'')}" src="${esc(u[0])}">`:''}</span>`};
-document.addEventListener('load',e=>{const t=e.target;if(t.dataset?.sid){good.set(t.dataset.sid,t.src);t.parentNode?.classList.add('has')}},true);
-document.addEventListener('error',e=>{const t=e.target;if(!t.dataset?.sid)return;if(t.dataset.next){t.src=t.dataset.next;t.dataset.next=''}else{if(navigator.onLine)good.set(t.dataset.sid,'');t.remove()}},true);
+const disc=o=>{const g=good.get(o.sid),u=g===undefined?icons(o):g?[g]:[];return`<span class="disc${o.mega?' mega':''}${g===''?' no':''}" style="--a:${TY[o.types[0]][0]};--b:${TY[o.types[1]||o.types[0]][0]}" aria-hidden="true">${esc(o.species.replace(/[^A-Za-z]/g,'').slice(0,2))}${u.length?`<img alt="" loading="lazy" decoding="async" data-sid="${esc(o.sid)}" data-next="${esc(u[1]||'')}" src="${esc(u[0])}">`:''}</span>`};
+document.addEventListener('load',e=>{const t=e.target;if(t.dataset?.sid){good.set(t.dataset.sid,t.src)}},true);
+document.addEventListener('error',e=>{const t=e.target;if(!t.dataset?.sid)return;if(t.dataset.next){t.src=t.dataset.next;t.dataset.next=''}else{if(navigator.onLine)good.set(t.dataset.sid,'');t.parentNode?.classList.add('no');t.remove()}},true);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const slotOf=o=>S.team.findIndex(s=>s&&by[s.id].dex===o.dex);
 const bases=o=>{const b=D.filter(x=>x.dex===o.dex&&!x.mega);return MULTI.includes(o.species)?b:b.slice(0,1)};
@@ -165,13 +182,22 @@ function toForm(s,id){const o=by[id],was=by[s.id];
   return norm({...s,id,base:o.mega?(was.mega?s.base:was.id):id,pre:was.mega?s.pre:s.ability,ability:o.mega?o.abilities[0]:was.mega?s.pre:s.ability})}
 function moveIds(b){const own=learn[b.sid]?.learnset,root=b.species.toLowerCase().replace(/[^a-z0-9]/g,'');
   return Object.keys(own&&Object.keys(own).length?own:learn[root]?.learnset||{})}
-function moveType(m,ability,form){
-  if(m.id==='ragingbull'&&RAGE[form])return RAGE[form];
-  if(ability==='Liquid Voice'&&m.flags?.sound)return'Water';
-  if(ATE[ability]&&m.type==='Normal'&&m.category!=='Status'&&!OWNTYPE.includes(m.id))return ATE[ability];
-  return m.type}
-const typeInfo=(m,s)=>{const o=by[s.id],b=baseOf(s),t=moveType(m,s.ability,o.form),p=o.mega?moveType(m,s.pre,b.form):t;
-  return{t,why:t!==m.type?(m.id==='ragingbull'?'':s.ability):'',before:p!==t?p:''}};
+const WB={sun:'Fire',rain:'Water',sand:'Rock',snow:'Ice'},TP={electric:'Electric',grassy:'Grass',psychic:'Psychic',misty:'Fairy'};
+// The one place that decides what a move really is. c: {ability, form, types, wx, ter, air}
+function moveNow(m,c){
+  const wx=c.ability==='Mega Sol'?'sun':c.wx,ter=c.air?'':c.ter;let t=m.type,p=m.basePower,why='';
+  if(m.id==='weatherball'){if(wx){t=WB[wx];p=100;why=c.ability==='Mega Sol'?'Mega Sol':''}}
+  else if(m.id==='terrainpulse'){if(ter){t=TP[ter];p=100}}
+  else if(m.id==='ragingbull')t=RAGE[c.form]||t;
+  else if(m.id==='revelationdance')t=c.types?.[0]||t;
+  else if(c.ability==='Liquid Voice'&&m.flags?.sound){t='Water';why=c.ability}
+  else if(ATE[c.ability]&&t==='Normal'&&m.category!=='Status'&&!OWNTYPE.includes(m.id)){t=ATE[c.ability];why=c.ability}
+  if((m.id==='solarbeam'||m.id==='solarblade')&&['rain','sand','snow'].includes(wx))p/=2;
+  if(m.id==='expandingforce'&&ter==='psychic')p*=1.5;
+  if(m.id==='risingvoltage'&&c.ter==='electric')p*=2;
+  return{t,p,why:t===m.type&&why!=='Mega Sol'?'':why}}
+const typeInfo=(m,s)=>{const o=by[s.id],b=baseOf(s),n=moveNow(m,{ability:s.ability,form:o.form,types:o.types}),q=o.mega?moveNow(m,{ability:s.pre,form:b.form,types:b.types}).t:n.t;
+  return{t:n.t,p:n.p,why:n.why,before:q!==n.t?q:''}};
 const stat=(k,bs,s)=>{const n=dex.natures.get(s.nature),v=bs[k]+s.sp[k];return k==='hp'?v+75:Math.floor((v+20)*(n.plus===k?110:n.minus===k?90:100)/100)};
 
 function tray(){
@@ -191,12 +217,12 @@ function list(){
   $('types').classList.toggle('on',S.types.length>0);
   document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',S.types.includes(b.dataset.t)));
 }
-const all=()=>{tray();list();speed();save()};
-const WX=['Chlorophyll','Swift Swim','Sand Rush','Slush Rush','Surge Surfer'];
+const all=()=>{tray();list();views();save()};
+const WXA={sun:'Chlorophyll',rain:'Swift Swim',sand:'Sand Rush',snow:'Slush Rush'};
 // Final in-battle Speed: stat, then item, ability and Tailwind multipliers together, rounding halves down.
 function fast(st,ab,item,tail){const g=S.spd,tags=[];let m=1;
   if(item==='Choice Scarf'){m*=1.5;tags.push('Choice Scarf')}if(item==='Iron Ball'){m*=.5;tags.push('Iron Ball')}
-  const a=[].concat(ab).find(x=>g.wx&&x===g.wx||g.unb&&x==='Unburden');if(a){m*=2;tags.push(a)}
+  const a=[].concat(ab).find(x=>x===WXA[S.field.wx]||S.field.ter==='electric'&&x==='Surge Surfer'||g.unb&&x==='Unburden');if(a){m*=2;tags.push(a)}
   if(tail){m*=2;tags.push('Tailwind')}return{v:Math.ceil(st*m-.5),tags}}
 function mySpeeds(){const r=[];S.team.forEach((s,i)=>{if(!s)return;const o=by[s.id],b=baseOf(s),t=S.spd.tw;
   const row=(f,ab,tag)=>{const x=fast(stat('spe',dex.species.get(f.sid).baseStats,s),ab,o.mega?null:s.item,t);r.push({i,me:1,o:f,v:x.v,tags:[tag,...x.tags].filter(Boolean)})};
@@ -204,10 +230,61 @@ function mySpeeds(){const r=[];S.team.forEach((s,i)=>{if(!s)return;const o=by[s.
 function foes(){const g=S.spd,p={max:[32,110],neu:[32,100],none:[0,100],min:[0,90]}[g.opp||'max'],bs={},r=[];D.forEach(o=>bs[o.sid]=o);
   [...meta.base.map(x=>x[0]),...meta.mega].forEach(k=>{const o=bs[k];if(!o)return;const st=Math.floor((dex.species.get(k).baseStats.spe+p[0]+20)*p[1]/100);
     const add=it=>{const x=fast(st,o.abilities,it,g.otw);r.push({o,v:x.v,tags:x.tags,scarf:!!it})};add(null);if(g.scarf&&!o.mega)add('Choice Scarf')});return r}
+function views(){['pick','cov','speed'].forEach(v=>$(v==='pick'?'pickv':v).hidden=S.view!==v);
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
+  for(const p of['','c']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();coverage()}
+// Type chart, attacker first: [super effective, resisted, no effect]
+const CH={Normal:['','Rock Steel','Ghost'],Fire:['Grass Ice Bug Steel','Fire Water Rock Dragon',''],Water:['Fire Ground Rock','Water Grass Dragon',''],Electric:['Water Flying','Electric Grass Dragon','Ground'],Grass:['Water Ground Rock','Fire Grass Poison Flying Bug Dragon Steel',''],Ice:['Grass Ground Flying Dragon','Fire Water Ice Steel',''],Fighting:['Normal Ice Rock Dark Steel','Poison Flying Psychic Bug Fairy','Ghost'],Poison:['Grass Fairy','Poison Ground Rock Ghost','Steel'],Ground:['Fire Electric Poison Rock Steel','Grass Bug','Flying'],Flying:['Grass Fighting Bug','Electric Rock Steel',''],Psychic:['Fighting Poison','Psychic Steel','Dark'],Bug:['Grass Psychic Dark','Fire Fighting Poison Flying Ghost Steel Fairy',''],Rock:['Fire Ice Flying Bug','Fighting Ground Steel',''],Ghost:['Psychic Ghost','Dark','Normal'],Dragon:['Dragon','Steel','Fairy'],Dark:['Psychic Ghost','Fighting Dark Fairy',''],Steel:['Ice Rock Fairy','Fire Water Electric Steel',''],Fairy:['Fighting Dragon Dark','Fire Poison Steel','']};
+const X=(a,d)=>{const c=CH[a];return c[0].split(' ').includes(d)?2:c[1].split(' ').includes(d)?.5:c[2].split(' ').includes(d)?0:1};
+// Abilities that change what a Pokemon takes from a type
+const IMM={Levitate:'Ground',Eelevate:'Ground','Earth Eater':'Ground','Flash Fire':'Fire','Water Absorb':'Water','Dry Skin':'Water','Storm Drain':'Water','Volt Absorb':'Electric','Motor Drive':'Electric','Lightning Rod':'Electric','Sap Sipper':'Grass'};
+const TAKE={'Thick Fat':{Fire:.5,Ice:.5},Heatproof:{Fire:.5},'Water Bubble':{Fire:.5},'Purifying Salt':{Ghost:.5},'Dry Skin':{Fire:1.25},Fluffy:{Fire:2}};
+const DRAW={'Lightning Rod':'Electric','Storm Drain':'Water'};
+function takes(a,types,ab,item){let raw=types.reduce((v,d)=>v*X(a,d),1);const plainv=raw;
+  if(a==='Ground'&&item==='Iron Ball'&&types.includes('Flying'))raw=types.filter(d=>d!=='Flying').reduce((v,d)=>v*X(a,d),1);
+  else if(IMM[ab]===a&&!(a==='Ground'&&item==='Iron Ball'))raw=0;else if(a==='Ground'&&item==='Air Balloon')raw=0;
+  raw*=TAKE[ab]?.[a]??1;if((ab==='Filter'||ab==='Solid Rock')&&raw>1)raw*=.75;return{v:raw,ch:raw!==plainv}}
+const FIXED=['nightshade','seismictoss','superfang','ruination','naturesmadness','endeavor','counter','mirrorcoat','metalburst','comeuppance','finalgambit','bide','fissure','horndrill','guillotine','sheercold','struggle'];
+function hit(m,n,ab,types){return types.reduce((v,d)=>{let e=X(n.t,d);
+  if(m.id==='freezedry'&&d==='Water')e=2;if(m.id==='flyingpress')e*=X('Flying',d);
+  if((ab==='Scrappy'||ab==="Mind's Eye")&&d==='Ghost'&&(n.t==='Normal'||n.t==='Fighting'))e=1;return v*e},1)}
+const SETS={Drought:['wx','sun'],Drizzle:['wx','rain'],'Sand Stream':['wx','sand'],'Snow Warning':['wx','snow'],'Electric Surge':['ter','electric'],'Grassy Surge':['ter','grassy'],'Psychic Surge':['ter','psychic']};
+const SETM={sunnyday:['wx','sun'],raindance:['wx','rain'],sandstorm:['wx','sand'],snowscape:['wx','snow'],chillyreception:['wx','snow'],electricterrain:['ter','electric'],grassyterrain:['ter','grassy'],psychicterrain:['ter','psychic'],mistyterrain:['ter','misty']};
+const LBL={sun:'Sun',rain:'Rain',sand:'Sand',snow:'Snow',electric:'Electric Terrain',grassy:'Grassy Terrain',psychic:'Psychic Terrain',misty:'Misty Terrain'};
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1),num=v=>({0:'0',.25:'¼',.5:'½',1:'',1.25:'1¼',1.5:'1½'})[v]??String(+v.toFixed(2));
+function coverage(){
+  if(S.view!=='cov')return;const T=S.team.filter(Boolean),F=S.field,wait=!dex||!meta;
+  if(wait||!T.length){['set','mg','dg','oh2','fg','ma','ol','fl'].forEach(i=>$(i).innerHTML='');$('dl').innerHTML=wait?(dexState==='loading'?'Loading moves…':'Moves didn\'t load. Check your connection. <button class="lnk" data-retry="1">Try again</button>'):'Add Pokémon to your team to see what they cover.';return}
+  // one Mega at a time, chosen here
+  const M=T.filter(s=>by[s.id].mega);if(S.mega!==''&&!M.some(s=>s.id===S.mega))S.mega=M[0]?.id??null;
+  $('mg').innerHTML=M.length?`<p class="hint" style="margin:14px 0 6px">Mega Evolved</p><div class="tg">${M.map(s=>`<button data-m="${esc(s.id)}" aria-pressed="${S.mega===s.id}">${esc(name(by[s.id]))}</button>`).join('')}<button data-m="" aria-pressed="${S.mega===''}">None yet</button></div>`:'';
+  const P=T.map(s=>{const up=by[s.id].mega&&S.mega===s.id,o=up?by[s.id]:baseOf(s),ab=by[s.id].mega&&!up?s.pre:s.ability;return{s,o,ab,item:s.item,air:(o.types.includes('Flying')||ab==='Levitate'||ab==='Eelevate'||s.item==='Air Balloon')&&s.item!=='Iron Ball'}});
+  const su={};P.forEach(({s,o,ab})=>{const add=(z,w)=>{if(z)(su[z.join()]??=new Set).add(name(o))};add(SETS[ab]);s.moves.forEach(m=>add(SETM[m]))});
+  $('set').innerHTML=Object.entries(su).map(([k,n])=>{const[a,w]=k.split(',');return`<button data-k="${a}" data-w="${w}" aria-pressed="${F[a]===w}">${LBL[w]} from ${esc(and([...n]))}</button>`}).join('');
+  // defence
+  const TT=Object.keys(TY),G=TT.map(t=>({t,c:P.map(p=>takes(t,p.o.types,p.ab,p.item))})).map(g=>({...g,w:g.c.filter(x=>x.v>1).length,r:g.c.filter(x=>x.v<1).length}));
+  const gap=G.filter(g=>g.w>1&&g.w>g.r).sort((a,b)=>(b.w-b.r)-(a.w-a.r)||b.w-a.w);
+  $('dl').textContent=gap.length?`Watch for ${and(gap.slice(0,3).map(g=>`${g.t} (${g.w} weak, ${g.r||'none'} resist)`))}.`:'No type hits more of your team hard than you have answers for.';
+  const cls=v=>v===0?'r0':v>=3?'w4':v>1?'w2':v<=.25?'r4':v<1?'r2':'';
+  const nt=[];if(G.some(g=>g.c.some(x=>x.ch)))nt.push('Underlined numbers are changed by an ability or item.');
+  P.forEach(p=>{if(DRAW[p.ab])nt.push(`${name(p.o)}'s ${p.ab} also protects its partner by drawing in single-target ${DRAW[p.ab]} moves.`)});
+  $('dg').innerHTML=`<table class="gt"><thead><tr><th><span style="font-weight:400;color:var(--dim)">Attack</span></th>${P.map(p=>`<th title="${esc(name(p.o))}" aria-label="${esc(name(p.o))}">${disc(p.o)}</th>`).join('')}</tr></thead><tbody>${G.map(g=>`<tr><th>${pill(g.t)}</th>${g.c.map(x=>`<td class="${cls(x.v)}${x.ch?' ab':''}">${num(x.v)}</td>`).join('')}</tr>`).join('')}</tbody></table>${nt.length?`<ul class="notes">${nt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
+  // offence
+  const A=P.map(p=>({p,m:p.s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status').map(m=>({m,n:moveNow(m,{ability:p.ab,form:p.o.form,types:p.o.types,wx:F.wx,ter:F.ter,air:p.air})}))}));
+  const L=A.flatMap(a=>a.m.filter(x=>!FIXED.includes(x.m.id)).map(x=>({...x,p:a.p}))),miss=T.filter(s=>s.moves.filter(Boolean).length<4).length;
+  $('ma').innerHTML=A.map(a=>`<div class="mr">${disc(a.p.o)}<div><span class="nm">${esc(name(a.p.o))}</span><div class="mvs">${a.m.map(({m,n})=>`<span>${pill(n.t)}${esc(m.name)}${n.p?` ${+n.p.toFixed(1)}`:''}</span>`).join('')||'<small style="color:var(--dim)">No attacks chosen yet</small>'}</div></div></div>`).join('');
+  if(!L.length){$('ol').textContent='Choose some attacking moves to see what your team hits.';$('oh2').innerHTML=$('fg').innerHTML=$('fl').textContent='';return}
+  const H=TT.map(t=>{const w=[...new Set(L.filter(x=>hit(x.m,x.n,x.p.ab,[t])>1).map(x=>x.p.s.id))].length;return{t,w,best:Math.max(...L.map(x=>hit(x.m,x.n,x.p.ab,[t])))}}),no=H.filter(h=>!h.w);
+  $('ol').textContent=(no.length?`Nothing is super effective against ${and(no.map(h=>h.t))}.`:'You have a super effective hit for every type.')+(miss?` ${miss} of your sets ${miss===1?'has':'have'} fewer than four moves.`:'');
+  $('oh2').innerHTML=H.map(h=>`<div class="${h.w?'':'bad'}">${pill(h.t)}<span>${h.w?`${h.w} Pokémon`:h.best<1?'Resisted':'Neutral'}</span></div>`).join('');
+  const bs={};D.forEach(o=>bs[o.sid]=o);const foe=[...meta.base.map(x=>x[0]),...meta.mega].map(k=>bs[k]).filter(Boolean);
+  const bad=foe.map(o=>({o,v:Math.max(...L.map(x=>{const mb=['Mold Breaker','Teravolt','Turboblaze'].includes(x.p.ab),one=o.abilities.length===1&&!mb?o.abilities[0]:'',h=hit(x.m,x.n,x.p.ab,o.types);return IMM[one]===x.n.t?0:h*(TAKE[one]?.[x.n.t]??1)}))})).filter(x=>x.v<=1);
+  $('fl').textContent=bad.length?`${bad.length} of the ${foe.length} most used Pokémon and Megas take no super effective damage from your team, most used first. Their ability counts only when they have just one.`:`Your team can hit all ${foe.length} of the most used Pokémon and Megas super effectively.`;
+  $('fg').innerHTML=bad.slice(0,24).map(x=>`<div>${disc(x.o)}${esc(name(x.o))}<small style="color:var(--dim)">${x.v<1?'Resists you':'Neutral at best'}</small></div>`).join('');
+}
 function speed(){
-  const on=S.view==='speed',g=S.spd;$('speed').hidden=!on;$('pickv').hidden=on;
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));if(!on)return;
-  document.querySelectorAll('#tg button').forEach(b=>b.setAttribute('aria-pressed',!!g[b.dataset.g]));$('wx').value=g.wx||'';$('opp').value=g.opp||'max';
+  const on=S.view==='speed',g=S.spd;if(!on)return;
+  document.querySelectorAll('#tg button').forEach(b=>b.setAttribute('aria-pressed',!!g[b.dataset.g]));$('opp').value=g.opp||'max';
   if(!dex||!meta){$('mine').innerHTML=dexState==='loading'?'<p class="hint">Loading speeds…</p>':'<p class="hint">Speeds didn\'t load. Check your connection. <button class="lnk" data-retry="1">Try again</button></p>';$('order').innerHTML=$('os').textContent='';return}
   const m=mySpeeds(),f=foes(),dir=g.tr?1:-1,cmp=(a,b)=>dir*(a.v-b.v)||(b.me||0)-(a.me||0)||name(a.o).localeCompare(name(b.o));m.sort(cmp);
   $('mine').innerHTML=m.map(x=>{const w=f.filter(y=>g.tr?x.v<y.v:x.v>y.v).length,t=f.filter(y=>y.v===x.v).length;return`<button class="sr me" data-i="${x.i}"><b>${x.v}</b><span><span class="nm">${esc(name(x.o))}</span><small>${esc(x.tags.join(', '))}</small></span><small>Moves before ${w} of ${f.length}${t?`<br>Ties with ${t}`:''}</small></button>`}).join('')||'<p class="hint">Add Pokémon to your team to see where they land.</p>';
@@ -216,7 +293,7 @@ function speed(){
   $('order').innerHTML=[...m,...f].sort(cmp).map(x=>`<${x.me?`button data-i="${x.i}"`:'div'} class="sr${x.me?' me':''}"><b>${x.v}</b><span><span class="nm">${esc(name(x.o))}</span>${x.tags.length?`<small>${esc(x.tags.join(', '))}</small>`:''}</span>${x.me?'<small>Yours</small>':''}</${x.me?'button':'div'}>`).join('');
 }
 const opts=(label,key,a,on,f=x=>x)=>`<fieldset><legend>${label}</legend><div class="opt">${a.map(x=>`<button data-${key}="${esc(x)}" aria-pressed="${x===on}">${esc(f(x))}</button>`).join('')}</div></fieldset>`;
-const effText=a=>ATE[a]?`${a}: your Normal attacks become ${ATE[a]} and gain power.`:a==='Liquid Voice'?'Liquid Voice: your sound moves become Water.':'';
+const effText=a=>ATE[a]?`${a}: your Normal attacks become ${ATE[a]} and gain power.`:a==='Liquid Voice'?'Liquid Voice: your sound moves become Water.':a==='Mega Sol'?'Mega Sol: your moves act as if it were sunny. Weather Ball is always Fire with 100 power.':'';
 
 function sheet(keep){
   if(pick)return picker();
@@ -258,7 +335,7 @@ function plist(){
   const w=$('pq').value.toLowerCase().split(/\s+/).filter(Boolean),hit=h=>w.every(x=>h.toLowerCase().includes(x));let h='';
   if(pick.k==='mv'){
     const r=moveIds(baseOf(cur)).map(i=>dex.moves.get(i)).filter(m=>m.exists).sort((a,b)=>a.name.localeCompare(b.name)).map(m=>({m,f:typeInfo(m,cur)})).filter(({m,f})=>hit(`${m.name} ${f.t} ${f.before} ${m.category} ${m.shortDesc||''}`));
-    h=r.map(({m,f})=>{const at=cur.moves.indexOf(m.id);return`<button data-pm="${m.id}"${at>=0&&at!==pick.i?' disabled':''}><span class="mn">${esc(m.name)}</span><span class="mt">${pill(f.t)}${f.why?`<small>${esc(f.why)}</small>`:''}</span><small>${m.category}${m.basePower?`, ${m.basePower} power`:''}${m.accuracy===true?'':`, ${m.accuracy}% accurate`}${at>=0?at===pick.i?'. Selected':'. Already on this set':''}</small><small>${esc(m.shortDesc||m.desc)}</small></button>`}).join('');
+    h=r.map(({m,f})=>{const at=cur.moves.indexOf(m.id);return`<button data-pm="${m.id}"${at>=0&&at!==pick.i?' disabled':''}><span class="mn">${esc(m.name)}</span><span class="mt">${pill(f.t)}${f.why?`<small>${esc(f.why)}</small>`:''}</span><small>${m.category}${f.p?`, ${f.p} power`:''}${m.accuracy===true?'':`, ${m.accuracy}% accurate`}${at>=0?at===pick.i?'. Selected':'. Already on this set':''}</small><small>${esc(m.shortDesc||m.desc)}</small></button>`}).join('');
   }else{
     const used={};S.team.forEach(s=>s&&s.id!==cur.id&&s.item&&(used[s.item]=name(by[s.id])));
     h=dex.items.all().filter(i=>i.exists&&!i.isNonstandard&&!i.megaStone).sort((a,b)=>a.name.localeCompare(b.name)).filter(i=>hit(`${i.name} ${i.shortDesc||i.desc}`)).map(i=>`<button data-pi="${esc(i.name)}"><span class="mn">${esc(i.name)}</span>${used[i.name]?`<small class="warn">Held by ${esc(used[i.name])}</small>`:''}<small>${esc(i.shortDesc||i.desc)}</small></button>`).join('');
@@ -269,12 +346,16 @@ function plist(){
 const open=s=>{cur=norm(structuredClone(s));pick=null;sheet();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 function toast(t){$('toast').firstElementChild.textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
 
-$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;speed();save()}};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;views();save()}};
 $('tg').onclick=e=>{const k=e.target.dataset.g;if(k){S.spd[k]=!S.spd[k];speed();save()}};
-$('wx').onchange=$('opp').onchange=e=>{S.spd[e.target.id]=e.target.value;speed();save()};
+$('opp').onchange=e=>{S.spd.opp=e.target.value;speed();save()};
+for(const p of['','c']){$(p+'wx').innerHTML='<option value="">None</option><option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sand</option><option value="snow">Snow</option>';$(p+'ter').innerHTML='<option value="">None</option><option value="electric">Electric</option><option value="grassy">Grassy</option><option value="psychic">Psychic</option><option value="misty">Misty</option>';
+  $(p+'wx').onchange=e=>{S.field.wx=e.target.value;views();save()};$(p+'ter').onchange=e=>{S.field.ter=e.target.value;views();save()}}
+$('cov').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}});
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
 $('types').innerHTML=Object.keys(TY).map(t=>`<button data-t="${t}" style="${col(t)}">${t}</button>`).join('');
-$('tray').onclick=e=>{const b=e.target.closest('button');if(!b||!D.length)return;const s=S.team[b.dataset.i];if(s)open(s);else{S.view='pick';speed();save();$('q').focus()}};
+$('tray').onclick=e=>{const b=e.target.closest('button');if(!b||!D.length)return;const s=S.team[b.dataset.i];if(s)open(s);else{S.view='pick';views();save();$('q').focus()}};
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,k=slotOf(by[id]);open(k>=0?S.team[k]:{id})};
 $('q').oninput=e=>{S.q=e.target.value;list();save()};
 $('kind').onclick=e=>{const k=e.target.dataset.k;if(k){S.kind=k;list();save()}};
@@ -344,7 +425,7 @@ function text(mode){const x=mode==='exp',ok=!!dex;$('tx').dataset.m=mode;$('txh'
   $('txp').textContent=!ok?'Moves and items are still loading. Try again in a moment.':x?'Copy this and keep it somewhere safe, or paste it into Showdown.':'Paste a team from Showdown or an export from this app. It replaces your current team.';
   $('ta').value=ok&&x?toText():'';$('ta').readOnly=x;$('txe').textContent='';$('txg').textContent=x?'Copy':'Import';$('txg').disabled=!ok;$('tx').showModal()}
 async function loadDex(){
-  dexState='loading';speed();if($('dlg').open)sheet(1);
+  dexState='loading';views();if($('dlg').open)sheet(1);
   const u=tries++?`?retry=${tries}`:'',c='https://cdn.jsdelivr.net/npm/@pkmn/',TESTED='0.11.3';
   const get=async v=>{const[a,m]=await Promise.all([import(`${c}dex@${v}/build/index.mjs${u}`),import(`${c}mods@${v}/build/champions/index.mjs${u}`)]);const d=a.Dex.mod('champions',m);if(!d.species.get('salamencemega').exists||!m.Learnsets.salamence)throw Error('Unexpected data');return[d,m.Learnsets]};
   try{if(!meta){const q=await fetch('meta.json');if(!q.ok)throw Error('meta');meta=await q.json();showMeta()}
@@ -352,11 +433,11 @@ async function loadDex(){
     try{got=await get(v)}catch(e){if(v===TESTED)throw e;got=await get(TESTED)}
     [dex,learn]=got;dexState='ready';addNew();
     S.team=S.team.map(s=>s&&norm(s));all();if($('dlg').open)cur=norm(cur)}
-  catch(e){console.error(e);dex=null;dexState='error';speed()}
+  catch(e){console.error(e);dex=null;dexState='error';views()}
   if($('dlg').open)sheet(1);
 }
 async function start(d){
-  try{const s=d&&d.S||JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,spd:{...s.spd}}}catch{}
+  try{const s=d&&d.S||JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,spd:{...s.spd},field:{wx:'',ter:'',...s.field}}}catch{}
   $('tray').innerHTML='<button class="empty" disabled>Empty</button>'.repeat(6);
   try{const r=await fetch('pokemon.json');if(!r.ok)throw 0;D=await r.json()}catch{$('c').textContent="The roster didn't load. Reload the page to try again.";return}
   D.forEach(o=>{by[o.id]=o;o.hay=[name(o),...o.types,...o.abilities,o.form].join(' ').toLowerCase()});
