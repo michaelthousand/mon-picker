@@ -109,14 +109,22 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .k1{background:light-dark(#1f6b35,#2f8f4b);color:#fff}.kc{background:light-dark(#a9dcb5,#235c36)}.k2{background:light-dark(#dcefd9,#1c3a26)}.k0{color:var(--dim)}
 #cd summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-size:17px;border-block:1px solid var(--line);padding:9px 0}#cw{color:var(--dim)}.keyr{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--dim);margin:10px 0 0}.keyr span{display:inline-flex;gap:6px;align-items:center}.keyr i{width:18px;height:18px;border-radius:4px}
 .dt{background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:12px;display:grid;gap:12px;font-size:15px}.dt p{margin:0;color:var(--dim)}.dt .nm{font-size:18px}
+.dir{display:grid;grid-template-columns:1fr 1fr}#calc.in .only-out,#calc:not(.in) .only-in{display:none}
+#calc.in .k1{background:light-dark(#b3132f,#d42a49);color:#fff}#calc.in .kc{background:light-dark(#f0a9b4,#7a2434)}#calc.in .k2{background:light-dark(#fbe3e6,#3d1a21)}
+#ch small{font-size:13px;color:var(--dim);line-height:1.1}.dt h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--dim)}
+.nt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.nt button{border:2px solid var(--line);background:var(--bg);padding:6px 4px;font-weight:500;line-height:1.25}.nt [aria-pressed=true]{border-color:var(--act);font-weight:600}.nt small{display:block;font-size:13px;color:var(--dim);font-weight:400}
+.dt.wide2{padding-inline:0}.dt.wide2>:not(.im){margin-inline:14px}.im{padding-top:8px;border-top:1px solid var(--line);display:grid;gap:6px}.im>span:first-child{padding-inline:14px}.im>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.im small{color:var(--dim);font-size:14px}
 .sq{display:grid;gap:6px}.sq button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:6px 12px;border:2px solid var(--line);background:var(--bg);font-weight:500}.sq [aria-pressed=true]{border-color:var(--act);font-weight:600}.sq small{font-size:14px;color:var(--dim)}
 .dm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.dm b{font-variant-numeric:tabular-nums;white-space:nowrap}.dm small{grid-column:1/-1;color:var(--dim);font-size:14px}.dm>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </style>
 <section id="calc" hidden>
-<div><h2>Field</h2><div class="tg" id="dset"></div><div class="two"><label>Weather<select id="dwx"></select></label><label>Terrain<select id="dter"></select></label></div><div id="dmg"></div></div>
-<details id="cd"><summary><b>Conditions</b> <span id="cw"></span></summary><div class="tg" id="cc" style="margin-top:12px"><button data-c="hh">Helping Hand</button><button data-c="int">You're Intimidated</button><button data-c="rf">Their Reflect</button><button data-c="ls">Their Light Screen</button><button data-c="fg">Their Friend Guard</button></div>
-<div class="two"><label>Their bulk<select id="bulk"><option value="top">Common spread</option><option value="worst">Toughest of top three</option><option value="none">No points</option><option value="max">As bulky as possible</option></select></label><label>Show<select id="cf"><option value="all">All of them</option><option value="noko">No guaranteed OHKO</option><option value="no2">No reliable 2HKO</option></select></label></div></details>
-<div><h2>Your best hit into each</h2><p class="lead" id="cs"></p><p class="hint" id="chint" style="margin-top:6px"></p><div class="keyr" id="ck"><span><i class="k1"></i>OHKO</span><span><i class="kc"></i>Chance to OHKO</span><span><i class="k2"></i>2HKO</span><span><i style="background:var(--soft)"></i>Slower</span></div>
+<div class="tg dir" id="dir"><button data-dir="out">Your attacks</button><button data-dir="in">Their attacks</button></div>
+<div><h2>Field</h2><div class="tg" id="dset"></div><div class="two"><label>Weather<select id="dwx"></select></label><label>Terrain<select id="dter"></select></label></div><div class="tg only-in" style="margin-top:12px"><button data-c="auto">Use the weather and terrain they set</button></div><div id="dmg"></div></div>
+<details id="cd"><summary><b>Conditions</b> <span id="cw"></span></summary><div class="tg only-in" style="margin-top:12px"><button data-c="ihh">Their Helping Hand</button><button data-c="iint">They're Intimidated</button><button data-c="irf">Your Reflect</button><button data-c="ils">Your Light Screen</button><button data-c="ifg">Your Friend Guard</button></div>
+<div class="two only-in"><label>Their offense<select id="off"><option value="top">Common spread</option><option value="worst">Strongest of top three</option><option value="max">As strong as possible</option></select></label><label>Show<select id="cfi"><option value="all">All of them</option><option value="oh">Guaranteed OHKO on someone</option><option value="oh2">Guaranteed OHKO on two or more</option></select></label></div>
+<div class="tg only-out" id="cc" style="margin-top:12px"><button data-c="hh">Helping Hand</button><button data-c="int">You're Intimidated</button><button data-c="rf">Their Reflect</button><button data-c="ls">Their Light Screen</button><button data-c="fg">Their Friend Guard</button></div>
+<div class="two only-out"><label>Their bulk<select id="bulk"><option value="top">Common spread</option><option value="worst">Toughest of top three</option><option value="none">No points</option><option value="max">As bulky as possible</option></select></label><label>Show<select id="cf"><option value="all">All of them</option><option value="noko">No guaranteed OHKO</option><option value="no2">No reliable 2HKO</option></select></label></div></details>
+<div><h2 id="ct"></h2><p class="lead" id="cs"></p><p class="hint" id="chint" style="margin-top:6px"></p><div class="keyr" id="ck"><span><i class="k1"></i>OHKO</span><span><i class="kc"></i>Chance to OHKO</span><span><i class="k2"></i>2HKO</span><span><i style="background:var(--soft)"></i>Slower</span></div>
 <div id="ch" class="cg" style="margin-top:12px"></div><div id="cb"></div></div>
 </section>
 <div id="pickv">
@@ -170,7 +178,7 @@ const RAGE={'Paldea Combat':'Fighting','Paldea Blaze':'Fire','Paldea Aqua':'Wate
 const ST=[['hp','HP'],['atk','Attack'],['def','Defense'],['spa','Sp. Atk'],['spd','Sp. Def'],['spe','Speed']],SN=Object.fromEntries(ST);
 const MULTI=['Meowstic','Tatsugiri'];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),KEY='mon-picker-v1';
-let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{bulk:'top',f:'all'}},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
+let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{dir:'out',auto:true,bulk:'top',f:'all',off:'top',fi:'all'}},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
 const name=o=>o.mega?`Mega ${o.species}${o.form.slice(4)}`:o.species+(o.form?` (${o.form})`:'');
 const col=t=>`--c:${TY[t][0]};--t:${TY[t][1]?'#1d1214':'#fff'}`;
 const pill=t=>TY[t]?`<span class="pill" style="${col(t)}">${t}</span>`:'';
@@ -291,8 +299,13 @@ function popular(){
   const all=[...meta.base.map(x=>x[0]),...meta.mega].map(k=>bs[k]).filter(Boolean);
   const r=all.map((o,i)=>{const b=o.mega?D.find(x=>x.dex===o.dex&&!x.mega&&sets[x.sid])||bases(o)[0]:o,x=sets[b.sid]||{},it=x.it||[];
     const held=it.filter(q=>!isStone(q[0])),own=o.mega&&it.find(q=>{const z=dex.items.get(q[0]).megaStone;return z&&Object.values(z).some(v=>dex.species.get(v).id===o.sid)});
+    const mv=(meta.forms?.[o.sid]||x.mv||[]).filter(q=>q[1]>=10).map(q=>[dex.moves.get(q[0]),q[1]]).filter(q=>q[0].exists&&q[0].category!=='Status');
+    // Where one species has forms that attack differently, keep the spreads and natures that suit this form's attacks.
+    const w=c=>mv.reduce((a,q)=>a+(q[0].category===c?q[1]:0),0),bst=dex.species.get(o.sid).baseStats,sa=mv.length?w('Special')>w('Physical'):bst.spa>bst.atk,split=o.mega||all.some(y=>y.mega&&y.dex===o.dex);
+    const suit=(a,ok)=>{const y=split?a.filter(ok):a;return(y.length?y:a).slice(0,3)};
+    const spr=suit(x.spr||(x.sp?[[x.sp,x.spp]]:[]),q=>sa?q[0][3]>=q[0][1]:q[0][1]>=q[0][3]),na=suit(x.na||(x.n?[[x.n,x.np]]:[]),q=>{const y=dex.natures.get(q[0]);return y?.minus!==(sa?'spa':'atk')&&y?.plus!==(sa?'atk':'spa')});
     const free=it.length?100-it.filter(q=>isStone(q[0])).reduce((a,q)=>a+q[1],0):100;
-    return{o,i,free,known:!!x.sp,spr:x.spr||(x.sp?[[x.sp,x.spp]]:[]),nature:x.n||'Serious',np:x.np,sp:x.sp||[0,0,0,0,0,0],spp:x.spp,ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
+    return{o,i,free,known:!!x.sp,spr,mv,split,na,sp:spr[0]?.[0]||[0,0,0,0,0,0],spp:spr[0]?.[1],ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
       item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}})
     .filter((x,_,q)=>x.o.mega||x.free>=10||!q.some(y=>y.o.mega&&y.o.dex===x.o.dex)) // leaves out base forms that nearly always Mega Evolve
     .sort((a,b)=>b.use-a.use||a.i-b.i);
@@ -326,56 +339,85 @@ function coverage(){
 }
 // ---- Damage. Smogon's engine does the maths; this feeds it your sets, the field and popular sets.
 let engine=null,engineState='',calcMemo={};const opened=new Set;
-const NOTE={fakeout:'First turn only',firstimpression:'First turn only',focuspunch:'Fails if hit first',suckerpunch:'Needs them to attack',upperhand:'Needs a priority move',futuresight:'Lands two turns later'};
+const NOTE={fakeout:'First turn only',firstimpression:'First turn only',focuspunch:'Fails if hit first',suckerpunch:'Needs them to attack',upperhand:'Needs a priority move',lastrespects:'Stronger for each fainted ally',futuresight:'Lands two turns later'};
 const NODROP=['Clear Body','White Smoke','Hyper Cutter','Inner Focus','Oblivious','Own Tempo','Scrappy','Mirror Armor','Full Metal Body'];
 const cap=x=>x?x[0].toUpperCase()+x.slice(1):undefined;
 function mon(sid,opt,attacking){const id=sid==='aegislash'?attacking?'aegislashblade':'aegislashshield':sid,g=engine.g,k=g.species.get(id),d=k?null:dex.species.get(sid);
   return new engine.Pokemon(g,k?k.name:d.name,{level:50,...opt,item:opt.item||undefined,ability:opt.ability||undefined,...(d?{overrides:{name:d.name,types:[...d.types],baseStats:{...d.baseStats},weightkg:d.weightkg}}:{})})}
-function dent(s,p){if(!S.calc.int||p.item==='Clear Amulet'||p.item==='White Herb'||NODROP.includes(p.ab))return{};
+function dent(on,p){if(!on||p.item==='Clear Amulet'||p.item==='White Herb'||NODROP.includes(p.ab))return{};
   return p.ab==='Defiant'||p.ab==='Contrary'||p.ab==='Guard Dog'?{atk:1}:p.ab==='Competitive'?{atk:-1,spa:2}:{atk:-1}}
 const chosen=f=>f.spr.find(q=>q[0].join('/')===S.calc.pick?.[f.o.id])||f.spr[0]||[f.sp,f.spp]; // the spread picked for this Pokemon
 const spread=q=>q.map((v,i)=>v?`${v} ${AB[ST[i][0]]}`:'').filter(Boolean).join(' / ');
-function damage(P){ // every attack of yours into every popular Pokemon
-  const F=S.field,c=S.calc,g=engine.g,key=JSON.stringify([P.map(p=>[p.o.id,p.ab,p.s]),F,c.bulk,c.pick,c.hh,c.int,c.rf,c.ls,c.fg,meta.date,D.length]);if(calcMemo.key===key)return calcMemo.r;
-  const field=new engine.Field({gameType:'Doubles',weather:cap(F.wx),terrain:cap(F.ter),attackerSide:{isHelpingHand:!!c.hh},defenderSide:{isReflect:!!c.rf,isLightScreen:!!c.ls,isFriendGuard:!!c.fg}});
-  const A=P.map(p=>({p,mon:mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,boosts:dent(p.s,p)},1),
-    m:p.s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status').map(m=>{const k=g.moves.get(m.id),n=moveNow(m,{ability:p.ab,form:p.o.form,types:p.o.types,wx:F.wx,ter:F.ter,air:p.air});
-      const wx=p.ab==='Mega Sol'?'sun':F.wx,slow=m.flags?.charge&&p.item!=='Power Herb'&&!(/^solar/.test(m.id)&&wx==='sun')&&!(m.id==='electroshot'&&wx==='rain');
-      const mh=m.multihit,hits=Array.isArray(mh)?p.ab==='Skill Link'?mh[1]:3:0;
-      return{m,n,slow,note:[slow?'Takes a turn to charge':'',NOTE[m.id]||'',hits?`${hits} hits`:''].filter(Boolean),mv:new engine.Move(g,m.name,{ability:p.ab,item:p.item||undefined,...(hits?{hits}:{}),...(k?m.id==='revelationdance'?{overrides:{type:n.t}}:{}:{overrides:{basePower:m.basePower,type:m.type,category:m.category,flags:{...m.flags},target:m.target,priority:m.priority}})})}})}));
-  const r=popular().map(f=>{const ev=q=>Object.fromEntries(ST.map(([k],i)=>[k,q[i]])),as=q=>mon(f.o.sid,{nature:f.nature,evs:ev(q),item:f.item,ability:f.ab});
-    const d=c.bulk==='worst'&&f.spr.length?f.spr.map(q=>as(q[0])):c.bulk==='top'||c.bulk==='worst'?[as(chosen(f)[0])]:c.bulk==='none'?[mon(f.o.sid,{nature:'Serious',evs:{},item:f.item,ability:f.ab})]:[mon(f.o.sid,{nature:'Bold',evs:{hp:32,def:32},item:f.item,ability:f.ab}),mon(f.o.sid,{nature:'Calm',evs:{hp:32,spd:32},item:f.item,ability:f.ab})];
-    return{f,by:A.map(a=>{const one=(x,t)=>{let lo=0,hi=0,ko=null;
-      try{const z=engine.calculate(g,a.mon,t,x.mv,field);[lo,hi]=z.range();if(hi>0){const q=z.kochance(false);ko={n:q.n,c:q.chance,text:q.text}}}catch(e){console.error(x.m.name,f.o.sid,e);return{...x,fail:true,lo:0,hi:0}}
-      const hp=t.maxHP();return{...x,lo:Math.floor(lo*1000/hp)/10,hi:Math.floor(hi*1000/hp)/10,ko}};
-      const h=a.m.map(x=>c.bulk==='worst'?d.map((t,i)=>({...one(x,t),vs:i})).sort((p,q)=>p.lo+p.hi-q.lo-q.hi)[0]:one(x,d.length>1&&x.m.category==='Special'&&x.m.overrideDefensiveStat!=='def'?d[1]:d[0]));
-      const ok=h.filter(x=>x.hi>0),pool=ok.some(x=>!x.slow&&x.m.id!=='futuresight')?ok.filter(x=>!x.slow&&x.m.id!=='futuresight'):ok;
-      return{p:a.p,h,best:pool.sort((x,y)=>(y.lo+y.hi)-(x.lo+x.hi))[0]||null}})}});
-  calcMemo={key,r};return r}
-const grade=(h,f,p)=>!h||!h.ko?0:h.lo>=100?saver(f)&&!h.m.multihit&&!(p.ab==='Mold Breaker'&&f.item!=='Focus Sash')?3:4:h.hi>=100?3:h.ko.n===2&&h.ko.c>=.9||h.ko.n===1?2:1;
-const saver=f=>f.item==='Focus Sash'?'Focus Sash':f.ab==='Sturdy'?'Sturdy':f.ab==='Disguise'?'Disguise':'';
+const natOf=f=>f.na.find(q=>q[0]===S.calc.nat?.[f.o.id])||f.na[0]||['Serious',0]; // the nature picked for this Pokemon
+const evOf=q=>Object.fromEntries(ST.map(([k],i)=>[k,q[i]]));
+const airy=(o,ab,item)=>(o.types.includes('Flying')||ab==='Levitate'||ab==='Eelevate'||item==='Air Balloon')&&item!=='Iron Ball';
+// One attack, ready for the engine. a: {o, ab, item, air}
+function arm(a,m,wx,ter){const g=engine.g,k=g.moves.get(m.id),n=moveNow(m,{ability:a.ab,form:a.o.form,types:a.o.types,wx,ter,air:a.air});
+  const w=a.ab==='Mega Sol'?'sun':wx,slow=m.flags?.charge&&a.item!=='Power Herb'&&!(/^solar/.test(m.id)&&w==='sun')&&!(m.id==='electroshot'&&w==='rain');
+  const mh=m.multihit,hits=Array.isArray(mh)?a.ab==='Skill Link'?mh[1]:3:0;
+  return{m,n,slow,note:[slow?'Takes a turn to charge':'',NOTE[m.id]||'',hits?`${hits} hits`:''].filter(Boolean),mv:new engine.Move(g,m.name,{ability:a.ab||undefined,item:a.item||undefined,...(hits?{hits}:{}),...(k?m.id==='revelationdance'?{overrides:{type:n.t}}:{}:{overrides:{basePower:m.basePower,type:m.type,category:m.category,flags:{...m.flags},target:m.target,priority:m.priority}})})}}
+function strike(x,from,to,field){let lo=0,hi=0,ko=null;
+  try{const z=engine.calculate(engine.g,from,to,x.mv,field);[lo,hi]=z.range();if(hi>0){const q=z.kochance(false);ko={n:q.n,c:q.chance,text:q.text}}}catch(e){console.error(x.m.name,from.name,to.name,e);return{...x,fail:true,lo:0,hi:0}}
+  const hp=to.maxHP();return{...x,lo:Math.floor(lo*1000/hp)/10,hi:Math.floor(hi*1000/hp)/10,ko}}
+const sum=x=>x.lo+x.hi,later=x=>x.slow||x.m.id==='futuresight';
+function best(h){const ok=h.filter(x=>x.hi>0);return(ok.some(x=>!later(x))?ok.filter(x=>!later(x)):ok).sort((x,y)=>sum(y)-sum(x))[0]||null}
+const memo=(dir,P,make)=>{const c=S.calc,key=JSON.stringify([dir,P.map(p=>[p.o.id,p.ab,p.s]),S.field,{...c,f:0,fi:0},meta.date,meta.spreadDate,D.length]);return calcMemo.key===key?calcMemo.r:(calcMemo={key,r:make()}).r};
+const outgoing=P=>memo('out',P,()=>{ // every attack of yours into every popular Pokemon
+  const F=S.field,c=S.calc,field=new engine.Field({gameType:'Doubles',weather:cap(F.wx),terrain:cap(F.ter),attackerSide:{isHelpingHand:!!c.hh},defenderSide:{isReflect:!!c.rf,isLightScreen:!!c.ls,isFriendGuard:!!c.fg}});
+  const A=P.map(p=>({p,mon:mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,boosts:dent(c.int,p)},1),m:p.s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status').map(m=>arm(p,m,F.wx,F.ter))}));
+  return popular().map(f=>{const as=(nature,evs)=>mon(f.o.sid,{nature,evs,item:f.item,ability:f.ab}),N=natOf(f)[0];
+    const d=c.bulk==='worst'&&f.spr.length?f.spr.map(q=>as(N,evOf(q[0]))):c.bulk==='top'||c.bulk==='worst'?[as(N,evOf(chosen(f)[0]))]:c.bulk==='none'?[as('Serious',{})]:[as('Bold',{hp:32,def:32}),as('Calm',{hp:32,spd:32})];
+    return{f,by:A.map(a=>{const h=a.m.map(x=>c.bulk==='worst'?d.map((t,i)=>({...strike(x,a.mon,t,field),vs:i})).sort((p,q)=>sum(p)-sum(q))[0]:strike(x,a.mon,d.length>1&&x.m.category==='Special'&&x.m.overrideDefensiveStat!=='def'?d[1]:d[0],field));
+      return{p:a.p,h,best:best(h)}})}})});
+const incoming=P=>memo('in',P,()=>{ // the common attacks of every popular Pokemon into your team
+  const F=S.field,c=S.calc,fields={},T=P.map(p=>mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab}));
+  return popular().map(f=>{const own=c.auto&&SETS[f.ab],wx=own&&own[0]==='wx'?own[1]:F.wx,ter=own&&own[0]==='ter'?own[1]:F.ter;
+    const field=fields[wx+'/'+ter]??=new engine.Field({gameType:'Doubles',weather:cap(wx),terrain:cap(ter),attackerSide:{isHelpingHand:!!c.ihh},defenderSide:{isReflect:!!c.irf,isLightScreen:!!c.ils,isFriendGuard:!!c.ifg}});
+    const a={o:f.o,ab:f.ab,item:f.item,air:airy(f.o,f.ab,f.item)},as=(nature,evs)=>mon(f.o.sid,{nature,evs,item:f.item,ability:f.ab,boosts:dent(c.iint,a)},1),N=natOf(f)[0];
+    const v=c.off==='max'?[as('Adamant',{atk:32,spe:32}),as('Modest',{spa:32,spe:32})]:c.off==='worst'&&f.spr.length?f.spr.map(q=>as(N,evOf(q[0]))):[as(N,evOf(chosen(f)[0]))];
+    const M=f.mv.map(([m,use])=>({...arm(a,m,wx,ter),use}));
+    return{f,set:own?LBL[own[1]]:'',by:P.map((p,i)=>{const h=M.map(x=>c.off==='worst'?v.map((s,j)=>({...strike(x,s,T[i],field),vs:j})).sort((p,q)=>sum(q)-sum(p))[0]:strike(x,v.length>1&&x.m.category==='Special'?v[1]:v[0],T[i],field));return{p,h,best:best(h)}})}})});
+const saver=(item,ab)=>item==='Focus Sash'?'Focus Sash':ab==='Sturdy'?'Sturdy':ab==='Disguise'?'Disguise':'';
+// 4 sure OHKO, 3 chance to OHKO, 2 reliable 2HKO, 1 weaker, 0 nothing. d: who is hit, ab: the attacker's ability
+const grade=(h,d,ab)=>!h||!h.ko?0:h.lo>=100?saver(d.item,d.ab)&&!h.m.multihit&&!(ab==='Mold Breaker'&&d.item!=='Focus Sash')?3:4:h.hi>=100?3:h.ko.n===2&&h.ko.c>=.9||h.ko.n===1?2:1;
+const cell=(b,k,who,had)=>`<span class="cl ${['k0','','k2','kc','k1'][k]}" aria-label="${esc(who)}: ${b?`${esc(b.m.name)} ${Math.floor(b.lo)} to ${Math.floor(b.hi)} percent`:'no damage'}">${b?b.lo>=100?`${Math.floor(b.lo)}+`:`${Math.floor(b.lo)}–${Math.floor(b.hi)}`:had?'0':'–'}</span>`;
 function calcs(){
   if(S.view!=='calc')return;const T=S.team.filter(Boolean),c=S.calc,say=h=>{$('cs').innerHTML=h;['chint','ch','cb'].forEach(i=>$(i).innerHTML='');$('ck').hidden=true};
-  document.querySelectorAll('#cc button').forEach(b=>b.setAttribute('aria-pressed',!!c[b.dataset.c]));$('bulk').value=c.bulk;$('cf').value=c.f;
-  {const on=[...document.querySelectorAll('#cc [aria-pressed=true]')].map(b=>b.textContent);if(c.bulk!=='top')on.push($('bulk').selectedOptions[0].text);if(c.f!=='all')on.push($('cf').selectedOptions[0].text);$('cw').textContent=on.length?on.join(', '):'Helping Hand, Intimidate, screens, bulk'}
+  const inn=c.dir==='in';$('calc').classList.toggle('in',inn);
+  document.querySelectorAll('#calc [data-c]').forEach(b=>b.setAttribute('aria-pressed',!!c[b.dataset.c]));document.querySelectorAll('#dir button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===c.dir));
+  $('bulk').value=c.bulk;$('cf').value=c.f;$('off').value=c.off;$('cfi').value=c.fi;$('ct').textContent=inn?'Their best hit into you':'Your best hit into each';
+  {const on=[...document.querySelectorAll(`#cd .${inn?'only-in':'only-out'} [aria-pressed=true]`)].map(b=>b.textContent);for(const i of inn?['off','cfi']:['bulk','cf'])if($(i).selectedIndex)on.push($(i).selectedOptions[0].text);$('cw').textContent=on.length?on.join(', '):inn?'Helping Hand, Intimidate, screens, offense':'Helping Hand, Intimidate, screens, bulk'}
   if(!dex||!meta||!T.length){$('dset').innerHTML=$('dmg').innerHTML='';return say(!dex||!meta?WAIT():'Add Pokémon to your team to see their damage.')}
   const P=lineup(T,'d');
   if(!engine){if(engineState!=='loading'){const again=engineState==='error';engineState='loading';import('./calc.js'+(again?`?r=${Date.now()}`:'')).then(m=>{engine={...m,g:m.Generations.get(0)};engineState='ready';calcs()}).catch(e=>{console.error(e);engineState='error';if(S.view==='calc')say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>')})}
     return say('Loading damage calcs…')}
-  if(!P.some(p=>p.s.moves.some(m=>m&&dex.moves.get(m).category!=='Status')))return say('Choose some attacking moves to see your damage.');
-  const R=damage(P).map(x=>({...x,g:Math.max(...x.by.map(y=>grade(y.best,x.f,y.p)))})),one=R.filter(x=>x.g===4),none=R.filter(x=>x.g<2),V=R.filter(x=>c.f==='all'||(c.f==='noko'?x.g<4:x.g<2));
-  $('ck').hidden=false;
-  $('cs').textContent=`Your team has a guaranteed OHKO on ${one.length} of ${R.length}.${none.length?` No reliable 2HKO on ${and([...none.slice(0,none.length>5?4:5).map(x=>name(x.f.o)),...(none.length>5?[`${none.length-4} more`]:[])])}.`:''}`;
-  $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Focus Sash and Sturdy count against a guaranteed OHKO. Most used first. Tap a row for every move and their other common spreads.${meta.sets?'':' Common spreads haven\'t loaded yet, so these assume no points.'}`;
-  const n=`--n:${P.length}`;$('ch').style.setProperty('--n',P.length);
-  $('ch').innerHTML=P.map(p=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}</span>`).join('');
-  $('cb').innerHTML=V.map(x=>{const id=x.f.o.id,op=opened.has(id);return`<div><button class="fr" data-f="${esc(id)}" aria-expanded="${op}"><span class="ft">${disc(x.f.o)}<span class="nm">${esc(name(x.f.o))}</span><small>${esc([!x.f.o.mega&&x.f.item,c.bulk==='top'&&x.f.spr.indexOf(chosen(x.f))>0?`Spread ${x.f.spr.indexOf(chosen(x.f))+1}`:''].filter(Boolean).join(', '))}</small></span><span class="cg" style="${n}">${x.by.map(y=>{const b=y.best,k=['k0','','k2','kc','k1'][grade(b,x.f,y.p)];return`<span class="cl ${k}" aria-label="${esc(name(y.p.o))}: ${b?`${b.m.name} ${Math.floor(b.lo)} to ${Math.floor(b.hi)} percent`:'no damage'}">${b?b.lo>=100?`${Math.floor(b.lo)}+`:`${Math.floor(b.lo)}–${Math.floor(b.hi)}`:y.h.length?'0':'–'}</span>`}).join('')}</span></button>${op?detail(x):''}</div>`}).join('')||'<p class="hint">None. Your team handles all of them.</p>';
+  if(!inn&&!P.some(p=>p.s.moves.some(m=>m&&dex.moves.get(m).category!=='Status')))return say('Choose some attacking moves to see your damage.');
+  const R=(inn?incoming(P):outgoing(P)).map(x=>({...x,k:x.by.map(y=>inn?grade(y.best,y.p,x.f.ab):grade(y.best,x.f,y.p.ab))})),late=meta.sets?'':' Common spreads haven\'t loaded yet, so these assume no points.';let V;
+  $('ck').hidden=false;$('ch').style.setProperty('--n',P.length);
+  if(inn){const sure=x=>x.k.filter(k=>k===4).length,n=P.map((p,i)=>R.filter(x=>x.k[i]===4).length),hi=Math.max(...n),lo=Math.min(...n),who=v=>and(P.filter((p,i)=>n[i]===v).map(p=>name(p.o)));
+    V=R.filter(x=>c.fi==='all'||sure(x)>=(c.fi==='oh'?1:2));
+    $('cs').textContent=`${R.filter(sure).length} of ${R.length} have a guaranteed OHKO on someone.${hi>lo?` Most exposed: ${who(hi)} (${hi}). Safest: ${who(lo)} (${lo}).`:''}`;
+    $('chint').textContent=`Percent of your HP from their strongest common move, meaning one that at least 10% of them run. The number under each of yours counts guaranteed OHKOs against it. Tap a row for every move, spread and nature.${late}`;
+    $('ch').innerHTML=P.map((p,i)=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}<small style="padding-top:3px">${n[i]}</small></span>`).join('')}
+  else{const top=x=>Math.max(...x.k),one=R.filter(x=>top(x)===4),none=R.filter(x=>top(x)<2);V=R.filter(x=>c.f==='all'||(c.f==='noko'?top(x)<4:top(x)<2));
+    $('cs').textContent=`Your team has a guaranteed OHKO on ${one.length} of ${R.length}.${none.length?` No reliable 2HKO on ${and([...none.slice(0,none.length>5?4:5).map(x=>name(x.f.o)),...(none.length>5?[`${none.length-4} more`]:[])])}.`:''}`;
+    $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Focus Sash and Sturdy count against a guaranteed OHKO. Most used first. Tap a row for every move, spread and nature.${late}`;
+    $('ch').innerHTML=P.map(p=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}</span>`).join('')}
+  $('cb').innerHTML=V.map(x=>{const f=x.f,id=f.o.id,op=opened.has(id),m=inn?c.off:c.bulk,sp=f.spr.indexOf(chosen(f)),nt=f.na.indexOf(natOf(f));
+    const tag=[!f.o.mega&&f.item,inn&&x.set,m==='top'&&sp>0?`Spread ${sp+1}`:'',(m==='top'||m==='worst')&&nt>0?natOf(f)[0]:''].filter(Boolean).join(', ');
+    return`<div><button class="fr" data-f="${esc(id)}" aria-expanded="${op}"><span class="ft">${disc(f.o)}<span class="nm">${esc(name(f.o))}</span><small>${esc(tag)}</small></span><span class="cg" style="--n:${P.length}">${x.by.map((y,i)=>cell(y.best,x.k[i],name(y.p.o),y.h.length)).join('')}</span></button>${op?detail(x,inn,P.length):''}</div>`}).join('')||`<p class="hint">${inn?'None.':'None. Your team handles all of them.'}</p>`;
 }
-function detail({f,by:B}){const c=S.calc,sv=saver(f),now=chosen(f),top=c.bulk==='top';
-  const who=[c.bulk==='none'?'Neutral nature, no points':c.bulk==='max'?'32 HP and 32 in the defense you hit, with a helpful nature':!f.known?'No spread data, so no points':`${f.nature} nature (${f.np}%)`,f.ab,f.item].filter(Boolean).join('. ');
-  const pc=(c.bulk==='worst'&&f.known?' Each move is shown against whichever of the top three spreads takes it best.':'')+(f.known&&f.o.mega&&(top||c.bulk==='worst')?' Spreads count every form, Mega or not.':'');
-  const pk=top&&f.spr.length?`<div class="sq" role="group" aria-label="Spread">${f.spr.map(q=>`<button data-sp="${q[0].join('/')}" data-who="${esc(f.o.id)}" aria-pressed="${q===now}"><span>${esc(spread(q[0])||'No points')}</span><small>${q[1]}%</small></button>`).join('')}</div>`:'';
-  return`<div class="dt"><p>${esc(who)}.${esc(pc)}${sv?` ${sv} can let it survive a one-hit KO.`:''}</p>${pk}${B.filter(y=>y.h.length).map(y=>`<div><span class="nm">${esc(name(y.p.o))}</span>${[...y.h].sort((a,b)=>b.hi-a.hi).map(h=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:'No damage'}</b>${h.ko?.text||h.note.length||h.vs!==undefined?`<small>${esc([h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note,h.vs!==undefined&&f.spr.length>1?`Against ${spread(f.spr[h.vs][0])}`:''].filter(Boolean).join('. '))}</small>`:''}</div>`).join('')}</div>`).join('')}</div>`}
+const signs=n=>{const x=dex.natures.get(n);return x?.plus?`+${AB[x.plus]} −${AB[x.minus]}`:'Neutral'};
+function detail({f,by:B,set},inn,n){const c=S.calc,m=inn?c.off:c.bulk,now=chosen(f),nn=natOf(f),id=esc(f.o.id),real=m==='top'||m==='worst';
+  const sv=inn?'':saver(f.item,f.ab),fixed={none:'Neutral nature, no points',max:inn?'32 in the attacking stat, with a helpful nature':'32 HP and 32 in the defense you hit, with a helpful nature'}[m];
+  const txt=[fixed||(f.spr.length?'':'No spread data, so no points'),f.ab,f.item,inn&&set?`${set} is up`:''].filter(Boolean).join('. ')+'.'
+    +(m==='worst'&&f.spr.length?inn?' Each move uses whichever of the three spreads hits hardest.':' Each move is shown against whichever of the three spreads takes it best.':'')
+    +(real&&f.split&&f.spr.length?` These are the most common ones that suit ${name(f.o)}'s attacks. Percentages count every form of the species.`:'')+(sv?` ${sv} can let it survive a one-hit KO.`:'');
+  const pk=(m==='top'&&f.spr.length?`<div><h3>Spread</h3><div class="sq">${f.spr.map(q=>`<button data-sp="${q[0].join('/')}" data-who="${id}" aria-pressed="${q===now}"><span>${esc(spread(q[0])||'No points')}</span><small>${q[1]}%</small></button>`).join('')}</div></div>`:'')
+    +(real&&f.na.length?`<div><h3>Nature</h3><div class="nt">${f.na.map(q=>`<button data-na="${esc(q[0])}" data-who="${id}" aria-pressed="${q===nn}">${esc(q[0])}<small>${q[1]}%</small><small>${signs(q[0])}</small></button>`).join('')}</div></div>`:'');
+  const vs=h=>h.vs!==undefined&&f.spr.length>1?`${inn?'With':'Against'} ${spread(f.spr[h.vs][0])}`:'';
+  if(inn)return`<div class="dt wide2"><p>${esc(txt)}</p>${pk}${f.mv.map((q,i)=>{const h=B[0].h[i];return{h,i,s:Math.max(...B.map(y=>y.h[i].hi))}}).sort((a,b)=>b.s-a.s).map(({h,i})=>`<div class="im"><span>${pill(h.n.t)}<b>${esc(h.m.name)}</b><small>${esc([`${h.use}% run it`,...h.note].join('. '))}</small></span><span class="cg" style="--n:${n};display:grid">${B.map(y=>cell(y.h[i].hi?y.h[i]:null,grade(y.h[i],y.p,f.ab),name(y.p.o),1)).join('')}</span></div>`).join('')||'<p>No common attacks found.</p>'}</div>`;
+  return`<div class="dt"><p>${esc(txt)}</p>${pk}${B.filter(y=>y.h.length).map(y=>`<div><span class="nm">${esc(name(y.p.o))}</span>${[...y.h].sort((a,b)=>b.hi-a.hi).map(h=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:'No damage'}</b>${h.ko?.text||h.note.length||vs(h)?`<small>${esc([h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note,vs(h)].filter(Boolean).join('. '))}</small>`:''}</div>`).join('')}</div>`).join('')}</div>`}
 function speed(){
   const on=S.view==='speed',g=S.spd;if(!on)return;
   document.querySelectorAll('#tg button').forEach(b=>b.setAttribute('aria-pressed',!!g[b.dataset.g]));$('opp').value=g.opp||'max';
@@ -447,7 +489,8 @@ for(const p of['','c','d']){$(p+'wx').innerHTML='<option value="">None</option><
   $(p+'wx').onchange=e=>{S.field.wx=e.target.value;views();save()};$(p+'ter').onchange=e=>{S.field.ter=e.target.value;views();save()}}
 for(const z of['cov','calc'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}else if(d.more){showAll=true;coverage()}
-  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.sp){S.calc.pick={...S.calc.pick,[d.who]:d.sp};calcs();save()}else if(d.eng){engine=null;calcs()}});
+  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.dir){S.calc.dir=d.dir;calcs();save()}else if(d.na){S.calc.nat={...S.calc.nat,[d.who]:d.na};calcs();save()}else if(d.sp){S.calc.pick={...S.calc.pick,[d.who]:d.sp};calcs();save()}else if(d.eng){engine=null;calcs()}});
+$('off').onchange=e=>{S.calc.off=e.target.value;calcs();save()};$('cfi').onchange=e=>{S.calc.fi=e.target.value;calcs();save()};
 $('bulk').onchange=e=>{S.calc.bulk=e.target.value;calcs();save()};$('cf').onchange=e=>{S.calc.f=e.target.value;calcs();save()};
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
 $('types').innerHTML=Object.keys(TY).map(t=>`<button data-t="${t}" style="${col(t)}">${t}</button>`).join('');
@@ -533,7 +576,7 @@ async function loadDex(){
   if($('dlg').open)sheet(1);
 }
 async function start(d){
-  try{const s=d&&d.S||JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,spd:{...s.spd},field:{wx:'',ter:'',...s.field},calc:{bulk:'top',f:'all',...s.calc}}}catch{}
+  try{const s=d&&d.S||JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,spd:{...s.spd},field:{wx:'',ter:'',...s.field},calc:{dir:'out',auto:true,bulk:'top',f:'all',off:'top',fi:'all',...s.calc}}}catch{}
   $('tray').innerHTML='<button class="empty" disabled>Empty</button>'.repeat(6);
   try{const r=await fetch('pokemon.json');if(!r.ok)throw 0;D=await r.json()}catch{$('c').textContent="The roster didn't load. Reload the page to try again.";return}
   D.forEach(o=>{by[o.id]=o;o.hay=[name(o),...o.types,...o.abilities,o.form].join(' ').toLowerCase()});

@@ -17,31 +17,39 @@ await step('megas',async()=>{
   const m=rows(t.slice(t.indexOf(head))).filter(c=>/^Mega /.test(c[1])).map(c=>{const w=c[1].slice(5).trim(),z=/ ([XYZ])$/.exec(w)?.[1]||'',k=id(z?w.slice(0,-2):w)+'mega'+z.toLowerCase();return[fix[k]||k,+c[g].replace(/,/g,'')]}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,25);
   if(m.length<15)throw Error(`only ${m.length} rows`);out.mega=m.map(x=>x[0])});
 // Each popular Pokemon's most common nature, spread, ability, items and moves. One that fails keeps its last known set.
+const links=new Map; // each form's own tournament page, found on its species page
 await step('sets',async()=>{
   const D=JSON.parse(await readFile(new URL('site/pokemon.json',import.meta.url),'utf8')),slug={},t=await page('/ai/pokedex');
   for(const c of rows(t.slice(t.indexOf('Pokemon by Usage'))))slug[id(c[1])]=c[1].toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const fix={tatsugiricurly:'tatsugiri'},want=new Set(out.base.map(x=>x[0]));
   for(const m of out.mega){const o=D.find(x=>x.sid===m),b=o&&D.filter(x=>x.dex===o.dex&&!x.mega);if(b?.length&&!b.some(x=>want.has(x.sid)))want.add(fix[b[0].sid]||b[0].sid)}
-  const sets={...old.sets};let n=0;
+  const sets={...old.sets};let n=0;links.clear();
   for(const k of want){try{
     const p=await page('/ai/pokemon/'+(slug[k]||k)),x={},part=(h,m)=>{const i=p.indexOf('## Common '+h);return i<0?[]:[...p.slice(i+10,(p.indexOf('\n## ',i+5)+1||p.length+1)-1).matchAll(/^- \*\*(.+?)\*\*: ([\d.]+)%/gm)].map(q=>[q[1],+(+q[2]).toFixed(1)]).filter(q=>q[1]>0).slice(0,m)};
     if(!p.includes(out.format))throw Error('another format');
+    for(const q of p.matchAll(/\/ai\/pokedex\/championstournaments\/([^)\s]+-Mega[^)\s]*)/g)){const s=id(decodeURIComponent(q[1])),m=s==='floetteeternalmega'?'floettemega':s==='meowsticmega'?'meowsticmmega':s;if(out.mega.includes(m)){links.set(m,q[1]);links.set(k,q[1].replace(/-Mega.*$/,''))}}
     const l=/\*\*Top on ladder\*\*: (\w+) nature \(([\d.]+)%\), (.+?) SP spread \(([\d.]+)%\)/.exec(p);
     if(l){x.n=l[1];x.np=+l[2];x.spp=+l[4];x.sp=['HP','Atk','Def','SpA','SpD','Spe'].map(s=>+(new RegExp(`(\\d+) ${s}\\b`).exec(l[3])?.[1]||0));if(x.sp.some(v=>v>32)||x.sp.reduce((a,b)=>a+b,0)>66)throw Error('odd spread '+l[3])}
     x.ab=part('Abilities',1)[0]?.[0];x.it=part('Items',10);x.mv=part('Moves',10);if(!x.ab||!x.mv.length)throw Error('no moves or ability');
-    if(old.sets?.[k]?.spr){const{n,np,sp,spp,spr}=old.sets[k];Object.assign(x,{n,np,sp,spp,spr})}sets[k]=x;n++}catch(e){console.log('   ',k,'-',e.message)}
+    if(old.sets?.[k]?.spr){const{n,np,sp,spp,spr,na}=old.sets[k];Object.assign(x,{n,np,sp,spp,spr,na})}sets[k]=x;n++}catch(e){console.log('   ',k,'-',e.message)}
     await new Promise(r=>setTimeout(r,250))}
   if(n<want.size*.6)throw Error(`only ${n} of ${want.size}`);
   out.sets=Object.fromEntries([...want].filter(k=>sets[k]).map(k=>[k,sets[k]]));console.log('    sets',n,'of',want.size)});
-// Top three spreads and the most common nature from in-game ranked battles. Pikalytics' single spread stays as the fallback.
+// The ten most common spreads and natures from in-game ranked battles. Pikalytics' single spread stays as the fallback.
+await step('forms',async()=>{ // moves of a Mega and of its base form, kept apart
+  const f={...old.forms};let n=0;
+  for(const[k,u]of links){try{const p=await page('/ai/pokedex/championstournaments/'+u),i=p.indexOf('## Common Moves');if(i<0)throw Error('no moves');
+    const mv=[...p.slice(i+10,(p.indexOf('\n## ',i+5)+1||p.length+1)-1).matchAll(/^- \*\*(.+?)\*\*: ([\d.]+)%/gm)].map(q=>[q[1],+(+q[2]).toFixed(1)]).filter(q=>q[1]>0).slice(0,10);if(mv.length<4)throw Error('too few moves');f[k]=mv;n++}catch(e){console.log('   ',k,'-',e.message)}
+    await new Promise(z=>setTimeout(z,250))}
+  if(!n)throw Error('none loaded');out.forms=Object.fromEntries(Object.entries(f).filter(([k])=>links.has(k)));console.log('    forms',n,'of',links.size)});
 await step('spreads',async()=>{
   const C=process.env.CBD||'https://championsbattledata.com',F=['hp_points','attack_points','defense_points','sp_atk_points','sp_def_points','speed_points'],ids=Object.keys(out.sets||{});let n=0,day='';
   for(const k of ids){try{
     const q=await fetch(`${C}/api/battle/Doubles/${k}?days=1`,{headers:{'user-agent':'mon-picker daily refresh (personal project)'}});if(!q.ok)throw Error(q.status);
     const j=await q.json(),d=j.daily?.[0];if(j.showdownId!==k||!d)throw Error('no data');
-    const of=c=>d.rows.filter(x=>x.category===c&&x.percentage_value>0).sort((a,b)=>a.rank-b.rank),spr=of('stat_points').slice(0,3).map(x=>[F.map(f=>+x[f]||0),x.percentage_value]),na=of('stat_alignment')[0];
-    if(!spr.length||!na||spr.some(([s])=>s.some(v=>v<0||v>32)||s.reduce((a,b)=>a+b,0)>66))throw Error('unexpected rows');
-    Object.assign(out.sets[k],{n:na.name,np:na.percentage_value,sp:spr[0][0],spp:spr[0][1],spr});n++;day=d.date.split('_').reverse().join('-')}catch(e){console.log('   ',k,'-',e.message)}
+    const of=c=>d.rows.filter(x=>x.category===c&&x.percentage_value>0).sort((a,b)=>a.rank-b.rank),spr=of('stat_points').slice(0,10).map(x=>[F.map(f=>+x[f]||0),x.percentage_value]),na=of('stat_alignment').slice(0,10).map(x=>[x.name,x.percentage_value]);
+    if(!spr.length||!na.length||spr.some(([s])=>s.some(v=>v<0||v>32)||s.reduce((a,b)=>a+b,0)>66))throw Error('unexpected rows');
+    Object.assign(out.sets[k],{n:na[0][0],np:na[0][1],na,sp:spr[0][0],spp:spr[0][1],spr});n++;day=d.date.split('_').reverse().join('-')}catch(e){console.log('   ',k,'-',e.message)}
     await new Promise(z=>setTimeout(z,250))}
   if(n)out.spreadDate=day;console.log('    spreads',n,'of',ids.length);if(n<ids.length*.6)throw Error('mostly unavailable')});
 await step('data package',async()=>{
