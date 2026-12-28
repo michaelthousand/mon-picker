@@ -343,7 +343,7 @@ const NOTE={fakeout:'First turn only',firstimpression:'First turn only',focuspun
 const NODROP=['Clear Body','White Smoke','Hyper Cutter','Inner Focus','Oblivious','Own Tempo','Scrappy','Mirror Armor','Full Metal Body'];
 const cap=x=>x?x[0].toUpperCase()+x.slice(1):undefined;
 function mon(sid,opt,attacking){const id=sid==='aegislash'?attacking?'aegislashblade':'aegislashshield':sid,g=engine.g,k=g.species.get(id),d=k?null:dex.species.get(sid);
-  return new engine.Pokemon(g,k?k.name:d.name,{level:50,...opt,item:opt.item||undefined,ability:opt.ability||undefined,...(d?{overrides:{name:d.name,types:[...d.types],baseStats:{...d.baseStats},weightkg:d.weightkg}}:{})})}
+  return new engine.Pokemon(g,k?k.name:d.name,{level:50,...opt,status:attacking&&{'Toxic Orb':'tox','Flame Orb':'brn'}[opt.item]||'',item:opt.item||undefined,ability:opt.ability||undefined,...(d?{overrides:{name:d.name,types:[...d.types],baseStats:{...d.baseStats},weightkg:d.weightkg}}:{})})}
 function dent(on,p){if(!on||p.item==='Clear Amulet'||p.item==='White Herb'||NODROP.includes(p.ab))return{};
   return p.ab==='Defiant'||p.ab==='Contrary'||p.ab==='Guard Dog'?{atk:1}:p.ab==='Competitive'?{atk:-1,spa:2}:{atk:-1}}
 const chosen=f=>f.spr.find(q=>q[0].join('/')===S.calc.pick?.[f.o.id])||f.spr[0]||[f.sp,f.spp]; // the spread picked for this Pokemon
@@ -355,7 +355,7 @@ const airy=(o,ab,item)=>(o.types.includes('Flying')||ab==='Levitate'||ab==='Eele
 function arm(a,m,wx,ter){const g=engine.g,k=g.moves.get(m.id),n=moveNow(m,{ability:a.ab,form:a.o.form,types:a.o.types,wx,ter,air:a.air});
   const w=a.ab==='Mega Sol'?'sun':wx,slow=m.flags?.charge&&a.item!=='Power Herb'&&!(/^solar/.test(m.id)&&w==='sun')&&!(m.id==='electroshot'&&w==='rain');
   const mh=m.multihit,hits=Array.isArray(mh)?a.ab==='Skill Link'?mh[1]:3:0;
-  return{m,n,slow,note:[slow?'Takes a turn to charge':'',NOTE[m.id]||'',hits?`${hits} hits`:''].filter(Boolean),mv:new engine.Move(g,m.name,{ability:a.ab||undefined,item:a.item||undefined,...(hits?{hits}:{}),...(k?m.id==='revelationdance'?{overrides:{type:n.t}}:{}:{overrides:{basePower:m.basePower,type:m.type,category:m.category,flags:{...m.flags},target:m.target,priority:m.priority}})})}}
+  return{m,n,slow,note:[slow?'Takes a turn to charge':'',NOTE[m.id]||'',m.flags?.recharge?'Must recharge next turn':'',hits?`${hits} hits`:''].filter(Boolean),mv:new engine.Move(g,m.name,{ability:a.ab||undefined,item:a.item||undefined,...(hits?{hits}:{}),...(k?m.id==='revelationdance'?{overrides:{type:n.t}}:{}:{overrides:{basePower:m.basePower,type:m.type,category:m.category,flags:{...m.flags},target:m.target,priority:m.priority}})})}}
 function strike(x,from,to,field){let lo=0,hi=0,ko=null;
   try{const z=engine.calculate(engine.g,from,to,x.mv,field);[lo,hi]=z.range();if(hi>0){const q=z.kochance(false);ko={n:q.n,c:q.chance,text:q.text}}}catch(e){console.error(x.m.name,from.name,to.name,e);return{...x,fail:true,lo:0,hi:0}}
   const hp=to.maxHP();return{...x,lo:Math.floor(lo*1000/hp)/10,hi:Math.floor(hi*1000/hp)/10,ko}}
@@ -410,7 +410,7 @@ function calcs(){
 const signs=n=>{const x=dex.natures.get(n);return x?.plus?`+${AB[x.plus]} −${AB[x.minus]}`:'Neutral'};
 function detail({f,by:B,set},inn,n){const c=S.calc,m=inn?c.off:c.bulk,now=chosen(f),nn=natOf(f),id=esc(f.o.id),real=m==='top'||m==='worst';
   const sv=inn?'':saver(f.item,f.ab),fixed={none:'Neutral nature, no points',max:inn?'32 in the attacking stat, with a helpful nature':'32 HP and 32 in the defense you hit, with a helpful nature'}[m];
-  const txt=[fixed||(f.spr.length?'':'No spread data, so no points'),f.ab,f.item,inn&&set?`${set} is up`:''].filter(Boolean).join('. ')+'.'
+  const txt=[fixed||(f.spr.length?'':'No spread data, so no points'),f.ab,f.item,inn&&set?`${set} is up`:'',inn&&/^(Toxic|Flame) Orb$/.test(f.item)?`Already ${f.item==='Toxic Orb'?'poisoned':'burned'} by its orb`:''].filter(Boolean).join('. ')+'.'
     +(m==='worst'&&f.spr.length?inn?' Each move uses whichever of the three spreads hits hardest.':' Each move is shown against whichever of the three spreads takes it best.':'')
     +(real&&f.split&&f.spr.length?` These are the most common ones that suit ${name(f.o)}'s attacks. Percentages count every form of the species.`:'')+(sv?` ${sv} can let it survive a one-hit KO.`:'');
   const pk=(m==='top'&&f.spr.length?`<div><h3>Spread</h3><div class="sq">${f.spr.map(q=>`<button data-sp="${q[0].join('/')}" data-who="${id}" aria-pressed="${q===now}"><span>${esc(spread(q[0])||'No points')}</span><small>${q[1]}%</small></button>`).join('')}</div></div>`:'')
