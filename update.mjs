@@ -29,10 +29,21 @@ await step('sets',async()=>{
     const l=/\*\*Top on ladder\*\*: (\w+) nature \(([\d.]+)%\), (.+?) SP spread \(([\d.]+)%\)/.exec(p);
     if(l){x.n=l[1];x.np=+l[2];x.spp=+l[4];x.sp=['HP','Atk','Def','SpA','SpD','Spe'].map(s=>+(new RegExp(`(\\d+) ${s}\\b`).exec(l[3])?.[1]||0));if(x.sp.some(v=>v>32)||x.sp.reduce((a,b)=>a+b,0)>66)throw Error('odd spread '+l[3])}
     x.ab=part('Abilities',1)[0]?.[0];x.it=part('Items',10);x.mv=part('Moves',10);if(!x.ab||!x.mv.length)throw Error('no moves or ability');
-    sets[k]=x;n++}catch(e){console.log('   ',k,'-',e.message)}
+    if(old.sets?.[k]?.spr){const{n,np,sp,spp,spr}=old.sets[k];Object.assign(x,{n,np,sp,spp,spr})}sets[k]=x;n++}catch(e){console.log('   ',k,'-',e.message)}
     await new Promise(r=>setTimeout(r,250))}
   if(n<want.size*.6)throw Error(`only ${n} of ${want.size}`);
   out.sets=Object.fromEntries([...want].filter(k=>sets[k]).map(k=>[k,sets[k]]));console.log('    sets',n,'of',want.size)});
+// Top three spreads and the most common nature from in-game ranked battles. Pikalytics' single spread stays as the fallback.
+await step('spreads',async()=>{
+  const C=process.env.CBD||'https://championsbattledata.com',F=['hp_points','attack_points','defense_points','sp_atk_points','sp_def_points','speed_points'],ids=Object.keys(out.sets||{});let n=0,day='';
+  for(const k of ids){try{
+    const q=await fetch(`${C}/api/battle/Doubles/${k}?days=1`,{headers:{'user-agent':'mon-picker daily refresh (personal project)'}});if(!q.ok)throw Error(q.status);
+    const j=await q.json(),d=j.daily?.[0];if(j.showdownId!==k||!d)throw Error('no data');
+    const of=c=>d.rows.filter(x=>x.category===c&&x.percentage_value>0).sort((a,b)=>a.rank-b.rank),spr=of('stat_points').slice(0,3).map(x=>[F.map(f=>+x[f]||0),x.percentage_value]),na=of('stat_alignment')[0];
+    if(!spr.length||!na||spr.some(([s])=>s.some(v=>v<0||v>32)||s.reduce((a,b)=>a+b,0)>66))throw Error('unexpected rows');
+    Object.assign(out.sets[k],{n:na.name,np:na.percentage_value,sp:spr[0][0],spp:spr[0][1],spr});n++;day=d.date.split('_').reverse().join('-')}catch(e){console.log('   ',k,'-',e.message)}
+    await new Promise(z=>setTimeout(z,250))}
+  if(n)out.spreadDate=day;console.log('    spreads',n,'of',ids.length);if(n<ids.length*.6)throw Error('mostly unavailable')});
 await step('data package',async()=>{
   const{Dex}=await import('@pkmn/dex'),mod=await import('@pkmn/mods/champions'),d=Dex.mod('champions',mod);
   const v=JSON.parse(await readFile('node_modules/@pkmn/dex/package.json','utf8')).version,w=JSON.parse(await readFile('node_modules/@pkmn/mods/package.json','utf8')).version;
