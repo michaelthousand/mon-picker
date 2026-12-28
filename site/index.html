@@ -30,11 +30,11 @@ h1{font-size:clamp(34px,7vw,46px)}header p{margin:0}
 #tray button{--ring:var(--red);min-height:122px;padding:12px 6px 10px;background:#0000002e;display:grid;justify-items:center;align-content:start;gap:7px;text-align:center}
 #tray .nm{font-size:18px}#tray small{font-size:13px;line-height:1.2}
 #tray .empty{align-content:center;background:none;border:2px dashed #ffffff80}
-#note{margin-top:12px;font-weight:500}#note:empty{display:none}
+#note{margin-top:12px;font-weight:500}#note:empty{display:none}#gn{margin-top:10px;padding:0 14px;background:#fff;color:#8d1328;font-weight:600}
 </style>
 <header><div class="wrap">
 <div class="top"><div><h1>Mon picker</h1><p id="reg">Regulation M-D, through March 3, 2027</p></div><p id="n" aria-live="polite"></p></div>
-<div id="tray"></div><p id="note"></p><div class="io"><button id="imp">Import team</button><button id="exp">Export team</button></div>
+<div id="tray"></div><p id="note"></p><button id="gn" hidden></button><div class="io"><button id="imp">Import team</button><button id="exp">Export team</button></div>
 </div></header>
 <style>
 .tools{padding-block:18px 6px;display:grid;gap:12px}
@@ -137,7 +137,16 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .pb h3{margin:0 0 6px;font-size:16px}.pb .grp{font-size:14px;color:var(--dim);margin:8px 0 5px}.rc{display:flex;flex-wrap:wrap;gap:6px}.rc button{padding:0 12px;min-height:40px;border:2px solid var(--line);font-weight:500}.rc [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.addr button{padding:0 16px;background:var(--soft);font-weight:600}
 </style>
+<style>
+.gl{display:grid;margin-top:8px}.go1{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.gt1{justify-self:start;min-width:56px;text-align:center;padding:3px 6px;border-radius:6px;font-size:14px;font-weight:600}.g-ok{background:light-dark(#1f6b35,#2f8f4b);color:#fff}.g-close{background:light-dark(#f2c81f,#d9b21a);color:#1d1214}.g-bad{background:#b3132f;color:#fff}.g-na{background:var(--soft);color:var(--dim)}
+.go1 b{font-weight:600;line-height:1.3}.go1 small{grid-column:2/-1;font-size:14px;color:var(--dim);line-height:1.35}.go1 .brk{color:var(--act);font-weight:600}
+.go1 button{min-height:36px;min-width:36px;padding:0 8px;color:var(--dim)}.go1 .ack{grid-column:2/-1;justify-self:start;background:var(--soft);color:var(--ink);font-weight:600;padding:0 12px;margin-top:4px}
+.gf{display:grid;gap:10px;background:var(--soft);border-radius:10px;padding:12px}.gf .two label{font-weight:400}.gf .two{gap:10px}.gf .go2{background:#b3132f;color:#fff;font-weight:600}.gf .ck{display:flex;gap:10px;align-items:center;font-weight:500;min-height:36px}.gf .ck input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--act)}
+.gs{display:grid;gap:6px}.gs button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:7px 12px;border:2px dashed var(--line);font-weight:500;line-height:1.3}.gs small{color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+</style>
 <section id="plan" hidden>
+<div><h2>Goals</h2><p class="lead" id="gll"></p><p class="hint" id="glh"></p><div id="glb" class="gl"></div></div>
 <div><h2>Team roles</h2><p class="lead" id="rl"></p><p class="hint" id="rh"></p><div id="rb" class="rb"></div></div>
 <div><h2>What each one is for</h2><div id="pcs"></div></div>
 <label class="tn"><h2>Team notes</h2><textarea id="tn" rows="4" placeholder="How this team wins, what it leads with, what to watch for"></textarea></label>
@@ -193,7 +202,7 @@ const RAGE={'Paldea Combat':'Fighting','Paldea Blaze':'Fire','Paldea Aqua':'Wate
 const ST=[['hp','HP'],['atk','Attack'],['def','Defense'],['spa','Sp. Atk'],['spd','Sp. Def'],['spe','Speed']],SN=Object.fromEntries(ST);
 const MULTI=['Meowstic','Tatsugiri'];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),KEY='mon-picker-v1';
-let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{dir:'out',auto:true,bulk:'top',f:'all',off:'top',fi:'all'},notes:'',fine:[]},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
+let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{dir:'out',auto:true,bulk:'top',f:'all',off:'top',fi:'all'},notes:'',fine:[],gs:{}},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
 const name=o=>o.mega?`Mega ${o.species}${o.form.slice(4)}`:o.species+(o.form?` (${o.form})`:'');
 const col=t=>`--c:${TY[t][0]};--t:${TY[t][1]?'#1d1214':'#fff'}`;
 const pill=t=>TY[t]?`<span class="pill" style="${col(t)}">${t}</span>`:'';
@@ -219,7 +228,7 @@ function norm(s){ // fills in and repairs a set, including teams saved before th
   r.ability=o.abilities.includes(s.ability)?s.ability:o.abilities[0];
   r.pre=o.mega?(b.abilities.includes(s.pre)?s.pre:b.abilities[0]):null;
   r.moves=[0,1,2,3].map(i=>s.moves?.[i]||null);r.item=s.item||null;r.nature=s.nature||'Serious';
-  r.on={...s.on};r.own=[...(s.own||[])];r.main=s.main||'';r.note=s.note||'';r.why=s.why||'';
+  r.on={...s.on};r.own=[...(s.own||[])];r.main=s.main||'';r.note=s.note||'';r.why=s.why||'';r.goals=[...(s.goals||[])];
   r.sp={};let left=66;for(const[k]of ST){const v=Math.max(0,Math.min(32,left,Math.round(+s.sp?.[k]||0)));r.sp[k]=v;left-=v}
   if(dex){const ok=moveIds(b);r.moves=r.moves.map(m=>m&&ok.includes(m)?m:null);
     if(o.mega)r.item=stoneOf(o)?.name||null;else if(isStone(r.item))r.item=null}
@@ -267,9 +276,9 @@ function list(){
 const all=()=>{tray();list();views();save()};
 const WXA={sun:'Chlorophyll',rain:'Swift Swim',sand:'Sand Rush',snow:'Slush Rush'};
 // Final in-battle Speed: stat, then item, ability and Tailwind multipliers together, rounding halves down.
-function fast(st,ab,item,tail){const g=S.spd,tags=[];let m=1;
+function fast(st,ab,item,tail,at){const g=at||S.spd,F=at||S.field,tags=[];let m=1;
   if(item==='Choice Scarf'){m*=1.5;tags.push('Choice Scarf')}if(item==='Iron Ball'){m*=.5;tags.push('Iron Ball')}
-  const a=[].concat(ab).find(x=>x===WXA[S.field.wx]||S.field.ter==='electric'&&x==='Surge Surfer'||g.unb&&x==='Unburden');if(a){m*=2;tags.push(a)}
+  const a=[].concat(ab).find(x=>x===WXA[F.wx]||F.ter==='electric'&&x==='Surge Surfer'||g.unb&&x==='Unburden');if(a){m*=2;tags.push(a)}
   if(tail){m*=2;tags.push('Tailwind')}return{v:Math.ceil(st*m-.5),tags}}
 function mySpeeds(){const r=[];S.team.forEach((s,i)=>{if(!s)return;const o=by[s.id],b=baseOf(s),t=S.spd.tw;
   const row=(f,ab,tag)=>{const x=fast(stat('spe',dex.species.get(f.sid).baseStats,s),ab,o.mega?null:s.item,t);r.push({i,me:1,o:f,v:x.v,tags:[tag,...x.tags].filter(Boolean)})};
@@ -279,7 +288,7 @@ function foes(){const g=S.spd,p={max:[32,110],neu:[32,100],none:[0,100],min:[0,9
     const add=it=>{const x=fast(st,o.abilities,it,g.otw);r.push({o,v:x.v,tags:x.tags,scarf:!!it})};add(null);if(g.scarf&&!o.mega)add('Choice Scarf')});return r}
 function views(){['pick','plan','cov','calc','speed'].forEach(v=>$(v==='pick'?'pickv':v).hidden=S.view!==v);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
-  for(const p of['','c','d']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();plan();coverage();calcs()}
+  for(const p of['','c','d']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();goalWatch();plan();coverage();calcs()}
 // Type chart, attacker first: [super effective, resisted, no effect]
 const CH={Normal:['','Rock Steel','Ghost'],Fire:['Grass Ice Bug Steel','Fire Water Rock Dragon',''],Water:['Fire Ground Rock','Water Grass Dragon',''],Electric:['Water Flying','Electric Grass Dragon','Ground'],Grass:['Water Ground Rock','Fire Grass Poison Flying Bug Dragon Steel',''],Ice:['Grass Ground Flying Dragon','Fire Water Ice Steel',''],Fighting:['Normal Ice Rock Dark Steel','Poison Flying Psychic Bug Fairy','Ghost'],Poison:['Grass Fairy','Poison Ground Rock Ghost','Steel'],Ground:['Fire Electric Poison Rock Steel','Grass Bug','Flying'],Flying:['Grass Fighting Bug','Electric Rock Steel',''],Psychic:['Fighting Poison','Psychic Steel','Dark'],Bug:['Grass Psychic Dark','Fire Fighting Poison Flying Ghost Steel Fairy',''],Rock:['Fire Ice Flying Bug','Fighting Ground Steel',''],Ghost:['Psychic Ghost','Dark','Normal'],Dragon:['Dragon','Steel','Fairy'],Dark:['Psychic Ghost','Fighting Dark Fairy',''],Steel:['Ice Rock Fairy','Fire Water Electric Steel',''],Fairy:['Fighting Dragon Dark','Fire Poison Steel','']};
 const X=(a,d)=>{const c=CH[a];return c[0].split(' ').includes(d)?2:c[1].split(' ').includes(d)?.5:c[2].split(' ').includes(d)?0:1};
@@ -398,6 +407,9 @@ const saver=(item,ab)=>item==='Focus Sash'?'Focus Sash':ab==='Sturdy'?'Sturdy':a
 // 4 sure OHKO, 3 chance to OHKO, 2 reliable 2HKO, 1 weaker, 0 nothing. d: who is hit, ab: the attacker's ability
 const grade=(h,d,ab)=>!h||!h.ko?0:h.lo>=100?saver(d.item,d.ab)&&!h.m.multihit&&!(ab==='Mold Breaker'&&d.item!=='Focus Sash')?3:4:h.hi>=100?3:h.ko.n===2&&h.ko.c>=.9||h.ko.n===1?2:1;
 const cell=(b,k,who,had)=>`<span class="cl ${['k0','','k2','kc','k1'][k]}" aria-label="${esc(who)}: ${b?`${esc(b.m.name)} ${Math.floor(b.lo)} to ${Math.floor(b.hi)} percent`:'no damage'}">${b?b.lo>=100?`${Math.floor(b.lo)}+`:`${Math.floor(b.lo)}–${Math.floor(b.hi)}`:had?'0':'–'}</span>`;
+let engineTry=0;
+function needEngine(){if(engine||engineState==='loading'||engineState==='error')return;engineState='loading';
+  import('./calc.js'+(engineTry++?`?r=${Date.now()}`:'')).then(m=>{engine={...m,g:m.Generations.get(0)};engineState='ready'}).catch(e=>{console.error(e);engineState='error'}).then(()=>{views();if($('dlg').open&&!pick&&$('sg'))paint()})}
 function calcs(){
   if(S.view!=='calc')return;const T=S.team.filter(Boolean),c=S.calc,say=h=>{$('cs').innerHTML=h;['chint','ch','cb'].forEach(i=>$(i).innerHTML='');$('ck').hidden=true};
   const inn=c.dir==='in';$('calc').classList.toggle('in',inn);
@@ -406,8 +418,7 @@ function calcs(){
   {const on=[...document.querySelectorAll(`#cd .${inn?'only-in':'only-out'} [aria-pressed=true]`)].map(b=>b.textContent);for(const i of inn?['off','cfi']:['bulk','cf'])if($(i).selectedIndex)on.push($(i).selectedOptions[0].text);$('cw').textContent=on.length?on.join(', '):inn?'Helping Hand, Intimidate, screens, offense':'Helping Hand, Intimidate, screens, bulk'}
   if(!dex||!meta||!T.length){$('dset').innerHTML=$('dmg').innerHTML='';return say(!dex||!meta?WAIT():'Add Pokémon to your team to see their damage.')}
   const P=lineup(T,'d');
-  if(!engine){if(engineState!=='loading'){const again=engineState==='error';engineState='loading';import('./calc.js'+(again?`?r=${Date.now()}`:'')).then(m=>{engine={...m,g:m.Generations.get(0)};engineState='ready';calcs()}).catch(e=>{console.error(e);engineState='error';if(S.view==='calc')say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>')})}
-    return say('Loading damage calcs…')}
+  if(!engine){if(engineState==='error')return say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>');needEngine();return say('Loading damage calcs…')}
   if(!inn&&!P.some(p=>p.s.moves.some(m=>m&&dex.moves.get(m).category!=='Status')))return say('Choose some attacking moves to see your damage.');
   const R=(inn?incoming(P):outgoing(P)).map(x=>({...x,k:x.by.map(y=>inn?grade(y.best,y.p,x.f.ab):grade(y.best,x.f,y.p.ab))})),late=meta.sets?'':' Common spreads haven\'t loaded yet, so these assume no points.';let V;
   $('ck').hidden=false;$('ch').style.setProperty('--n',P.length);
@@ -454,14 +465,84 @@ const rolesOf=s=>{const a=autoRoles(s);return Object.keys(RN).filter(k=>s.on?.[k
 // What most doubles teams want some answer for. Any one role in the list counts.
 const WANT=[['Speed control',['tail','tr','slow']],['Fake Out',['fake']],['Spread damage',['spread']],['Physical damage',['phys']],['Special damage',['spec']],['Priority',['prio']],['Damage reduction',['drop']],['Partner protection',['redir','guard','screens','help']],['Pivoting',['pivot']]];
 const planOpen=new Set;
+// ---- Goals: something a Pokemon has to do, rechecked whenever its set or the daily data changes.
+const GT={live:'Survive',ko:'KO',fast:'Outspeed'},gid=()=>Math.random().toString(36).slice(2,9);
+const RANK={bad:0,close:1,ok:2},SAY={ok:'Holds',close:'Close',bad:'Fails',na:'Can\'t check'};
+const foeOf=id=>popular().find(f=>f.o.id===id);
+const goalName=g=>{const f=by[g.foe],n=f?name(f):g.foe,m=g.mv&&dex.moves.get(g.mv).name,x=g.fld?` in ${LBL[g.fld]}`:'';
+  if(g.t==='ko')return`${g.n===2?'2HKO':'OHKO'} ${n}${m?` with ${m}`:''}${x}${g.x?' with Helping Hand':''}`;
+  if(g.t==='live')return`Survive ${g.n===2?'two hits from':m?'':'anything from'} ${n}${m?`'s ${m}`:''}${x}${g.x?' after Intimidate':''}`.replace(/\s+/g,' ');
+  return`Outspeed ${n}${x}${g.x?' in Tailwind':''}`};
+// Their common sets: each of the top spreads with each nature that at least 10% run. The first is the most common.
+const variants=f=>{const na=f.na.filter((q,i)=>!i||q[1]>=10);return(f.spr.length?f.spr:[[f.sp,0]]).flatMap(q=>(na.length?na:[['Serious',0]]).map(n=>({sp:q[0],n:n[0]}))).sort((a,b)=>(b.sp===f.spr[0]?.[0]&&b.n===na[0]?.[0])-(a.sp===f.spr[0]?.[0]&&a.n===na[0]?.[0]))};
+function check(s,g){
+  const f=foeOf(g.foe),o=by[s.id];if(!f)return{st:'na',txt:'Not among the most used Pokémon right now, so there\'s no common set to check.'};
+  const V=variants(f),own=g.t==='ko'?SETS[s.ability]:g.t==='live'?SETS[f.ab]:null,at=g.fld?[Object.keys(WB).includes(g.fld)?'wx':'ter',g.fld]:own,wx=at?.[0]==='wx'?at[1]:'',ter=at?.[0]==='ter'?at[1]:'';
+  let res;
+  if(g.t==='fast'){const me=fast(stat('spe',dex.species.get(o.sid).baseStats,s),s.ability,o.mega?null:s.item,g.x,{wx,ter}).v,bs=dex.species.get(f.o.sid).baseStats;
+    res=V.map(v=>{const x=fast(stat('spe',bs,{nature:v.n,sp:Object.fromEntries(ST.map(([k],i)=>[k,v.sp[i]]))}),f.ab,f.o.mega?null:f.item,false,{wx,ter}).v;return{v,st:me>x?'ok':me===x?'close':'bad',gap:me-x,txt:`${me} Speed against ${x}${me===x?', a tie':''}${!f.o.mega&&f.item==='Choice Scarf'?' with Choice Scarf':''}`}})}
+  else{
+    if(!engine){needEngine();return{st:'wait',txt:engineState==='error'?'The damage engine didn\'t load.':'Checking…'}}
+    const mine={o,ab:s.ability,item:s.item,air:airy(o,s.ability,s.item)},them={o:f.o,ab:f.ab,item:f.item,air:airy(f.o,f.ab,f.item)},evs={...s.sp};
+    const field=new engine.Field({gameType:'Doubles',weather:cap(wx),terrain:cap(ter),attackerSide:{isHelpingHand:g.t==='ko'&&!!g.x}});
+    const pool=g.t==='ko'?s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status'):f.mv.map(q=>q[0]);
+    const ms=(g.mv?pool.filter(m=>m.id===g.mv):pool);
+    if(!ms.length)return g.t==='ko'?{st:'bad',txt:g.mv?`${dex.moves.get(g.mv).name} is no longer on this set.`:'No attacks on this set.'}:{st:'ok',room:99,txt:g.mv?`Fewer than 10% of them run ${dex.moves.get(g.mv).name} now.`:'They have no common attacks.'};
+    const a=g.t==='ko'?mine:them,X=ms.map(m=>arm(a,m,wx,ter)),me=mon(o.sid,{nature:s.nature,evs,item:s.item,ability:s.ability},g.t==='ko');
+    res=V.map(v=>{const foe=mon(f.o.sid,{nature:v.n,evs:evOf(v.sp),item:f.item,ability:f.ab,boosts:g.t==='live'?dent(g.x,them):{}},g.t==='live');
+      const h=X.map(x=>g.t==='ko'?strike(x,me,foe,field):strike(x,foe,me,field)),b=g.mv?h[0]:g.t==='ko'?best(h):h.sort((x,y)=>sum(y)-sum(x))[0];
+      if(!b||b.fail)return{v,st:b?'na':'bad',gap:0,txt:b?'The damage engine can\'t work this one out.':'No damage.'};
+      const k=b.ko,sv=saver(...(g.t==='ko'?[f.item,f.ab]:[s.item,s.ability])),one=b.lo>=100,may=b.hi>=100,two=one||k&&(k.n===1||k.n===2&&k.c===1),may2=may||k&&k.n===2,mold=(g.t==='ko'?s.ability:f.ab)==='Mold Breaker'&&sv!=='Focus Sash';
+      const hold=sv&&!mold&&!b.m.multihit;let st;
+      if(g.t==='ko')st=g.n===2?two?'ok':may2?'close':'bad':one?hold?'close':'ok':may?'close':'bad';
+      else st=g.n===2?two?'bad':may2?'close':'ok':!may||hold?'ok':one?'bad':'close';
+      return{v,st,gap:g.t==='ko'?b.lo-(g.n===2?50:100):(g.n===2?50:100)-b.hi,txt:`${g.mv?'':b.m.name+': '}${b.lo}–${b.hi}%${hold&&may?`, ${g.t==='ko'?'and their':'saved by'} ${sv}${g.t==='ko'?' can save them':''}`:''}`}})}
+  const top=res[0],bad=res.filter(x=>RANK[x.st]<RANK[top.st]).sort((a,b)=>RANK[a.st]-RANK[b.st]||a.gap-b.gap)[0];
+  if(top.st==='na')return top;
+  return{st:top.st==='ok'&&bad?'close':top.st,room:Math.min(...res.map(x=>x.gap)),txt:top.txt+(bad?`. ${bad.st==='bad'?'Fails':'Not certain'} against ${spread(bad.v.sp)||'no points'}, ${bad.v.n} (${bad.txt})`:'')}}
+const setKey=s=>JSON.stringify([s.id,s.ability,s.pre,s.moves,s.item,s.nature,s.sp]),dataKey=()=>`${meta.date} ${meta.spreadDate}`;
+let goalMemo={};const checked=(s,g)=>{const k=g.id+setKey(s)+dataKey()+!!engine+D.length;const c=goalMemo[g.id];return c?.k===k?c.v:(goalMemo[g.id]={k,v:check(s,g)}).v};
+// Remembers how each goal stood. A goal that gets worse stays flagged until it recovers or is acknowledged.
+let broken=[];
+function goalWatch(){broken=[];$('gn').hidden=true;if(!dex||!meta)return;const G=S.gs||={},live=new Set;
+  S.team.forEach(s=>s?.goals?.forEach(g=>{live.add(g.id);const v=checked(s,g),q=G[g.id];if(!(v.st in RANK))return;
+    if(q&&RANK[v.st]<RANK[q.st])broken.push({s,g,v,was:q,by:setKey(s)!==q.k?'your last edit':dataKey()!==q.d?'a data update':'a change to the app'});
+    else G[g.id]={st:v.st,txt:v.txt,k:setKey(s),d:dataKey()}}));
+  for(const k in G)if(!live.has(k))delete G[k];
+  if(broken.length){$('gn').hidden=false;$('gn').textContent=broken.length===1?`Goal at risk: ${name(by[broken[0].s.id])}. See Plan`:`${broken.length} goals at risk. See Plan`}}
+function goalRow(s,g,ed){const v=checked(s,g),b=broken.find(x=>x.g.id===g.id);
+  return`<div class="go1" data-g="${g.id}"><span class="gt1 g-${v.st==='wait'?'na':v.st}">${SAY[v.st]||'…'}</span><b>${esc(goalName(g))}</b>${ed?`<button data-gx="${g.id}" aria-label="Delete goal: ${esc(goalName(g))}">✕</button>`:'<span></span>'}<small>${esc(v.txt)}</small>${b&&ed?`<small class="brk">Changed after ${b.by}. It was: ${esc(b.was.txt)}</small><button class="ack" data-ga="${g.id}">Accept this</button>`:''}</div>`}
+// Things that are true right now with the least room to spare, against the most used Pokemon.
+let hintMemo={};
+function hints(s){if(!engine){needEngine();return null}const k=setKey(s)+dataKey();if(hintMemo[s.id]?.k===k)return hintMemo[s.id].v;
+  const P=popular().slice(0,16),pickBest=(t,o)=>P.map(f=>{const g={t,foe:f.o.id,mv:'',n:1,fld:'',x:false,...o};return{g,v:check(s,g)}}).filter(x=>x.v.st==='ok'&&x.v.room>=0&&x.v.room<(t==='fast'?25:45)).sort((a,b)=>a.v.room-b.v.room);
+  const v=[...pickBest('live').slice(0,2),...pickBest('ko').slice(0,2),...pickBest('fast').slice(0,2)];hintMemo[s.id]={k,v};return v}
+let draft={}; // the goal being written, per Pokemon
+function goalBox(s){const has=s.goals||[],d=draft[s.id],same=(a,b)=>a.t===b.t&&a.foe===b.foe&&a.mv===b.mv&&a.n===b.n&&a.fld===b.fld&&a.x===b.x;
+  let h=has.length?`<div class="gl">${has.map(g=>goalRow(s,g,1)).join('')}</div>`:'';
+  if(d){const f=foeOf(d.foe),mv=d.t==='ko'?s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status'):d.t==='live'?f.mv.map(q=>q[0]):[],sel=(k,l,a)=>`<label>${l}<select data-gk="${k}">${a.map(([v,n])=>`<option value="${esc(v)}"${String(d[k])===String(v)?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`,v=check(s,d);
+    h+=`<div class="gf" style="margin-top:8px"><div class="two">${sel('t','It has to',[['live','Survive'],['ko','KO'],['fast','Outspeed']])}${sel('foe',d.t==='live'?'A hit from':'This Pokémon',popular().map(q=>[q.o.id,name(q.o)]))}
+${mv.length?sel('mv','Move',[['',d.t==='ko'?'Its strongest':'Anything common'],...mv.map(m=>[m.id,m.name])]):''}${d.t==='fast'?'':sel('n','Hits',[[1,'One hit'],[2,'Two hits']])}
+${sel('fld','Field',[['',d.t==='fast'?'Nothing up':d.t==='ko'?'Only what it sets':'Only what they set'],...Object.entries(LBL)])}</div>
+<label class="ck"><input type="checkbox" data-gk="x"${d.x?' checked':''}>${{ko:'With Helping Hand',live:'After Intimidate',fast:'In your Tailwind'}[d.t]}</label>
+<div class="go1" style="border:0;padding:0"><span class="gt1 g-${v.st==='wait'?'na':v.st}">${SAY[v.st]||'…'}</span><b>${esc(goalName(d))}</b><span></span><small>${esc(v.txt)}</small></div>
+<div class="addr" style="margin:0"><button class="go2" data-gs="1">Save goal</button><button data-gc="1">Cancel</button></div></div>`}
+  else{const q=hints(s);h+=(q?.length?`<p class="hint" style="margin:10px 0 6px;font-weight:400">True right now, with little room to spare. Tap one to keep it true:</p><div class="gs">${q.map((x,i)=>({x,i})).filter(({x})=>!has.some(g=>same(g,x.g))).map(({x,i})=>`<button data-gh="${i}"><span>${esc(goalName(x.g))}</span><small>${esc(x.v.txt.replace(/^.*: /,'').replace(' Speed against ',' to '))}</small></button>`).join('')}</div>`:q?'':'<p class="hint" style="margin:8px 0">Looking for suggestions…</p>')+'<button class="more" data-gn="1">Write a goal</button>'}
+  return h}
+function goalPanel(){const T=S.team.filter(Boolean),A=T.flatMap(s=>(s.goals||[]).map(g=>({s,g,v:checked(s,g)}))),n=k=>A.filter(x=>x.v.st===k).length;
+  $('gll').textContent=!A.length?'Pick what each Pokémon has to do, and the app keeps checking it.':n('ok')===A.length?A.length===1?'Your goal holds.':`All ${A.length} goals hold.`:`${n('ok')} of ${A.length} hold.${n('close')?` ${n('close')} close.`:''}${n('bad')?` ${n('bad')} ${n('bad')===1?'fails':'fail'}.`:''}`;
+  $('glh').textContent=!A.length?'For example: survive Garchomp\'s Rock Slide, or outspeed Heatran. Open a Pokémon below to add one.':'Holds means it works against all of their common sets. Close means it depends on the roll or the set.';
+  const o={bad:0,close:1};$('glb').innerHTML=A.sort((a,b)=>(broken.some(x=>x.g===b.g)-broken.some(x=>x.g===a.g))||(o[a.v.st]??2)-(o[b.v.st]??2)).map(x=>goalRow(x.s,x.g,1).replace('<b>',`<b>${esc(name(by[x.s.id]))}: `)).join('')}
 function plan(){
   if(S.view!=='plan')return;const T=S.team.filter(Boolean),R=T.map(s=>rolesOf(s)),fine=S.fine||[];if(document.activeElement!==$('tn'))$('tn').value=S.notes||'';
+  if(!T.length)$('gll').textContent=$('glh').textContent=$('glb').innerHTML='';
   if(!T.length||!dex){$('rl').innerHTML=!T.length?'Add Pokémon to your team to plan their roles.':WAIT();$('rh').textContent='';$('rb').innerHTML='';if(!T.length)$('pcs').innerHTML=''}
   else{const W=WANT.map(([n,k])=>({n,who:T.filter((s,i)=>R[i].some(x=>k.includes(x)))})),gap=W.filter(w=>!w.who.length&&!fine.includes(w.n)).map(w=>w.n.toLowerCase().replace('fake out','Fake Out'));
     $('rl').textContent=gap.length?`Nobody covers ${and(gap)}.`:'Every job is covered or marked as fine without.';
     $('rh').textContent='Roles fill in from moves and abilities. Change any of them below. Not every team needs every job.';
     $('rb').innerHTML=W.map(w=>{const ok=fine.includes(w.n);return`<div><span class="${w.who.length?'':ok?'okd':'gap'}">${w.n}</span>${w.who.length?`<span class="who">${w.who.map(s=>`<span title="${esc(name(by[s.id]))}">${disc(by[s.id])}</span>`).join('')}</span>`:`<button data-fine="${w.n}" aria-pressed="${ok}">${ok?'Fine without it. Undo':'Fine without it'}</button>`}</div>`}).join('')}
-  if(!dex)return;
+  if(!dex||!meta){$('gll').textContent=$('glh').textContent=$('glb').innerHTML='';return}
+  goalPanel();
   $('pcs').innerHTML=T.map((s,i)=>{const o=by[s.id],a=autoRoles(s),on=R[i],id=esc(o.id),lab=[...on.filter(k=>k!==s.main).map(k=>RN[k]),...(s.own||[]).filter(x=>x!==s.main)];
     return`<details class="pc" data-id="${id}"${planOpen.has(o.id)?' open':''}><summary>${disc(o)}<span><span class="nm">${esc(name(o))}</span>${s.main?`<small class="jt"><b>${esc(RN[s.main]||s.main)}</b></small>`:''}<small>${esc(lab.join(', ')||(s.main?'':'No roles yet'))}</small>${s.note?`<small class="jt">${esc(s.note)}</small>`:''}</span></summary>
 <div class="pb"><label>Main job<select data-f="main"><option value="">Not set</option>${ROLES.map(g=>`<optgroup label="${g[0]}">${g[1].map(([k,n])=>`<option value="${k}"${s.main===k?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}${s.own?.length?`<optgroup label="Yours">${s.own.map(x=>`<option${s.main===x?' selected':''}>${esc(x)}</option>`).join('')}</optgroup>`:''}</select></label>
@@ -469,6 +550,7 @@ function plan(){
 ${s.own?.length?`<div class="grp">Yours</div><div class="rc">${s.own.map(x=>`<button data-own="${esc(x)}" aria-pressed="true" aria-label="Remove ${esc(x)}">${esc(x)} ×</button>`).join('')}</div>`:''}
 <form class="addr"><input maxlength="40" placeholder="Add your own role" aria-label="Add your own role"><button>Add</button></form></div>
 <label>Job on this team<textarea data-f="note" rows="2" placeholder="What it does here, and who it's for">${esc(s.note||'')}</textarea></label>
+<div><h3>Goals</h3>${goalBox(s)}</div>
 <label>Why this set<textarea data-f="why" rows="2" placeholder="What the spread, item and nature are for">${esc(s.why||'')}</textarea></label>
 <button class="more" data-edit="1">Edit its set</button></div></details>`}).join('');
 }
@@ -494,7 +576,7 @@ function sheet(keep){
   (o.mega&&bases(o).length>1?opts('Form before Mega','base',bases(o).map(f=>f.id),b.id,i=>name(by[i])):'')+
   (o.mega?opts('Ability before Mega','pre',b.abilities,cur.pre)+opts('Ability after Mega','ab',o.abilities,cur.ability):opts('Ability','ab',o.abilities,cur.ability))+
   (e.length?`<p class="eff">${e.map(esc).join('<br>')}</p>`:'')+
-  (on?setHTML(o,b):'')+(on&&dex?`<fieldset><legend>Roles and notes</legend><button data-x="plan" class="wide">${esc([RN[cur.main]||cur.main,...rolesOf(cur).filter(k=>k!==cur.main).map(k=>RN[k])].filter(Boolean).slice(0,4).join(', ')||'Add roles and notes')}</button></fieldset>`:'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':'')+
+  (on?setHTML(o,b):'')+(on&&dex?'<div id="sg"></div>':'')+(on&&dex?`<fieldset><legend>Roles and notes</legend><button data-x="plan" class="wide">${esc([RN[cur.main]||cur.main,...rolesOf(cur).filter(k=>k!==cur.main).map(k=>RN[k])].filter(Boolean).slice(0,4).join(', ')||'Add roles and notes')}</button></fieldset>`:'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':'')+
   `<div class="act">${on?'<button data-x="rm">Remove</button><button class="go" data-x="close">Done</button>':`<button data-x="close">Cancel</button><button class="go" data-x="ok"${full?' disabled':''}>Add to team</button>`}</div>`;
   if(on&&dex)paint();$('dlg').scrollTop=keep?y:0;
 }
@@ -513,6 +595,7 @@ function paint(){
   ST.forEach(([k])=>{$('r-'+k).value=cur.sp[k];$('o-'+k).textContent=cur.sp[k];
     $('l-'+k).textContent=SN[k]+(n.plus===k?' +':n.minus===k?' −':'');
     $('f-'+k).textContent=z?`${stat(k,x,cur)} → ${stat(k,z,cur)}`:stat(k,x,cur)});
+  if($('sg'))$('sg').innerHTML=cur.goals?.length?`<fieldset><legend>Goals <span>update as you change the set</span></legend><div class="gl">${cur.goals.map(g=>goalRow(cur,g)).join('')}</div></fieldset>`:'';
 }
 function setSP(k,v){const other=ST.reduce((a,[j])=>a+(j===k?0:cur.sp[j]),0);cur.sp[k]=Math.max(0,Math.min(32,66-other,v));paint();commit()}
 const commit=()=>{const k=slotOf(by[cur.id]);if(k>=0){S.team[k]=structuredClone(cur);all()}};
@@ -540,11 +623,19 @@ const planOf=e=>{const id=e.target.closest('.pc')?.dataset.id;return S.team.find
 $('pcs').addEventListener('toggle',e=>{const id=e.target.dataset?.id;if(id)e.target.open?planOpen.add(id):planOpen.delete(id)},true);
 $('plan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=planOf(e);
   if(d.retry)loadDex();else if(d.fine){const f=S.fine||[];S.fine=f.includes(d.fine)?f.filter(x=>x!==d.fine):[...f,d.fine];plan();save()}
+  else if(d.gx){S.team.forEach(q=>q&&(q.goals=(q.goals||[]).filter(g=>g.id!==d.gx)));views();save()}
+  else if(d.ga){delete S.gs[d.ga];views();save()}
+  else if(d.gn){draft[s.id]={t:'live',foe:popular()[0].o.id,mv:'',n:1,fld:'',x:false};plan()}
+  else if(d.gc){delete draft[s.id];plan()}
+  else if(d.gs){(s.goals||=[]).push({id:gid(),...draft[s.id]});delete draft[s.id];views();save()}
+  else if(d.gh){(s.goals||=[]).push({id:gid(),...hints(s)[d.gh].g});views();save()}
   else if(d.edit)open(s);
   else if(d.r){const now=rolesOf(s).includes(d.r),auto=!!autoRoles(s)[d.r];s.on={...s.on};if(!now===auto)delete s.on[d.r];else s.on[d.r]=!now;plan();save()}
   else if(d.own){s.own=s.own.filter(x=>x!==d.own);if(s.main===d.own)s.main='';plan();save()}});
 $('pcs').addEventListener('submit',e=>{e.preventDefault();const s=planOf(e),v=e.target.querySelector('input').value.trim();if(!v)return;const k=Object.keys(RN).find(k=>RN[k].toLowerCase()===v.toLowerCase());if(k)s.on={...s.on,[k]:true};else if(!(s.own||=[]).includes(v))s.own.push(v);plan();save()});
 $('pcs').addEventListener('input',e=>{const k=e.target.dataset.f,s=planOf(e);if(k&&k!=='main'){s[k]=e.target.value;save()}});
+$('gn').onclick=()=>{S.view='plan';views();save();$('plan').scrollIntoView()};
+$('pcs').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const s=planOf(e),d=draft[s.id];d[k]=k==='x'?e.target.checked:k==='n'?+e.target.value:e.target.value;if(k==='t'||k==='foe'&&d.t==='live')d.mv='';if(k==='t'){d.x=false;d.n=1}plan()});
 $('pcs').addEventListener('change',e=>{const k=e.target.dataset.f,s=planOf(e);if(k){s[k]=e.target.value;save();if(k==='main')plan();else setTimeout(()=>{if(!/TEXTAREA|INPUT/.test(document.activeElement?.tagName))plan()})}});
 $('tn').oninput=e=>{S.notes=e.target.value;save()};
 $('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;views();save()}};
@@ -554,7 +645,7 @@ for(const p of['','c','d']){$(p+'wx').innerHTML='<option value="">None</option><
   $(p+'wx').onchange=e=>{S.field.wx=e.target.value;views();save()};$(p+'ter').onchange=e=>{S.field.ter=e.target.value;views();save()}}
 for(const z of['cov','calc'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}else if(d.more){showAll=true;coverage()}
-  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.dir){S.calc.dir=d.dir;calcs();save()}else if(d.itm){S.calc.itm={...S.calc.itm,[d.who]:d.itm};calcs();save()}else if(d.na){S.calc.nat={...S.calc.nat,[d.who]:d.na};calcs();save()}else if(d.sp){S.calc.pick={...S.calc.pick,[d.who]:d.sp};calcs();save()}else if(d.eng){engine=null;calcs()}});
+  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.dir){S.calc.dir=d.dir;calcs();save()}else if(d.itm){S.calc.itm={...S.calc.itm,[d.who]:d.itm};calcs();save()}else if(d.na){S.calc.nat={...S.calc.nat,[d.who]:d.na};calcs();save()}else if(d.sp){S.calc.pick={...S.calc.pick,[d.who]:d.sp};calcs();save()}else if(d.eng){engineState='';calcs()}});
 $('off').onchange=e=>{S.calc.off=e.target.value;calcs();save()};$('cfi').onchange=e=>{S.calc.fi=e.target.value;calcs();save()};
 $('bulk').onchange=e=>{S.calc.bulk=e.target.value;calcs();save()};$('cf').onchange=e=>{S.calc.f=e.target.value;calcs();save()};
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
@@ -614,9 +705,9 @@ const AB={hp:'HP',atk:'Atk',def:'Def',spa:'SpA',spd:'SpD',spe:'Spe'},plain=t=>St
 function toText(){return S.team.filter(Boolean).map(s=>{const o=by[s.id],b=baseOf(s),e=ST.filter(([k])=>s.sp[k]).map(([k])=>`${s.sp[k]} ${AB[k]}`).join(' / ');
   return[`${dex.species.get(b.sid).name}${s.item?` @ ${s.item}`:''}`,`Ability: ${o.mega?s.pre:s.ability}`,'Level: 50',e&&`EVs: ${e}`,`${s.nature} Nature`,...s.moves.filter(Boolean).map(m=>`- ${dex.moves.get(m).name}`)].filter(Boolean).join('\n')}).join('\n\n')}
 const MARK='=== Roles and notes ===';
-const extras=()=>'\n\n'+MARK+'\n'+JSON.stringify({notes:S.notes||'',fine:S.fine||[],mons:S.team.filter(Boolean).map(({id,on,own,main,note,why})=>({id,on,own,main,note,why}))});
+const extras=()=>'\n\n'+MARK+'\n'+JSON.stringify({notes:S.notes||'',fine:S.fine||[],mons:S.team.filter(Boolean).map(({id,on,own,main,note,why,goals})=>({id,on,own,main,note,why,goals}))});
 function readExtras(t){const i=t.indexOf(MARK);if(i<0)return[t,null];try{const x=JSON.parse(t.slice(i+MARK.length).trim());return[t.slice(0,i),x&&Array.isArray(x.mons)?x:null]}catch{return[t.slice(0,i),null]}}
-const tidy=m=>({on:Object.fromEntries(Object.entries(m.on||{}).filter(([k,v])=>RN[k]&&typeof v==='boolean')),own:(Array.isArray(m.own)?m.own:[]).map(String).slice(0,20),main:String(m.main||''),note:String(m.note||''),why:String(m.why||'')});
+const tidy=m=>({on:Object.fromEntries(Object.entries(m.on||{}).filter(([k,v])=>RN[k]&&typeof v==='boolean')),own:(Array.isArray(m.own)?m.own:[]).map(String).slice(0,20),main:String(m.main||''),note:String(m.note||''),why:String(m.why||''),goals:(Array.isArray(m.goals)?m.goals:[]).filter(g=>g&&GT[g.t]&&by[g.foe]).slice(0,30).map(g=>({id:gid(),t:g.t,foe:g.foe,mv:String(g.mv||''),n:g.n===2?2:1,fld:LBL[g.fld]?g.fld:'',x:!!g.x}))});
 function fromText(t){const team=[],bad=[];
   for(const blk of t.replace(/\r/g,'').split(/\n\s*\n/)){const L=blk.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length||/^===/.test(L[0])&&L.length===1)continue;if(/^===/.test(L[0]))L.shift();
     let[h,item]=L[0].split(/\s+@\s+/);h=h.replace(/\s*\((M|F)\)\s*$/,'');const w=/\(([^()]+)\)\s*$/.exec(h),x=dex.species.get((w?w[1]:h).trim());
