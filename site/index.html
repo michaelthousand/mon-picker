@@ -364,6 +364,6 @@ async function start(d){
 }
 const h=window.claude?.hot;h?.snapshot?.(()=>({S}));
 h?.ready?h.ready(start):start(h?.data??{});
-if('serviceWorker'in navigator&&/\.github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
