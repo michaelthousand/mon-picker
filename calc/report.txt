@@ -1,0 +1,2 @@
+Popular Pokemon missing from the engine: none
+Data package not compared: Cannot find package '@pkmn/dex' imported from /home/claude/mon-picker/calc/check.mjs

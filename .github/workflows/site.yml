@@ -22,14 +22,22 @@ jobs:
       - name: Get the newest data package
         run: npm install --no-save --no-package-lock --ignore-scripts @pkmn/dex@latest @pkmn/mods@latest
         continue-on-error: true
+      - name: Get the newest damage engine
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts esbuild@0.25 @pkmn/dex@latest @pkmn/mods@latest
+          git clone --depth 1 https://github.com/smogon/damage-calc "$RUNNER_TEMP/damage-calc"
+          npx esbuild calc/entry.ts --bundle --format=esm --minify --target=es2020 --alias:calc-src="$RUNNER_TEMP/damage-calc/calc/src" --outfile="$RUNNER_TEMP/calc.mjs"
+          node calc/check.mjs "$RUNNER_TEMP/calc.mjs"
+          cp "$RUNNER_TEMP/calc.mjs" site/calc.js
       - name: Refresh usage
         run: node update.mjs
       - name: Save changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/meta.json
-          git diff --cached --quiet || (git commit -m "Refresh usage data" && git push)
+          git add site/meta.json site/calc.js calc/report.txt
+          git diff --cached --quiet || (git commit -m "Refresh data" && git push)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

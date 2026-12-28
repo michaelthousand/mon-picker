@@ -70,7 +70,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .hint{margin:0 0 8px;color:var(--dim);font-size:15px}
 </style>
 <main class="wrap">
-<div class="tabs" id="tabs"><button data-v="pick">Pokémon</button><button data-v="cov">Coverage</button><button data-v="speed">Speed</button></div>
+<div class="tabs" id="tabs"><button data-v="pick">Pokémon</button><button data-v="cov">Coverage</button><button data-v="calc">Calcs</button><button data-v="speed">Speed</button></div>
 <section id="speed" hidden>
 <div><h2>Field</h2><div class="tg" id="tg"><button data-g="tw">Your Tailwind</button><button data-g="otw">Their Tailwind</button><button data-g="tr">Trick Room</button><button data-g="scarf">Their Choice Scarfs</button><button data-g="unb">Unburden active</button></div></div>
 <div class="two"><label>Weather<select id="wx"></select></label><label>Terrain<select id="ter"></select></label>
@@ -89,12 +89,34 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .notes{margin:10px 0 0;padding-left:18px;font-size:15px;color:var(--dim)}
 </style>
 <section id="cov" hidden>
-<div><h2>Field</h2><div class="tg" id="set"></div><div class="two"><label>Weather<select id="cwx"></select></label><label>Terrain<select id="cter"></select></label></div>
-<div id="mg"></div></div>
+<div><h2>Field</h2><div class="tg" id="cset"></div><div class="two"><label>Weather<select id="cwx"></select></label><label>Terrain<select id="cter"></select></label></div>
+<div id="cmg"></div></div>
 <div><h2>What hits you</h2><p class="lead" id="dl"></p><div id="dg" style="margin-top:12px"></div></div>
 <div><h2>What you hit</h2><p class="lead" id="ol"></p><p class="hint" style="margin-top:6px">How many of your Pokémon hit each type super effectively.</p><div id="oh2" class="hits" style="margin-top:12px"></div></div>
 <div><h2>Popular Pokémon you don't hit hard</h2><p class="hint" id="fl"></p><div id="fg" class="foes"></div></div>
-<div><h2>Your attacks on this field</h2><p class="hint">Type and base power after abilities, weather and terrain. Damage boosts such as sun on Fire moves come with the damage calcs.</p><div id="ma"></div></div>
+<div><h2>Popular Pokémon you hit hard</h2><p class="hint" id="yl"></p><div id="yg"></div></div>
+<div><h2>Your attacks on this field</h2><p class="hint">Type and base power after abilities, weather and terrain. For real damage, see Calcs.</p><div id="ma"></div></div>
+</section>
+<style>
+#calc{padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}#calc h2{font-size:26px;margin-bottom:6px}#calc .two{margin-top:12px}
+.yr{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.yr>.disc{width:44px;height:44px}.yr ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px;font-size:15px}.yr li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;align-items:center}.yr li .disc{width:26px;height:26px;font-size:11px}.yr .nm,.mr .nm{font-size:19px}
+.more{width:100%;margin-top:8px;background:var(--soft);font-weight:600}
+.cg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px}
+#ch{position:sticky;top:0;z-index:2;background:var(--bg);padding:max(6px,env(safe-area-inset-top)) 0 6px;border-bottom:1px solid var(--line);box-shadow:-8px 0 var(--bg),8px 0 var(--bg)}#ch span.c{display:grid;justify-items:center}#ch .disc{width:42px;height:42px}
+.fr{width:100%;display:block;text-align:left;padding:10px 0 12px;border-radius:0;border-top:1px solid var(--line)}#cb>div:first-child .fr{border-top:0}
+.ft{display:flex;align-items:center;gap:10px;margin-bottom:6px}.ft .disc{width:36px;height:36px;font-size:13px}.ft .nm{font-size:19px;flex:1}.ft small{color:var(--dim);font-size:14px}
+.cl{height:34px;border-radius:6px;display:grid;place-items:center;white-space:nowrap;background:var(--soft);font:700 16px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.k1{background:light-dark(#1f6b35,#2f8f4b);color:#fff}.kc{background:light-dark(#a9dcb5,#235c36)}.k2{background:light-dark(#dcefd9,#1c3a26)}.k0{color:var(--dim)}
+#cd summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-size:17px;border-block:1px solid var(--line);padding:9px 0}#cw{color:var(--dim)}.keyr{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--dim);margin:10px 0 0}.keyr span{display:inline-flex;gap:6px;align-items:center}.keyr i{width:18px;height:18px;border-radius:4px}
+.dt{background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:12px;display:grid;gap:12px;font-size:15px}.dt p{margin:0;color:var(--dim)}.dt .nm{font-size:18px}
+.dm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.dm b{font-variant-numeric:tabular-nums;white-space:nowrap}.dm small{grid-column:1/-1;color:var(--dim);font-size:14px}.dm>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+</style>
+<section id="calc" hidden>
+<div><h2>Field</h2><div class="tg" id="dset"></div><div class="two"><label>Weather<select id="dwx"></select></label><label>Terrain<select id="dter"></select></label></div><div id="dmg"></div></div>
+<details id="cd"><summary><b>Conditions</b> <span id="cw"></span></summary><div class="tg" id="cc" style="margin-top:12px"><button data-c="hh">Helping Hand</button><button data-c="int">You're Intimidated</button><button data-c="rf">Their Reflect</button><button data-c="ls">Their Light Screen</button><button data-c="fg">Their Friend Guard</button></div>
+<div class="two"><label>Their bulk<select id="bulk"><option value="top">Most common spread</option><option value="none">No points</option><option value="max">As bulky as possible</option></select></label><label>Show<select id="cf"><option value="all">All of them</option><option value="noko">No guaranteed OHKO</option><option value="no2">No reliable 2HKO</option></select></label></div></details>
+<div><h2>Your best hit into each</h2><p class="lead" id="cs"></p><p class="hint" id="chint" style="margin-top:6px"></p><div class="keyr" id="ck"><span><i class="k1"></i>OHKO</span><span><i class="kc"></i>Chance to OHKO</span><span><i class="k2"></i>2HKO</span><span><i style="background:var(--soft)"></i>Slower</span></div>
+<div id="ch" class="cg" style="margin-top:12px"></div><div id="cb"></div></div>
 </section>
 <div id="pickv">
 <div class="tools">
@@ -104,7 +126,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 </div>
 <div class="cnt"><span id="c" aria-live="polite">Loading the roster…</span><button id="clear" hidden>Clear filters</button></div>
 <ul id="list"></ul></div>
-<footer>Roster: <a href="https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_in_Pok%C3%A9mon_Champions">Bulbapedia</a>. Moves, items and stats: <a href="https://github.com/pkmn/ps">Pokémon Showdown data package</a>. Usage: <a href="https://www.pikalytics.com">Pikalytics</a><span id="md"></span>. Icons: <a href="https://championsbattledata.com">Pokémon Champions Battle Data</a> and Pokémon Showdown. Your team is saved on this device only. Unofficial fan tool, not affiliated with Pokémon or Nintendo.</footer>
+<footer>Roster: <a href="https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_in_Pok%C3%A9mon_Champions">Bulbapedia</a>. Moves, items and stats: <a href="https://github.com/pkmn/ps">Pokémon Showdown data package</a>. Usage: <a href="https://www.pikalytics.com">Pikalytics</a><span id="md"></span>. Damage: <a href="https://github.com/smogon/damage-calc">Smogon damage calculator</a>. Icons: <a href="https://championsbattledata.com">Pokémon Champions Battle Data</a> and Pokémon Showdown. Your team is saved on this device only. Unofficial fan tool, not affiliated with Pokémon or Nintendo.</footer>
 </main>
 <style>
 dialog{border:0;padding:0;width:100%;max-width:520px;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink);max-height:88dvh;overflow:auto}
@@ -147,7 +169,7 @@ const RAGE={'Paldea Combat':'Fighting','Paldea Blaze':'Fire','Paldea Aqua':'Wate
 const ST=[['hp','HP'],['atk','Attack'],['def','Defense'],['spa','Sp. Atk'],['spd','Sp. Def'],['spe','Speed']],SN=Object.fromEntries(ST);
 const MULTI=['Meowstic','Tatsugiri'];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),KEY='mon-picker-v1';
-let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
+let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{bulk:'top',f:'all'}},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
 const name=o=>o.mega?`Mega ${o.species}${o.form.slice(4)}`:o.species+(o.form?` (${o.form})`:'');
 const col=t=>`--c:${TY[t][0]};--t:${TY[t][1]?'#1d1214':'#fff'}`;
 const pill=t=>TY[t]?`<span class="pill" style="${col(t)}">${t}</span>`:'';
@@ -230,9 +252,9 @@ function mySpeeds(){const r=[];S.team.forEach((s,i)=>{if(!s)return;const o=by[s.
 function foes(){const g=S.spd,p={max:[32,110],neu:[32,100],none:[0,100],min:[0,90]}[g.opp||'max'],bs={},r=[];D.forEach(o=>bs[o.sid]=o);
   [...meta.base.map(x=>x[0]),...meta.mega].forEach(k=>{const o=bs[k];if(!o)return;const st=Math.floor((dex.species.get(k).baseStats.spe+p[0]+20)*p[1]/100);
     const add=it=>{const x=fast(st,o.abilities,it,g.otw);r.push({o,v:x.v,tags:x.tags,scarf:!!it})};add(null);if(g.scarf&&!o.mega)add('Choice Scarf')});return r}
-function views(){['pick','cov','speed'].forEach(v=>$(v==='pick'?'pickv':v).hidden=S.view!==v);
+function views(){['pick','cov','calc','speed'].forEach(v=>$(v==='pick'?'pickv':v).hidden=S.view!==v);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
-  for(const p of['','c']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();coverage()}
+  for(const p of['','c','d']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();coverage();calcs()}
 // Type chart, attacker first: [super effective, resisted, no effect]
 const CH={Normal:['','Rock Steel','Ghost'],Fire:['Grass Ice Bug Steel','Fire Water Rock Dragon',''],Water:['Fire Ground Rock','Water Grass Dragon',''],Electric:['Water Flying','Electric Grass Dragon','Ground'],Grass:['Water Ground Rock','Fire Grass Poison Flying Bug Dragon Steel',''],Ice:['Grass Ground Flying Dragon','Fire Water Ice Steel',''],Fighting:['Normal Ice Rock Dark Steel','Poison Flying Psychic Bug Fairy','Ghost'],Poison:['Grass Fairy','Poison Ground Rock Ghost','Steel'],Ground:['Fire Electric Poison Rock Steel','Grass Bug','Flying'],Flying:['Grass Fighting Bug','Electric Rock Steel',''],Psychic:['Fighting Poison','Psychic Steel','Dark'],Bug:['Grass Psychic Dark','Fire Fighting Poison Flying Ghost Steel Fairy',''],Rock:['Fire Ice Flying Bug','Fighting Ground Steel',''],Ghost:['Psychic Ghost','Dark','Normal'],Dragon:['Dragon','Steel','Fairy'],Dark:['Psychic Ghost','Fighting Dark Fairy',''],Steel:['Ice Rock Fairy','Fire Water Electric Steel',''],Fairy:['Fighting Dragon Dark','Fire Poison Steel','']};
 const X=(a,d)=>{const c=CH[a];return c[0].split(' ').includes(d)?2:c[1].split(' ').includes(d)?.5:c[2].split(' ').includes(d)?0:1};
@@ -252,15 +274,32 @@ const SETS={Drought:['wx','sun'],Drizzle:['wx','rain'],'Sand Stream':['wx','sand
 const SETM={sunnyday:['wx','sun'],raindance:['wx','rain'],sandstorm:['wx','sand'],snowscape:['wx','snow'],chillyreception:['wx','snow'],electricterrain:['ter','electric'],grassyterrain:['ter','grassy'],psychicterrain:['ter','psychic'],mistyterrain:['ter','misty']};
 const LBL={sun:'Sun',rain:'Rain',sand:'Sand',snow:'Snow',electric:'Electric Terrain',grassy:'Grassy Terrain',psychic:'Psychic Terrain',misty:'Misty Terrain'};
 const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1),num=v=>({0:'0',.25:'¼',.5:'½',1:'',1.25:'1¼',1.5:'1½'})[v]??String(+v.toFixed(2));
+// Your team as it stands on the field, with one Mega at a time. Draws the shared controls for the tab with prefix p.
+function lineup(T,p){const F=S.field,M=T.filter(s=>by[s.id].mega);if(S.mega!==''&&!M.some(s=>s.id===S.mega))S.mega=M[0]?.id??null;
+  $(p+'mg').innerHTML=M.length?`<p class="hint" style="margin:14px 0 6px">Mega Evolved</p><div class="tg">${M.map(s=>`<button data-m="${esc(s.id)}" aria-pressed="${S.mega===s.id}">${esc(name(by[s.id]))}</button>`).join('')}<button data-m="" aria-pressed="${S.mega===''}">None yet</button></div>`:'';
+  const P=T.map(s=>{const up=by[s.id].mega&&S.mega===s.id,o=up?by[s.id]:baseOf(s),ab=by[s.id].mega&&!up?s.pre:s.ability;return{s,o,ab,item:s.item,air:(o.types.includes('Flying')||ab==='Levitate'||ab==='Eelevate'||s.item==='Air Balloon')&&s.item!=='Iron Ball'}});
+  const su={};P.forEach(({s,o,ab})=>{const add=z=>{if(z)(su[z.join()]??=new Set).add(name(o))};add(SETS[ab]);s.moves.forEach(m=>add(SETM[m]))});
+  $(p+'set').innerHTML=Object.entries(su).map(([k,n])=>{const[a,w]=k.split(',');return`<button data-k="${a}" data-w="${w}" aria-pressed="${F[a]===w}">${LBL[w]} from ${esc(and([...n]))}</button>`}).join('');
+  return P}
+const WAIT=()=>dexState==='loading'?'Loading moves…':'Moves didn\'t load. Check your connection. <button class="lnk" data-retry="1">Try again</button>';
+// The popular Pokemon, most used first, each with its most common ability, item, nature and spread.
+let foeMemo=null,foeKey=null,showAll=false;
+function popular(){
+  if(foeKey===meta&&foeMemo?.n===D.length)return foeMemo.r;
+  const bs={},use=Object.fromEntries(meta.base),sets=meta.sets||{};D.forEach(o=>bs[o.sid]=o);
+  const all=[...meta.base.map(x=>x[0]),...meta.mega].map(k=>bs[k]).filter(Boolean);
+  const r=all.map((o,i)=>{const b=o.mega?D.find(x=>x.dex===o.dex&&!x.mega&&sets[x.sid])||bases(o)[0]:o,x=sets[b.sid]||{},it=x.it||[];
+    const held=it.filter(q=>!isStone(q[0])),own=o.mega&&it.find(q=>{const z=dex.items.get(q[0]).megaStone;return z&&Object.values(z).some(v=>dex.species.get(v).id===o.sid)});
+    const free=it.length?100-it.filter(q=>isStone(q[0])).reduce((a,q)=>a+q[1],0):100;
+    return{o,i,free,known:!!x.sp,nature:x.n||'Serious',np:x.np,sp:x.sp||[0,0,0,0,0,0],spp:x.spp,ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
+      item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}})
+    .filter((x,_,q)=>x.o.mega||x.free>=10||!q.some(y=>y.o.mega&&y.o.dex===x.o.dex)) // leaves out base forms that nearly always Mega Evolve
+    .sort((a,b)=>b.use-a.use||a.i-b.i);
+  foeKey=meta;foeMemo={n:D.length,r};return r}
 function coverage(){
   if(S.view!=='cov')return;const T=S.team.filter(Boolean),F=S.field,wait=!dex||!meta;
-  if(wait||!T.length){['set','mg','dg','oh2','fg','ma','ol','fl'].forEach(i=>$(i).innerHTML='');$('dl').innerHTML=wait?(dexState==='loading'?'Loading moves…':'Moves didn\'t load. Check your connection. <button class="lnk" data-retry="1">Try again</button>'):'Add Pokémon to your team to see what they cover.';return}
-  // one Mega at a time, chosen here
-  const M=T.filter(s=>by[s.id].mega);if(S.mega!==''&&!M.some(s=>s.id===S.mega))S.mega=M[0]?.id??null;
-  $('mg').innerHTML=M.length?`<p class="hint" style="margin:14px 0 6px">Mega Evolved</p><div class="tg">${M.map(s=>`<button data-m="${esc(s.id)}" aria-pressed="${S.mega===s.id}">${esc(name(by[s.id]))}</button>`).join('')}<button data-m="" aria-pressed="${S.mega===''}">None yet</button></div>`:'';
-  const P=T.map(s=>{const up=by[s.id].mega&&S.mega===s.id,o=up?by[s.id]:baseOf(s),ab=by[s.id].mega&&!up?s.pre:s.ability;return{s,o,ab,item:s.item,air:(o.types.includes('Flying')||ab==='Levitate'||ab==='Eelevate'||s.item==='Air Balloon')&&s.item!=='Iron Ball'}});
-  const su={};P.forEach(({s,o,ab})=>{const add=(z,w)=>{if(z)(su[z.join()]??=new Set).add(name(o))};add(SETS[ab]);s.moves.forEach(m=>add(SETM[m]))});
-  $('set').innerHTML=Object.entries(su).map(([k,n])=>{const[a,w]=k.split(',');return`<button data-k="${a}" data-w="${w}" aria-pressed="${F[a]===w}">${LBL[w]} from ${esc(and([...n]))}</button>`}).join('');
+  if(wait||!T.length){['cset','cmg','dg','oh2','fg','yg','ma','ol','fl','yl'].forEach(i=>$(i).innerHTML='');$('dl').innerHTML=wait?WAIT():'Add Pokémon to your team to see what they cover.';return}
+  const P=lineup(T,'c');
   // defence
   const TT=Object.keys(TY),G=TT.map(t=>({t,c:P.map(p=>takes(t,p.o.types,p.ab,p.item))})).map(g=>({...g,w:g.c.filter(x=>x.v>1).length,r:g.c.filter(x=>x.v<1).length}));
   const gap=G.filter(g=>g.w>1&&g.w>g.r).sort((a,b)=>(b.w-b.r)-(a.w-a.r)||b.w-a.w);
@@ -273,15 +312,65 @@ function coverage(){
   const A=P.map(p=>({p,m:p.s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status').map(m=>({m,n:moveNow(m,{ability:p.ab,form:p.o.form,types:p.o.types,wx:F.wx,ter:F.ter,air:p.air})}))}));
   const L=A.flatMap(a=>a.m.filter(x=>!FIXED.includes(x.m.id)).map(x=>({...x,p:a.p}))),miss=T.filter(s=>s.moves.filter(Boolean).length<4).length;
   $('ma').innerHTML=A.map(a=>`<div class="mr">${disc(a.p.o)}<div><span class="nm">${esc(name(a.p.o))}</span><div class="mvs">${a.m.map(({m,n})=>`<span>${pill(n.t)}${esc(m.name)}${n.p?` ${+n.p.toFixed(1)}`:''}</span>`).join('')||'<small style="color:var(--dim)">No attacks chosen yet</small>'}</div></div></div>`).join('');
-  if(!L.length){$('ol').textContent='Choose some attacking moves to see what your team hits.';$('oh2').innerHTML=$('fg').innerHTML=$('fl').textContent='';return}
+  if(!L.length){$('ol').textContent='Choose some attacking moves to see what your team hits.';$('oh2').innerHTML=$('fg').innerHTML=$('yg').innerHTML=$('fl').textContent=$('yl').textContent='';return}
   const H=TT.map(t=>{const w=[...new Set(L.filter(x=>hit(x.m,x.n,x.p.ab,[t])>1).map(x=>x.p.s.id))].length;return{t,w,best:Math.max(...L.map(x=>hit(x.m,x.n,x.p.ab,[t])))}}),no=H.filter(h=>!h.w);
   $('ol').textContent=(no.length?`Nothing is super effective against ${and(no.map(h=>h.t))}.`:'You have a super effective hit for every type.')+(miss?` ${miss} of your sets ${miss===1?'has':'have'} fewer than four moves.`:'');
   $('oh2').innerHTML=H.map(h=>`<div class="${h.w?'':'bad'}">${pill(h.t)}<span>${h.w?`${h.w} Pokémon`:h.best<1?'Resisted':'Neutral'}</span></div>`).join('');
-  const bs={};D.forEach(o=>bs[o.sid]=o);const foe=[...meta.base.map(x=>x[0]),...meta.mega].map(k=>bs[k]).filter(Boolean);
-  const bad=foe.map(o=>({o,v:Math.max(...L.map(x=>{const mb=['Mold Breaker','Teravolt','Turboblaze'].includes(x.p.ab),one=o.abilities.length===1&&!mb?o.abilities[0]:'',h=hit(x.m,x.n,x.p.ab,o.types);return IMM[one]===x.n.t?0:h*(TAKE[one]?.[x.n.t]??1)}))})).filter(x=>x.v<=1);
-  $('fl').textContent=bad.length?`${bad.length} of the ${foe.length} most used Pokémon and Megas take no super effective damage from your team, most used first. Their ability counts only when they have just one.`:`Your team can hit all ${foe.length} of the most used Pokémon and Megas super effectively.`;
+  const foe=popular().map(f=>{const q=L.map(x=>{const mb=['Mold Breaker','Teravolt','Turboblaze'].includes(x.p.ab),ab=mb?'':f.ab,h=hit(x.m,x.n,x.p.ab,f.o.types);return{...x,v:IMM[ab]===x.n.t?0:h*(TAKE[ab]?.[x.n.t]??1)}});return{...f,q,v:Math.max(...q.map(x=>x.v))}});
+  const bad=foe.filter(x=>x.v<=1),yes=foe.filter(x=>x.v>1),ass=meta.sets?' Each is assumed to have its most common ability.':' Their ability counts only when they have just one.';
+  $('fl').textContent=bad.length?`${bad.length} of the ${foe.length} most used Pokémon and Megas take no super effective damage from your team, most used first.${ass}`:`Your team can hit all ${foe.length} of the most used Pokémon and Megas super effectively.`;
   $('fg').innerHTML=bad.slice(0,24).map(x=>`<div>${disc(x.o)}${esc(name(x.o))}<small style="color:var(--dim)">${x.v<1?'Resists you':'Neutral at best'}</small></div>`).join('');
+  $('yl').textContent=yes.length?`${yes.length} of ${foe.length}, most used first, with who hits them and which moves.${ass}`:'None yet.';
+  $('yg').innerHTML=(showAll?yes:yes.slice(0,12)).map(x=>`<div class="yr">${disc(x.o)}<div><span class="nm">${esc(name(x.o))}</span><ul>${P.map(p=>({p,m:x.q.filter(y=>y.p===p&&y.v>1).sort((a,b)=>b.v-a.v)})).filter(y=>y.m.length).map(y=>`<li>${disc(y.p.o)}<span><b>${esc(name(y.p.o))}:</b> ${y.m.map(z=>`${esc(z.m.name)} ${num(z.v)}×`).join(', ')}</span></li>`).join('')}</ul></div></div>`).join('')+(!showAll&&yes.length>12?`<button class="more" data-more="1">Show all ${yes.length}</button>`:'');
 }
+// ---- Damage. Smogon's engine does the maths; this feeds it your sets, the field and popular sets.
+let engine=null,engineState='',calcMemo={};const opened=new Set;
+const NOTE={fakeout:'First turn only',firstimpression:'First turn only',focuspunch:'Fails if hit first',suckerpunch:'Needs them to attack',upperhand:'Needs a priority move',futuresight:'Lands two turns later'};
+const NODROP=['Clear Body','White Smoke','Hyper Cutter','Inner Focus','Oblivious','Own Tempo','Scrappy','Mirror Armor','Full Metal Body'];
+const cap=x=>x?x[0].toUpperCase()+x.slice(1):undefined;
+function mon(sid,opt,attacking){const id=sid==='aegislash'?attacking?'aegislashblade':'aegislashshield':sid,g=engine.g,k=g.species.get(id),d=k?null:dex.species.get(sid);
+  return new engine.Pokemon(g,k?k.name:d.name,{level:50,...opt,item:opt.item||undefined,ability:opt.ability||undefined,...(d?{overrides:{name:d.name,types:[...d.types],baseStats:{...d.baseStats},weightkg:d.weightkg}}:{})})}
+function dent(s,p){if(!S.calc.int||p.item==='Clear Amulet'||p.item==='White Herb'||NODROP.includes(p.ab))return{};
+  return p.ab==='Defiant'||p.ab==='Contrary'||p.ab==='Guard Dog'?{atk:1}:p.ab==='Competitive'?{atk:-1,spa:2}:{atk:-1}}
+function damage(P){ // every attack of yours into every popular Pokemon
+  const F=S.field,c=S.calc,g=engine.g,key=JSON.stringify([P.map(p=>[p.o.id,p.ab,p.s]),F,c.bulk,c.hh,c.int,c.rf,c.ls,c.fg,meta.date,D.length]);if(calcMemo.key===key)return calcMemo.r;
+  const field=new engine.Field({gameType:'Doubles',weather:cap(F.wx),terrain:cap(F.ter),attackerSide:{isHelpingHand:!!c.hh},defenderSide:{isReflect:!!c.rf,isLightScreen:!!c.ls,isFriendGuard:!!c.fg}});
+  const A=P.map(p=>({p,mon:mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,boosts:dent(p.s,p)},1),
+    m:p.s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status').map(m=>{const k=g.moves.get(m.id),n=moveNow(m,{ability:p.ab,form:p.o.form,types:p.o.types,wx:F.wx,ter:F.ter,air:p.air});
+      const wx=p.ab==='Mega Sol'?'sun':F.wx,slow=m.flags?.charge&&p.item!=='Power Herb'&&!(/^solar/.test(m.id)&&wx==='sun')&&!(m.id==='electroshot'&&wx==='rain');
+      const mh=m.multihit,hits=Array.isArray(mh)?p.ab==='Skill Link'?mh[1]:3:0;
+      return{m,n,slow,note:[slow?'Takes a turn to charge':'',NOTE[m.id]||'',hits?`${hits} hits`:''].filter(Boolean),mv:new engine.Move(g,m.name,{ability:p.ab,item:p.item||undefined,...(hits?{hits}:{}),...(k?m.id==='revelationdance'?{overrides:{type:n.t}}:{}:{overrides:{basePower:m.basePower,type:m.type,category:m.category,flags:{...m.flags},target:m.target,priority:m.priority}})})}})}));
+  const r=popular().map(f=>{const evs=Object.fromEntries(ST.map(([k],i)=>[k,f.sp[i]]));
+    const d=c.bulk==='top'?[mon(f.o.sid,{nature:f.nature,evs,item:f.item,ability:f.ab})]:c.bulk==='none'?[mon(f.o.sid,{nature:'Serious',evs:{},item:f.item,ability:f.ab})]:[mon(f.o.sid,{nature:'Bold',evs:{hp:32,def:32},item:f.item,ability:f.ab}),mon(f.o.sid,{nature:'Calm',evs:{hp:32,spd:32},item:f.item,ability:f.ab})];
+    return{f,by:A.map(a=>{const h=a.m.map(x=>{const t=d.length>1&&x.m.category==='Special'&&x.m.overrideDefensiveStat!=='def'?d[1]:d[0];let lo=0,hi=0,ko=null;
+      try{const z=engine.calculate(g,a.mon,t,x.mv,field);[lo,hi]=z.range();if(hi>0){const q=z.kochance(false);ko={n:q.n,c:q.chance,text:q.text}}}catch(e){console.error(x.m.name,f.o.sid,e);return{...x,fail:true,lo:0,hi:0}}
+      const hp=t.maxHP();return{...x,lo:Math.floor(lo*1000/hp)/10,hi:Math.floor(hi*1000/hp)/10,ko}});
+      const ok=h.filter(x=>x.hi>0),pool=ok.some(x=>!x.slow&&x.m.id!=='futuresight')?ok.filter(x=>!x.slow&&x.m.id!=='futuresight'):ok;
+      return{p:a.p,h,best:pool.sort((x,y)=>(y.lo+y.hi)-(x.lo+x.hi))[0]||null}})}});
+  calcMemo={key,r};return r}
+const grade=h=>!h||!h.ko?0:h.lo>=100?4:h.hi>=100?3:h.ko.n===2&&h.ko.c>=.9||h.ko.n===1?2:1;
+const saver=f=>f.item==='Focus Sash'?'Focus Sash':f.ab==='Sturdy'?'Sturdy':f.ab==='Disguise'?'Disguise':'';
+function calcs(){
+  if(S.view!=='calc')return;const T=S.team.filter(Boolean),c=S.calc,say=h=>{$('cs').innerHTML=h;['chint','ch','cb'].forEach(i=>$(i).innerHTML='');$('ck').hidden=true};
+  document.querySelectorAll('#cc button').forEach(b=>b.setAttribute('aria-pressed',!!c[b.dataset.c]));$('bulk').value=c.bulk;$('cf').value=c.f;
+  {const on=[...document.querySelectorAll('#cc [aria-pressed=true]')].map(b=>b.textContent);if(c.bulk!=='top')on.push($('bulk').selectedOptions[0].text);if(c.f!=='all')on.push($('cf').selectedOptions[0].text);$('cw').textContent=on.length?on.join(', '):'Helping Hand, Intimidate, screens, bulk'}
+  if(!dex||!meta||!T.length){$('dset').innerHTML=$('dmg').innerHTML='';return say(!dex||!meta?WAIT():'Add Pokémon to your team to see their damage.')}
+  const P=lineup(T,'d');
+  if(!engine){if(engineState!=='loading'){const again=engineState==='error';engineState='loading';import('./calc.js'+(again?`?r=${Date.now()}`:'')).then(m=>{engine={...m,g:m.Generations.get(0)};engineState='ready';calcs()}).catch(e=>{console.error(e);engineState='error';if(S.view==='calc')say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>')})}
+    return say('Loading damage calcs…')}
+  if(!P.some(p=>p.s.moves.some(m=>m&&dex.moves.get(m).category!=='Status')))return say('Choose some attacking moves to see your damage.');
+  const R=damage(P).map(x=>({...x,g:Math.max(...x.by.map(y=>grade(y.best)))})),one=R.filter(x=>x.g===4),none=R.filter(x=>x.g<2),V=R.filter(x=>c.f==='all'||(c.f==='noko'?x.g<4:x.g<2));
+  $('ck').hidden=false;
+  $('cs').textContent=`Your team has a guaranteed OHKO on ${one.length} of ${R.length}.${none.length?` No reliable 2HKO on ${and(none.slice(0,4).map(x=>name(x.f.o)))}${none.length>4?` and ${none.length-4} more`:''}.`:''}`;
+  $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Most used first. Tap a row for every move.${meta.sets?'':' Common spreads haven\'t loaded yet, so these assume no points.'}`;
+  const n=`--n:${P.length}`;$('ch').style.setProperty('--n',P.length);
+  $('ch').innerHTML=P.map(p=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}</span>`).join('');
+  $('cb').innerHTML=V.map(x=>{const id=x.f.o.id,op=opened.has(id);return`<div><button class="fr" data-f="${esc(id)}" aria-expanded="${op}"><span class="ft">${disc(x.f.o)}<span class="nm">${esc(name(x.f.o))}</span><small>${esc(!x.f.o.mega&&x.f.item||'')}</small></span><span class="cg" style="${n}">${x.by.map(y=>{const b=y.best,k=['k0','','k2','kc','k1'][grade(b)];return`<span class="cl ${k}" aria-label="${esc(name(y.p.o))}: ${b?`${b.m.name} ${Math.floor(b.lo)} to ${Math.floor(b.hi)} percent`:'no damage'}">${b?b.lo>=100?`${Math.floor(b.lo)}+`:`${Math.floor(b.lo)}–${Math.floor(b.hi)}`:y.h.length?'0':'–'}</span>`}).join('')}</span></button>${op?detail(x):''}</div>`}).join('')||'<p class="hint">None. Your team handles all of them.</p>';
+}
+function detail({f,by:B}){const c=S.calc,sv=saver(f),e=ST.map(([k],i)=>f.sp[i]?`${f.sp[i]} ${SN[k]}`:'').filter(Boolean).join(', ');
+  const who=[c.bulk==='top'?f.known?`${f.nature}, ${e}`:'No spread data, so no points':c.bulk==='none'?'Neutral nature, no points':'32 HP and 32 in the defense you hit, with a helpful nature',f.ab,f.item].filter(Boolean).join('. ');
+  const pc=c.bulk==='top'&&f.known?` ${f.spp}% use this exact spread and ${f.np}% this nature${f.o.mega?', counting every form':''}.`:'';
+  return`<div class="dt"><p>${esc(who)}.${esc(pc)}${sv?` ${sv} can let it survive a one-hit KO.`:''}</p>${B.filter(y=>y.h.length).map(y=>`<div><span class="nm">${esc(name(y.p.o))}</span>${[...y.h].sort((a,b)=>b.hi-a.hi).map(h=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:'No damage'}</b>${h.ko?.text||h.note.length?`<small>${esc([h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note].filter(Boolean).join('. '))}</small>`:''}</div>`).join('')}</div>`).join('')}</div>`}
 function speed(){
   const on=S.view==='speed',g=S.spd;if(!on)return;
   document.querySelectorAll('#tg button').forEach(b=>b.setAttribute('aria-pressed',!!g[b.dataset.g]));$('opp').value=g.opp||'max';
@@ -349,10 +438,12 @@ function toast(t){$('toast').firstElementChild.textContent=t;$('toast').hidden=f
 $('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;views();save()}};
 $('tg').onclick=e=>{const k=e.target.dataset.g;if(k){S.spd[k]=!S.spd[k];speed();save()}};
 $('opp').onchange=e=>{S.spd.opp=e.target.value;speed();save()};
-for(const p of['','c']){$(p+'wx').innerHTML='<option value="">None</option><option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sand</option><option value="snow">Snow</option>';$(p+'ter').innerHTML='<option value="">None</option><option value="electric">Electric</option><option value="grassy">Grassy</option><option value="psychic">Psychic</option><option value="misty">Misty</option>';
+for(const p of['','c','d']){$(p+'wx').innerHTML='<option value="">None</option><option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sand</option><option value="snow">Snow</option>';$(p+'ter').innerHTML='<option value="">None</option><option value="electric">Electric</option><option value="grassy">Grassy</option><option value="psychic">Psychic</option><option value="misty">Misty</option>';
   $(p+'wx').onchange=e=>{S.field.wx=e.target.value;views();save()};$(p+'ter').onchange=e=>{S.field.ter=e.target.value;views();save()}}
-$('cov').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}});
+for(const z of['cov','calc'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}else if(d.more){showAll=true;coverage()}
+  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.eng){engine=null;calcs()}});
+$('bulk').onchange=e=>{S.calc.bulk=e.target.value;calcs();save()};$('cf').onchange=e=>{S.calc.f=e.target.value;calcs();save()};
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
 $('types').innerHTML=Object.keys(TY).map(t=>`<button data-t="${t}" style="${col(t)}">${t}</button>`).join('');
 $('tray').onclick=e=>{const b=e.target.closest('button');if(!b||!D.length)return;const s=S.team[b.dataset.i];if(s)open(s);else{S.view='pick';views();save();$('q').focus()}};
@@ -437,7 +528,7 @@ async function loadDex(){
   if($('dlg').open)sheet(1);
 }
 async function start(d){
-  try{const s=d&&d.S||JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,spd:{...s.spd},field:{wx:'',ter:'',...s.field}}}catch{}
+  try{const s=d&&d.S||JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s,spd:{...s.spd},field:{wx:'',ter:'',...s.field},calc:{bulk:'top',f:'all',...s.calc}}}catch{}
   $('tray').innerHTML='<button class="empty" disabled>Empty</button>'.repeat(6);
   try{const r=await fetch('pokemon.json');if(!r.ok)throw 0;D=await r.json()}catch{$('c').textContent="The roster didn't load. Reload the page to try again.";return}
   D.forEach(o=>{by[o.id]=o;o.hay=[name(o),...o.types,...o.abilities,o.form].join(' ').toLowerCase()});
