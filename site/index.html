@@ -56,7 +56,7 @@ h1{font-size:clamp(34px,7vw,46px)}header p{margin:0}
 footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:var(--act)}
 </style>
 <style>
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-top:8px}.tabs button{padding:0 16px;font-weight:600;color:var(--dim);border-radius:8px 8px 0 0;border-bottom:3px solid transparent}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-top:8px}.tabs button{flex:0 1 auto;padding:0 clamp(5px,2.2vw,16px);font-weight:600;color:var(--dim);border-radius:8px 8px 0 0;border-bottom:3px solid transparent}
 .tabs [aria-pressed=true]{color:var(--ink);border-color:var(--act)}
 #speed{padding-top:18px;display:grid;gap:20px}[hidden]{display:none!important}
 #speed h2{font-size:26px;margin-bottom:8px}.tg{display:flex;flex-wrap:wrap;gap:8px}
@@ -70,7 +70,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .hint{margin:0 0 8px;color:var(--dim);font-size:15px}
 </style>
 <main class="wrap">
-<div class="tabs" id="tabs"><button data-v="pick">Pokémon</button><button data-v="cov">Coverage</button><button data-v="calc">Calcs</button><button data-v="speed">Speed</button></div>
+<div class="tabs" id="tabs"><button data-v="pick">Pokémon</button><button data-v="plan">Plan</button><button data-v="cov">Coverage</button><button data-v="calc">Calcs</button><button data-v="speed">Speed</button></div>
 <section id="speed" hidden>
 <div><h2>Field</h2><div class="tg" id="tg"><button data-g="tw">Your Tailwind</button><button data-g="otw">Their Tailwind</button><button data-g="tr">Trick Room</button><button data-g="scarf">Their Choice Scarfs</button><button data-g="unb">Unburden active</button></div></div>
 <div class="two"><label>Weather<select id="wx"></select></label><label>Terrain<select id="ter"></select></label>
@@ -127,6 +127,21 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 <div><h2 id="ct"></h2><p class="lead" id="cs"></p><p class="hint" id="chint" style="margin-top:6px"></p><div class="keyr" id="ck"><span><i class="k1"></i>OHKO</span><span><i class="kc"></i>Chance to OHKO</span><span><i class="k2"></i>2HKO</span><span><i style="background:var(--soft)"></i>Slower</span></div>
 <div id="ch" class="cg" style="margin-top:12px"></div><div id="cb"></div></div>
 </section>
+<style>
+#plan{padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}#plan h2{font-size:26px;margin-bottom:6px}#plan .lead{margin-bottom:4px}
+.rb{display:grid;margin-top:12px}.rb>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;min-height:44px;border-top:1px solid var(--line)}.rb .who{display:flex;gap:2px}.rb .disc{width:34px;height:34px;font-size:12px}.rb .gap{font-weight:600;color:var(--act)}.rb .okd{color:var(--dim)}
+.rb button{padding:0 12px;min-height:36px;background:var(--soft);font-size:15px;font-weight:500}
+.pc{border-top:1px solid var(--line)}.pc summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:48px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:12px 0}.pc summary::-webkit-details-marker{display:none}.pc summary::after{content:"";width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg)}.pc[open] summary::after{transform:rotate(225deg)}
+.pc .disc{width:48px;height:48px}.pc .nm{font-size:21px;display:block}.pc summary small{font-size:15px;color:var(--dim);display:block;line-height:1.35}.pc summary .jt{color:var(--ink)}
+.pb{display:grid;gap:14px;padding:2px 0 18px}.pb label,.tn{display:grid;gap:5px;font-weight:600}.pb select,.pb input,.pb textarea,.tn textarea{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;min-height:46px;resize:vertical;field-sizing:content}
+.pb h3{margin:0 0 6px;font-size:16px}.pb .grp{font-size:14px;color:var(--dim);margin:8px 0 5px}.rc{display:flex;flex-wrap:wrap;gap:6px}.rc button{padding:0 12px;min-height:40px;border:2px solid var(--line);font-weight:500}.rc [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.addr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.addr button{padding:0 16px;background:var(--soft);font-weight:600}
+</style>
+<section id="plan" hidden>
+<div><h2>Team roles</h2><p class="lead" id="rl"></p><p class="hint" id="rh"></p><div id="rb" class="rb"></div></div>
+<div><h2>What each one is for</h2><div id="pcs"></div></div>
+<label class="tn"><h2>Team notes</h2><textarea id="tn" rows="4" placeholder="How this team wins, what it leads with, what to watch for"></textarea></label>
+</section>
 <div id="pickv">
 <div class="tools">
 <input id="q" type="search" placeholder="Search name, type or ability" aria-label="Search name, type or ability" autocomplete="off">
@@ -166,7 +181,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 </style>
 <dialog id="dlg" aria-labelledby="dn"><div id="sheet"></div></dialog>
 <style>#txb h2{font-size:30px}#txb p{margin:0}#ta{width:100%;height:42dvh;font:15px/1.45 ui-monospace,Menlo,monospace;font-size:16px;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:12px;resize:vertical}</style>
-<dialog id="tx" aria-labelledby="txh"><div id="txb"><h2 id="txh"></h2><p id="txp"></p><textarea id="ta" spellcheck="false" autocapitalize="off" aria-labelledby="txh"></textarea><p id="txe" role="alert"></p><div class="act"><button id="txc">Cancel</button><button id="txg" class="go"></button></div></div></dialog>
+<dialog id="tx" aria-labelledby="txh"><div id="txb"><h2 id="txh"></h2><p id="txp"></p><textarea id="ta" spellcheck="false" autocapitalize="off" aria-labelledby="txh"></textarea><label id="txn" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="txc2" style="width:22px;height:22px;accent-color:var(--act)">Include roles and notes (for this app, not Showdown)</label><p id="txe" role="alert"></p><div class="act"><button id="txc">Cancel</button><button id="txg" class="go"></button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
 <script>
 {
@@ -178,7 +193,7 @@ const RAGE={'Paldea Combat':'Fighting','Paldea Blaze':'Fire','Paldea Aqua':'Wate
 const ST=[['hp','HP'],['atk','Attack'],['def','Defense'],['spa','Sp. Atk'],['spd','Sp. Def'],['spe','Speed']],SN=Object.fromEntries(ST);
 const MULTI=['Meowstic','Tatsugiri'];
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),KEY='mon-picker-v1';
-let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{dir:'out',auto:true,bulk:'top',f:'all',off:'top',fi:'all'}},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
+let D=[],by={},S={team:[null,null,null,null,null,null],q:'',kind:'all',types:[],view:'pick',spd:{},field:{wx:'',ter:''},mega:null,calc:{dir:'out',auto:true,bulk:'top',f:'all',off:'top',fi:'all'},notes:'',fine:[]},cur=null,meta=null,newest='M-D',pick=null,last=null,timer,dex=null,learn=null,dexState='loading',tries=0;
 const name=o=>o.mega?`Mega ${o.species}${o.form.slice(4)}`:o.species+(o.form?` (${o.form})`:'');
 const col=t=>`--c:${TY[t][0]};--t:${TY[t][1]?'#1d1214':'#fff'}`;
 const pill=t=>TY[t]?`<span class="pill" style="${col(t)}">${t}</span>`:'';
@@ -204,6 +219,7 @@ function norm(s){ // fills in and repairs a set, including teams saved before th
   r.ability=o.abilities.includes(s.ability)?s.ability:o.abilities[0];
   r.pre=o.mega?(b.abilities.includes(s.pre)?s.pre:b.abilities[0]):null;
   r.moves=[0,1,2,3].map(i=>s.moves?.[i]||null);r.item=s.item||null;r.nature=s.nature||'Serious';
+  r.on={...s.on};r.own=[...(s.own||[])];r.main=s.main||'';r.note=s.note||'';r.why=s.why||'';
   r.sp={};let left=66;for(const[k]of ST){const v=Math.max(0,Math.min(32,left,Math.round(+s.sp?.[k]||0)));r.sp[k]=v;left-=v}
   if(dex){const ok=moveIds(b);r.moves=r.moves.map(m=>m&&ok.includes(m)?m:null);
     if(o.mega)r.item=stoneOf(o)?.name||null;else if(isStone(r.item))r.item=null}
@@ -261,9 +277,9 @@ function mySpeeds(){const r=[];S.team.forEach((s,i)=>{if(!s)return;const o=by[s.
 function foes(){const g=S.spd,p={max:[32,110],neu:[32,100],none:[0,100],min:[0,90]}[g.opp||'max'],bs={},r=[];D.forEach(o=>bs[o.sid]=o);
   [...meta.base.map(x=>x[0]),...meta.mega].forEach(k=>{const o=bs[k];if(!o)return;const st=Math.floor((dex.species.get(k).baseStats.spe+p[0]+20)*p[1]/100);
     const add=it=>{const x=fast(st,o.abilities,it,g.otw);r.push({o,v:x.v,tags:x.tags,scarf:!!it})};add(null);if(g.scarf&&!o.mega)add('Choice Scarf')});return r}
-function views(){['pick','cov','calc','speed'].forEach(v=>$(v==='pick'?'pickv':v).hidden=S.view!==v);
+function views(){['pick','plan','cov','calc','speed'].forEach(v=>$(v==='pick'?'pickv':v).hidden=S.view!==v);
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
-  for(const p of['','c','d']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();coverage();calcs()}
+  for(const p of['','c','d']){$(p+'wx').value=S.field.wx;$(p+'ter').value=S.field.ter}speed();plan();coverage();calcs()}
 // Type chart, attacker first: [super effective, resisted, no effect]
 const CH={Normal:['','Rock Steel','Ghost'],Fire:['Grass Ice Bug Steel','Fire Water Rock Dragon',''],Water:['Fire Ground Rock','Water Grass Dragon',''],Electric:['Water Flying','Electric Grass Dragon','Ground'],Grass:['Water Ground Rock','Fire Grass Poison Flying Bug Dragon Steel',''],Ice:['Grass Ground Flying Dragon','Fire Water Ice Steel',''],Fighting:['Normal Ice Rock Dark Steel','Poison Flying Psychic Bug Fairy','Ghost'],Poison:['Grass Fairy','Poison Ground Rock Ghost','Steel'],Ground:['Fire Electric Poison Rock Steel','Grass Bug','Flying'],Flying:['Grass Fighting Bug','Electric Rock Steel',''],Psychic:['Fighting Poison','Psychic Steel','Dark'],Bug:['Grass Psychic Dark','Fire Fighting Poison Flying Ghost Steel Fairy',''],Rock:['Fire Ice Flying Bug','Fighting Ground Steel',''],Ghost:['Psychic Ghost','Dark','Normal'],Dragon:['Dragon','Steel','Fairy'],Dark:['Psychic Ghost','Fighting Dark Fairy',''],Steel:['Ice Rock Fairy','Fire Water Electric Steel',''],Fairy:['Fighting Dragon Dark','Fire Poison Steel','']};
 const X=(a,d)=>{const c=CH[a];return c[0].split(' ').includes(d)?2:c[1].split(' ').includes(d)?.5:c[2].split(' ').includes(d)?0:1};
@@ -306,7 +322,7 @@ function popular(){
     const spr=suit(x.spr||(x.sp?[[x.sp,x.spp]]:[]),q=>sa?q[0][3]>=q[0][1]:q[0][1]>=q[0][3]),na=suit(x.na||(x.n?[[x.n,x.np]]:[]),q=>{const y=dex.natures.get(q[0]);return y?.minus!==(sa?'spa':'atk')&&y?.plus!==(sa?'atk':'spa')});
     const free=it.length?100-it.filter(q=>isStone(q[0])).reduce((a,q)=>a+q[1],0):100;
     return{o,i,free,known:!!x.sp,spr,mv,split,na,sp:spr[0]?.[0]||[0,0,0,0,0,0],spp:spr[0]?.[1],ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
-      item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}})
+      its:o.mega?[]:held.filter((q,j)=>j<3||q[1]>=2).slice(0,5),item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}})
     .filter((x,_,q)=>x.o.mega||x.free>=10||!q.some(y=>y.o.mega&&y.o.dex===x.o.dex)) // leaves out base forms that nearly always Mega Evolve
     .sort((a,b)=>b.use-a.use||a.i-b.i);
   foeKey=meta;foeMemo={n:D.length,r};return r}
@@ -349,6 +365,7 @@ function dent(on,p){if(!on||p.item==='Clear Amulet'||p.item==='White Herb'||NODR
 const chosen=f=>f.spr.find(q=>q[0].join('/')===S.calc.pick?.[f.o.id])||f.spr[0]||[f.sp,f.spp]; // the spread picked for this Pokemon
 const spread=q=>q.map((v,i)=>v?`${v} ${AB[ST[i][0]]}`:'').filter(Boolean).join(' / ');
 const natOf=f=>f.na.find(q=>q[0]===S.calc.nat?.[f.o.id])||f.na[0]||['Serious',0]; // the nature picked for this Pokemon
+const foesNow=()=>popular().map(f=>{const q=f.its.find(q=>q[0]===S.calc.itm?.[f.o.id]);return q?{...f,item:q[0]}:f}); // with the items picked here
 const evOf=q=>Object.fromEntries(ST.map(([k],i)=>[k,q[i]]));
 const airy=(o,ab,item)=>(o.types.includes('Flying')||ab==='Levitate'||ab==='Eelevate'||item==='Air Balloon')&&item!=='Iron Ball';
 // One attack, ready for the engine. a: {o, ab, item, air}
@@ -365,13 +382,13 @@ const memo=(dir,P,make)=>{const c=S.calc,key=JSON.stringify([dir,P.map(p=>[p.o.i
 const outgoing=P=>memo('out',P,()=>{ // every attack of yours into every popular Pokemon
   const F=S.field,c=S.calc,field=new engine.Field({gameType:'Doubles',weather:cap(F.wx),terrain:cap(F.ter),attackerSide:{isHelpingHand:!!c.hh},defenderSide:{isReflect:!!c.rf,isLightScreen:!!c.ls,isFriendGuard:!!c.fg}});
   const A=P.map(p=>({p,mon:mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,boosts:dent(c.int,p)},1),m:p.s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status').map(m=>arm(p,m,F.wx,F.ter))}));
-  return popular().map(f=>{const as=(nature,evs)=>mon(f.o.sid,{nature,evs,item:f.item,ability:f.ab}),N=natOf(f)[0];
+  return foesNow().map(f=>{const as=(nature,evs)=>mon(f.o.sid,{nature,evs,item:f.item,ability:f.ab}),N=natOf(f)[0];
     const d=c.bulk==='worst'&&f.spr.length?f.spr.map(q=>as(N,evOf(q[0]))):c.bulk==='top'||c.bulk==='worst'?[as(N,evOf(chosen(f)[0]))]:c.bulk==='none'?[as('Serious',{})]:[as('Bold',{hp:32,def:32}),as('Calm',{hp:32,spd:32})];
     return{f,by:A.map(a=>{const h=a.m.map(x=>c.bulk==='worst'?d.map((t,i)=>({...strike(x,a.mon,t,field),vs:i})).sort((p,q)=>sum(p)-sum(q))[0]:strike(x,a.mon,d.length>1&&x.m.category==='Special'&&x.m.overrideDefensiveStat!=='def'?d[1]:d[0],field));
       return{p:a.p,h,best:best(h)}})}})});
 const incoming=P=>memo('in',P,()=>{ // the common attacks of every popular Pokemon into your team
   const F=S.field,c=S.calc,fields={},T=P.map(p=>mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab}));
-  return popular().map(f=>{const own=c.auto&&SETS[f.ab],wx=own&&own[0]==='wx'?own[1]:F.wx,ter=own&&own[0]==='ter'?own[1]:F.ter;
+  return foesNow().map(f=>{const own=c.auto&&SETS[f.ab],wx=own&&own[0]==='wx'?own[1]:F.wx,ter=own&&own[0]==='ter'?own[1]:F.ter;
     const field=fields[wx+'/'+ter]??=new engine.Field({gameType:'Doubles',weather:cap(wx),terrain:cap(ter),attackerSide:{isHelpingHand:!!c.ihh},defenderSide:{isReflect:!!c.irf,isLightScreen:!!c.ils,isFriendGuard:!!c.ifg}});
     const a={o:f.o,ab:f.ab,item:f.item,air:airy(f.o,f.ab,f.item)},as=(nature,evs)=>mon(f.o.sid,{nature,evs,item:f.item,ability:f.ab,boosts:dent(c.iint,a)},1),N=natOf(f)[0];
     const v=c.off==='max'?[as('Adamant',{atk:32,spe:32}),as('Modest',{spa:32,spe:32})]:c.off==='worst'&&f.spr.length?f.spr.map(q=>as(N,evOf(q[0]))):[as(N,evOf(chosen(f)[0]))];
@@ -397,11 +414,11 @@ function calcs(){
   if(inn){const sure=x=>x.k.filter(k=>k===4).length,n=P.map((p,i)=>R.filter(x=>x.k[i]===4).length),hi=Math.max(...n),lo=Math.min(...n),who=v=>and(P.filter((p,i)=>n[i]===v).map(p=>name(p.o)));
     V=R.filter(x=>c.fi==='all'||sure(x)>=(c.fi==='oh'?1:2));
     $('cs').textContent=`${R.filter(sure).length} of ${R.length} have a guaranteed OHKO on someone.${hi>lo?` Most exposed: ${who(hi)} (${hi}). Safest: ${who(lo)} (${lo}).`:''}`;
-    $('chint').textContent=`Percent of your HP from their strongest common move, meaning one that at least 10% of them run. The number under each of yours counts guaranteed OHKOs against it. Tap a row for every move, spread and nature.${late}`;
+    $('chint').textContent=`Percent of your HP from their strongest common move, meaning one that at least 10% of them run. The number under each of yours counts guaranteed OHKOs against it. Tap a row for every move, spread, nature and item.${late}`;
     $('ch').innerHTML=P.map((p,i)=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}<small style="padding-top:3px">${n[i]}</small></span>`).join('')}
   else{const top=x=>Math.max(...x.k),one=R.filter(x=>top(x)===4),none=R.filter(x=>top(x)<2);V=R.filter(x=>c.f==='all'||(c.f==='noko'?top(x)<4:top(x)<2));
     $('cs').textContent=`Your team has a guaranteed OHKO on ${one.length} of ${R.length}.${none.length?` No reliable 2HKO on ${and([...none.slice(0,none.length>5?4:5).map(x=>name(x.f.o)),...(none.length>5?[`${none.length-4} more`]:[])])}.`:''}`;
-    $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Focus Sash and Sturdy count against a guaranteed OHKO. Most used first. Tap a row for every move, spread and nature.${late}`;
+    $('chint').textContent=`Percent of their HP from each Pokémon's strongest move, with the spread penalty included. Focus Sash and Sturdy count against a guaranteed OHKO. Most used first. Tap a row for every move, spread, nature and item.${late}`;
     $('ch').innerHTML=P.map(p=>`<span class="c" title="${esc(name(p.o))}">${disc(p.o)}</span>`).join('')}
   $('cb').innerHTML=V.map(x=>{const f=x.f,id=f.o.id,op=opened.has(id),m=inn?c.off:c.bulk,sp=f.spr.indexOf(chosen(f)),nt=f.na.indexOf(natOf(f));
     const tag=[!f.o.mega&&f.item,inn&&x.set,m==='top'&&sp>0?`Spread ${sp+1}`:'',(m==='top'||m==='worst')&&nt>0?natOf(f)[0]:''].filter(Boolean).join(', ');
@@ -415,9 +432,46 @@ function detail({f,by:B,set},inn,n){const c=S.calc,m=inn?c.off:c.bulk,now=chosen
     +(real&&f.split&&f.spr.length?` These are the most common ones that suit ${name(f.o)}'s attacks. Percentages count every form of the species.`:'')+(sv?` ${sv} can let it survive a one-hit KO.`:'');
   const pk=(m==='top'&&f.spr.length?`<div><h3>Spread</h3><div class="sq">${f.spr.map(q=>`<button data-sp="${q[0].join('/')}" data-who="${id}" aria-pressed="${q===now}"><span>${esc(spread(q[0])||'No points')}</span><small>${q[1]}%</small></button>`).join('')}</div></div>`:'')
     +(real&&f.na.length?`<div><h3>Nature</h3><div class="nt">${f.na.map(q=>`<button data-na="${esc(q[0])}" data-who="${id}" aria-pressed="${q===nn}">${esc(q[0])}<small>${q[1]}%</small><small>${signs(q[0])}</small></button>`).join('')}</div></div>`:'');
+  const ip=f.its.length?`<div><h3>Item</h3><div class="nt">${f.its.map(q=>`<button data-itm="${esc(q[0])}" data-who="${id}" aria-pressed="${q[0]===f.item}">${esc(q[0])}<small>${q[1]}%</small></button>`).join('')}</div></div>`:'';
   const vs=h=>h.vs!==undefined&&f.spr.length>1?`${inn?'With':'Against'} ${spread(f.spr[h.vs][0])}`:'';
-  if(inn)return`<div class="dt wide2"><p>${esc(txt)}</p>${pk}${f.mv.map((q,i)=>{const h=B[0].h[i];return{h,i,s:Math.max(...B.map(y=>y.h[i].hi))}}).sort((a,b)=>b.s-a.s).map(({h,i})=>`<div class="im"><span>${pill(h.n.t)}<b>${esc(h.m.name)}</b><small>${esc([`${h.use}% run it`,...h.note].join('. '))}</small></span><span class="cg" style="--n:${n};display:grid">${B.map(y=>cell(y.h[i].hi?y.h[i]:null,grade(y.h[i],y.p,f.ab),name(y.p.o),1)).join('')}</span></div>`).join('')||'<p>No common attacks found.</p>'}</div>`;
-  return`<div class="dt"><p>${esc(txt)}</p>${pk}${B.filter(y=>y.h.length).map(y=>`<div><span class="nm">${esc(name(y.p.o))}</span>${[...y.h].sort((a,b)=>b.hi-a.hi).map(h=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:'No damage'}</b>${h.ko?.text||h.note.length||vs(h)?`<small>${esc([h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note,vs(h)].filter(Boolean).join('. '))}</small>`:''}</div>`).join('')}</div>`).join('')}</div>`}
+  if(inn)return`<div class="dt wide2"><p>${esc(txt)}</p>${pk}${ip}${f.mv.map((q,i)=>{const h=B[0].h[i];return{h,i,s:Math.max(...B.map(y=>y.h[i].hi))}}).sort((a,b)=>b.s-a.s).map(({h,i})=>`<div class="im"><span>${pill(h.n.t)}<b>${esc(h.m.name)}</b><small>${esc([`${h.use}% run it`,...h.note].join('. '))}</small></span><span class="cg" style="--n:${n};display:grid">${B.map(y=>cell(y.h[i].hi?y.h[i]:null,grade(y.h[i],y.p,f.ab),name(y.p.o),1)).join('')}</span></div>`).join('')||'<p>No common attacks found.</p>'}</div>`;
+  return`<div class="dt"><p>${esc(txt)}</p>${pk}${ip}${B.filter(y=>y.h.length).map(y=>`<div><span class="nm">${esc(name(y.p.o))}</span>${[...y.h].sort((a,b)=>b.hi-a.hi).map(h=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:'No damage'}</b>${h.ko?.text||h.note.length||vs(h)?`<small>${esc([h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note,vs(h)].filter(Boolean).join('. '))}</small>`:''}</div>`).join('')}</div>`).join('')}</div>`}
+// ---- Roles and notes. A role turns on by itself from moves and abilities; your own taps win over that.
+const ROLES=[['Attacking',[['phys','Physical attacker'],['spec','Special attacker'],['spread','Spread damage'],['prio','Priority'],['setup','Setup sweeper'],['clean','Cleaner'],['wincon','Win condition']]],
+  ['Speed',[['tail','Tailwind'],['tr','Trick Room'],['slow','Slows them down']]],
+  ['Support',[['fake','Fake Out'],['redir','Redirection'],['drop','Weakens attackers'],['disrupt','Disruption'],['screens','Screens'],['help','Helps its partner'],['guard','Wide or Quick Guard'],['wx','Weather'],['ter','Terrain']]],
+  ['Staying power',[['pivot','Pivot'],['tank','Bulky anchor'],['heal','Recovery']]]];
+const RN=Object.fromEntries(ROLES.flatMap(g=>g[1]));
+const RM={tail:'tailwind',tr:'trickroom',slow:'icywind electroweb thunderwave bulldoze scaryface nuzzle rocktomb stringshot cottonspore mudshot lowsweep glaciate',fake:'fakeout',redir:'followme ragepowder spotlight',drop:'partingshot snarl strugglebug charm eerieimpulse nobleroar tearfullook breakingswipe lunge skittersmack mysticalfire spiritbreak featherdance chillingwater memento willowisp',disrupt:'taunt encore disable imprison spore sleeppowder yawn willowisp thunderwave torment hypnosis quash roar whirlwind dragontail nuzzle throatchop',screens:'reflect lightscreen auroraveil',help:'helpinghand lifedew healpulse coaching decorate floralhealing acupressure allyswitch',guard:'wideguard quickguard',pivot:'uturn voltswitch flipturn partingshot chillyreception teleport batonpass shedtail',setup:'swordsdance nastyplot calmmind dragondance quiverdance bulkup growth shellsmash coil workup agility rockpolish shiftgear clangoroussoul bellydrum curse honeclaws victorydance tidyup takeheart cosmicpower stockpile irondefense',heal:'recover roost slackoff softboiled milkdrink synthesis moonlight morningsun shoreup wish rest strengthsap gigadrain drainpunch leechlife hornleech drainingkiss bitterblade matchagotcha paracharge leechseed'};
+const RA={Intimidate:'drop','Queenly Majesty':'guard','Armor Tail':'guard',Regenerator:'heal',Hospitality:'help','Friend Guard':'help'};
+function autoRoles(s){const o={},put=(k,w)=>(o[k]??=[]).push(w);if(!dex)return o;const ms=s.moves.filter(Boolean).map(i=>dex.moves.get(i)),n={Physical:0,Special:0};
+  ms.forEach(m=>{for(const k in RM)if(RM[k].split(' ').includes(m.id))put(k,m.name);
+    if(SETM[m.id])put(SETM[m.id][0],m.name);if(m.category==='Status')return;n[m.category]++;
+    if(/^allAdjacent/.test(m.target))put('spread',m.name);if(m.priority>0&&m.id!=='fakeout'||m.id==='grassyglide')put('prio',m.name)});
+  if(n.Physical>1)put('phys','');if(n.Special>1)put('spec','');
+  [...new Set([s.pre,s.ability])].filter(Boolean).forEach(a=>{if(RA[a])put(RA[a],a);if(SETS[a])put(SETS[a][0],a)});return o}
+const rolesOf=s=>{const a=autoRoles(s);return Object.keys(RN).filter(k=>s.on?.[k]??!!a[k])};
+// What most doubles teams want some answer for. Any one role in the list counts.
+const WANT=[['Speed control',['tail','tr','slow']],['Fake Out',['fake']],['Spread damage',['spread']],['Physical damage',['phys']],['Special damage',['spec']],['Priority',['prio']],['Damage reduction',['drop']],['Partner protection',['redir','guard','screens','help']],['Pivoting',['pivot']]];
+const planOpen=new Set;
+function plan(){
+  if(S.view!=='plan')return;const T=S.team.filter(Boolean),R=T.map(s=>rolesOf(s)),fine=S.fine||[];if(document.activeElement!==$('tn'))$('tn').value=S.notes||'';
+  if(!T.length||!dex){$('rl').innerHTML=!T.length?'Add Pokémon to your team to plan their roles.':WAIT();$('rh').textContent='';$('rb').innerHTML='';if(!T.length)$('pcs').innerHTML=''}
+  else{const W=WANT.map(([n,k])=>({n,who:T.filter((s,i)=>R[i].some(x=>k.includes(x)))})),gap=W.filter(w=>!w.who.length&&!fine.includes(w.n)).map(w=>w.n.toLowerCase().replace('fake out','Fake Out'));
+    $('rl').textContent=gap.length?`Nobody covers ${and(gap)}.`:'Every job is covered or marked as fine without.';
+    $('rh').textContent='Roles fill in from moves and abilities. Change any of them below. Not every team needs every job.';
+    $('rb').innerHTML=W.map(w=>{const ok=fine.includes(w.n);return`<div><span class="${w.who.length?'':ok?'okd':'gap'}">${w.n}</span>${w.who.length?`<span class="who">${w.who.map(s=>`<span title="${esc(name(by[s.id]))}">${disc(by[s.id])}</span>`).join('')}</span>`:`<button data-fine="${w.n}" aria-pressed="${ok}">${ok?'Fine without it. Undo':'Fine without it'}</button>`}</div>`}).join('')}
+  if(!dex)return;
+  $('pcs').innerHTML=T.map((s,i)=>{const o=by[s.id],a=autoRoles(s),on=R[i],id=esc(o.id),lab=[...on.filter(k=>k!==s.main).map(k=>RN[k]),...(s.own||[]).filter(x=>x!==s.main)];
+    return`<details class="pc" data-id="${id}"${planOpen.has(o.id)?' open':''}><summary>${disc(o)}<span><span class="nm">${esc(name(o))}</span>${s.main?`<small class="jt"><b>${esc(RN[s.main]||s.main)}</b></small>`:''}<small>${esc(lab.join(', ')||(s.main?'':'No roles yet'))}</small>${s.note?`<small class="jt">${esc(s.note)}</small>`:''}</span></summary>
+<div class="pb"><label>Main job<select data-f="main"><option value="">Not set</option>${ROLES.map(g=>`<optgroup label="${g[0]}">${g[1].map(([k,n])=>`<option value="${k}"${s.main===k?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}${s.own?.length?`<optgroup label="Yours">${s.own.map(x=>`<option${s.main===x?' selected':''}>${esc(x)}</option>`).join('')}</optgroup>`:''}</select></label>
+<div><h3>Roles</h3>${ROLES.map(g=>`<div class="grp">${g[0]}</div><div class="rc">${g[1].map(([k,n])=>`<button data-r="${k}" aria-pressed="${on.includes(k)}"${a[k]?.[0]?` title="From ${esc(a[k].filter(Boolean).join(', '))}"`:''}>${n}</button>`).join('')}</div>`).join('')}
+${s.own?.length?`<div class="grp">Yours</div><div class="rc">${s.own.map(x=>`<button data-own="${esc(x)}" aria-pressed="true" aria-label="Remove ${esc(x)}">${esc(x)} ×</button>`).join('')}</div>`:''}
+<form class="addr"><input maxlength="40" placeholder="Add your own role" aria-label="Add your own role"><button>Add</button></form></div>
+<label>Job on this team<textarea data-f="note" rows="2" placeholder="What it does here, and who it's for">${esc(s.note||'')}</textarea></label>
+<label>Why this set<textarea data-f="why" rows="2" placeholder="What the spread, item and nature are for">${esc(s.why||'')}</textarea></label>
+<button class="more" data-edit="1">Edit its set</button></div></details>`}).join('');
+}
 function speed(){
   const on=S.view==='speed',g=S.spd;if(!on)return;
   document.querySelectorAll('#tg button').forEach(b=>b.setAttribute('aria-pressed',!!g[b.dataset.g]));$('opp').value=g.opp||'max';
@@ -440,7 +494,7 @@ function sheet(keep){
   (o.mega&&bases(o).length>1?opts('Form before Mega','base',bases(o).map(f=>f.id),b.id,i=>name(by[i])):'')+
   (o.mega?opts('Ability before Mega','pre',b.abilities,cur.pre)+opts('Ability after Mega','ab',o.abilities,cur.ability):opts('Ability','ab',o.abilities,cur.ability))+
   (e.length?`<p class="eff">${e.map(esc).join('<br>')}</p>`:'')+
-  (on?setHTML(o,b):'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':'')+
+  (on?setHTML(o,b):'')+(on&&dex?`<fieldset><legend>Roles and notes</legend><button data-x="plan" class="wide">${esc([RN[cur.main]||cur.main,...rolesOf(cur).filter(k=>k!==cur.main).map(k=>RN[k])].filter(Boolean).slice(0,4).join(', ')||'Add roles and notes')}</button></fieldset>`:'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':'')+
   `<div class="act">${on?'<button data-x="rm">Remove</button><button class="go" data-x="close">Done</button>':`<button data-x="close">Cancel</button><button class="go" data-x="ok"${full?' disabled':''}>Add to team</button>`}</div>`;
   if(on&&dex)paint();$('dlg').scrollTop=keep?y:0;
 }
@@ -482,6 +536,17 @@ function plist(){
 const open=s=>{cur=norm(structuredClone(s));pick=null;sheet();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0};
 function toast(t){$('toast').firstElementChild.textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000)}
 
+const planOf=e=>{const id=e.target.closest('.pc')?.dataset.id;return S.team.find(s=>s?.id===id)};
+$('pcs').addEventListener('toggle',e=>{const id=e.target.dataset?.id;if(id)e.target.open?planOpen.add(id):planOpen.delete(id)},true);
+$('plan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=planOf(e);
+  if(d.retry)loadDex();else if(d.fine){const f=S.fine||[];S.fine=f.includes(d.fine)?f.filter(x=>x!==d.fine):[...f,d.fine];plan();save()}
+  else if(d.edit)open(s);
+  else if(d.r){const now=rolesOf(s).includes(d.r),auto=!!autoRoles(s)[d.r];s.on={...s.on};if(!now===auto)delete s.on[d.r];else s.on[d.r]=!now;plan();save()}
+  else if(d.own){s.own=s.own.filter(x=>x!==d.own);if(s.main===d.own)s.main='';plan();save()}});
+$('pcs').addEventListener('submit',e=>{e.preventDefault();const s=planOf(e),v=e.target.querySelector('input').value.trim();if(!v)return;const k=Object.keys(RN).find(k=>RN[k].toLowerCase()===v.toLowerCase());if(k)s.on={...s.on,[k]:true};else if(!(s.own||=[]).includes(v))s.own.push(v);plan();save()});
+$('pcs').addEventListener('input',e=>{const k=e.target.dataset.f,s=planOf(e);if(k&&k!=='main'){s[k]=e.target.value;save()}});
+$('pcs').addEventListener('change',e=>{const k=e.target.dataset.f,s=planOf(e);if(k){s[k]=e.target.value;save();if(k==='main')plan();else setTimeout(()=>{if(!/TEXTAREA|INPUT/.test(document.activeElement?.tagName))plan()})}});
+$('tn').oninput=e=>{S.notes=e.target.value;save()};
 $('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){S.view=v;views();save()}};
 $('tg').onclick=e=>{const k=e.target.dataset.g;if(k){S.spd[k]=!S.spd[k];speed();save()}};
 $('opp').onchange=e=>{S.spd.opp=e.target.value;speed();save()};
@@ -489,7 +554,7 @@ for(const p of['','c','d']){$(p+'wx').innerHTML='<option value="">None</option><
   $(p+'wx').onchange=e=>{S.field.wx=e.target.value;views();save()};$(p+'ter').onchange=e=>{S.field.ter=e.target.value;views();save()}}
 for(const z of['cov','calc'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}else if(d.more){showAll=true;coverage()}
-  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.dir){S.calc.dir=d.dir;calcs();save()}else if(d.na){S.calc.nat={...S.calc.nat,[d.who]:d.na};calcs();save()}else if(d.sp){S.calc.pick={...S.calc.pick,[d.who]:d.sp};calcs();save()}else if(d.eng){engine=null;calcs()}});
+  else if(d.c){S.calc[d.c]=!S.calc[d.c];calcs();save()}else if(d.f){opened.has(d.f)?opened.delete(d.f):opened.add(d.f);calcs()}else if(d.dir){S.calc.dir=d.dir;calcs();save()}else if(d.itm){S.calc.itm={...S.calc.itm,[d.who]:d.itm};calcs();save()}else if(d.na){S.calc.nat={...S.calc.nat,[d.who]:d.na};calcs();save()}else if(d.sp){S.calc.pick={...S.calc.pick,[d.who]:d.sp};calcs();save()}else if(d.eng){engine=null;calcs()}});
 $('off').onchange=e=>{S.calc.off=e.target.value;calcs();save()};$('cfi').onchange=e=>{S.calc.fi=e.target.value;calcs();save()};
 $('bulk').onchange=e=>{S.calc.bulk=e.target.value;calcs();save()};$('cf').onchange=e=>{S.calc.f=e.target.value;calcs();save()};
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
@@ -518,6 +583,7 @@ $('dlg').onclick=e=>{
   else if(d.x==='back'){pick=null;sheet()}
   else if(d.x==='zero'){ST.forEach(([k])=>cur.sp[k]=0);paint();commit()}
   else if(d.x==='retry')loadDex();
+  else if(d.x==='plan'){planOpen.add(cur.id);$('dlg').close();S.view='plan';views();save();document.querySelector(`.pc[data-id="${cur.id}"]`)?.scrollIntoView()}
   else if(d.x==='ok'){S.team[S.team.indexOf(null)]=structuredClone(cur);all();$('dlg').close()}
   else if(d.x==='rm'){const k=slotOf(by[cur.id]);last={k,s:S.team[k]};S.team[k]=null;all();toast(`${name(by[last.s.id])} removed`);$('dlg').close()}
   else if(d.x==='close')$('dlg').close();
@@ -525,9 +591,13 @@ $('dlg').onclick=e=>{
 $('imp').onclick=()=>text('imp');$('exp').onclick=()=>text('exp');$('txc').onclick=()=>$('tx').close();
 $('txg').onclick=async()=>{
   if($('tx').dataset.m==='exp'){try{await navigator.clipboard.writeText($('ta').value);$('txe').textContent='Copied.'}catch{$('ta').focus();$('ta').select();$('txe').textContent='Select the text and copy it.'}return}
-  const{team,bad}=fromText($('ta').value);if(!team.some(Boolean)){$('txe').textContent='No Pokémon found. Check that you pasted the whole team.';return}
-  last={team:S.team};S.team=team;all();$('tx').close();toast(bad.length?`Imported. Skipped: ${bad.join(', ')}`:'Team imported')};
-$('undo').onclick=()=>{if(last?.team){S.team=last.team;last=null;all();$('toast').hidden=true;return}if(last&&slotOf(by[last.s.id])<0){const k=S.team[last.k]?S.team.indexOf(null):last.k;if(k>=0){S.team[k]=last.s;all()}}last=null;$('toast').hidden=true};
+  const[body,ex]=readExtras($('ta').value),{team,bad}=fromText(body);if(!team.some(Boolean)){$('txe').textContent='No Pokémon found. Check that you pasted the whole team.';return}
+  last={team:S.team,notes:S.notes,fine:S.fine};
+  // Roles and notes come from the text if it has them. Otherwise Pokemon you already had keep theirs.
+  const same=team.filter(s=>s&&slotOf(by[s.id])>=0).length;team.forEach(s=>{if(!s)return;const m=ex?ex.mons.find(m=>by[m.id]?.dex===by[s.id].dex):S.team.find(q=>q&&by[q.id].dex===by[s.id].dex);if(m)Object.assign(s,tidy(m))});
+  if(ex){S.notes=String(ex.notes||'');S.fine=Array.isArray(ex.fine)?ex.fine.map(String):[]}else if(same<4){S.notes='';S.fine=[]}
+  S.team=team;all();$('tx').close();toast(bad.length?`Imported. Skipped: ${bad.join(', ')}`:'Team imported')};
+$('undo').onclick=()=>{if(last?.team){S.team=last.team;S.notes=last.notes;S.fine=last.fine;last=null;all();$('toast').hidden=true;return}if(last&&slotOf(by[last.s.id])<0){const k=S.team[last.k]?S.team.indexOf(null):last.k;if(k>=0){S.team[k]=last.s;all()}}last=null;$('toast').hidden=true};
 function showMeta(){const m=/Reg(?:ulation)?(?: Set)? (M-[A-Z])/.exec(meta.format||'')?.[1]||'M-D',d=new Date(meta.date+'T12:00');
   $('reg').textContent=`Regulation ${m}${m==='M-D'?', through March 3, 2027':''}`;const day=q=>isNaN(q)?'':`, ${q.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}`;$('md').textContent=day(d);$('sd').textContent=meta.spreadDate?day(new Date(meta.spreadDate+'T12:00')):'';
   if(m!=='M-D'){newest=m;document.querySelector('[data-k=new]').textContent=`New in ${m}`}}
@@ -543,6 +613,10 @@ function addNew(){ // picks up Pokemon that a data update adds
 const AB={hp:'HP',atk:'Atk',def:'Def',spa:'SpA',spd:'SpD',spe:'Spe'},plain=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,'');
 function toText(){return S.team.filter(Boolean).map(s=>{const o=by[s.id],b=baseOf(s),e=ST.filter(([k])=>s.sp[k]).map(([k])=>`${s.sp[k]} ${AB[k]}`).join(' / ');
   return[`${dex.species.get(b.sid).name}${s.item?` @ ${s.item}`:''}`,`Ability: ${o.mega?s.pre:s.ability}`,'Level: 50',e&&`EVs: ${e}`,`${s.nature} Nature`,...s.moves.filter(Boolean).map(m=>`- ${dex.moves.get(m).name}`)].filter(Boolean).join('\n')}).join('\n\n')}
+const MARK='=== Roles and notes ===';
+const extras=()=>'\n\n'+MARK+'\n'+JSON.stringify({notes:S.notes||'',fine:S.fine||[],mons:S.team.filter(Boolean).map(({id,on,own,main,note,why})=>({id,on,own,main,note,why}))});
+function readExtras(t){const i=t.indexOf(MARK);if(i<0)return[t,null];try{const x=JSON.parse(t.slice(i+MARK.length).trim());return[t.slice(0,i),x&&Array.isArray(x.mons)?x:null]}catch{return[t.slice(0,i),null]}}
+const tidy=m=>({on:Object.fromEntries(Object.entries(m.on||{}).filter(([k,v])=>RN[k]&&typeof v==='boolean')),own:(Array.isArray(m.own)?m.own:[]).map(String).slice(0,20),main:String(m.main||''),note:String(m.note||''),why:String(m.why||'')});
 function fromText(t){const team=[],bad=[];
   for(const blk of t.replace(/\r/g,'').split(/\n\s*\n/)){const L=blk.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length||/^===/.test(L[0])&&L.length===1)continue;if(/^===/.test(L[0]))L.shift();
     let[h,item]=L[0].split(/\s+@\s+/);h=h.replace(/\s*\((M|F)\)\s*$/,'');const w=/\(([^()]+)\)\s*$/.exec(h),x=dex.species.get((w?w[1]:h).trim());
@@ -562,7 +636,7 @@ function fromText(t){const team=[],bad=[];
   while(team.length<6)team.push(null);return{team,bad}}
 function text(mode){const x=mode==='exp',ok=!!dex;$('tx').dataset.m=mode;$('txh').textContent=x?'Export team':'Import team';
   $('txp').textContent=!ok?'Moves and items are still loading. Try again in a moment.':x?'Copy this and keep it somewhere safe, or paste it into Showdown.':'Paste a team from Showdown or an export from this app. It replaces your current team.';
-  $('ta').value=ok&&x?toText():'';$('ta').readOnly=x;$('txe').textContent='';$('txg').textContent=x?'Copy':'Import';$('txg').disabled=!ok;$('tx').showModal()}
+  $('ta').value=ok&&x?toText():'';$('txn').style.display=x?'flex':'none';$('txc2').checked=false;$('txc2').onchange=e=>{$('ta').value=toText()+(e.target.checked?extras():'');$('txe').textContent=''};$('ta').readOnly=x;$('txe').textContent='';$('txg').textContent=x?'Copy':'Import';$('txg').disabled=!ok;$('tx').showModal()}
 async function loadDex(){
   dexState='loading';views();if($('dlg').open)sheet(1);
   const u=tries++?`?retry=${tries}`:'',c='https://cdn.jsdelivr.net/npm/@pkmn/',TESTED='0.11.3';
