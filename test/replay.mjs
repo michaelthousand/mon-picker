@@ -35,5 +35,9 @@ assert.ok(logFrom(JSON.stringify({log:rd(at('game1.log'),'utf8')})));assert.equa
 {const P=patterns([{g:A,my:'p1',goals:[{key:'a',name:'a',st:'yes'}]},{g:B,my:'p1',goals:[{key:'a',name:'a',st:'no'}]},{g:A,my:'p1',goals:[{key:'a',name:'a',st:'skip'}]}]),f=s=>P.foes.find(q=>q.no===n(s));
 assert.deepEqual(P.all,{n:3,w:1,l:2});assert.deepEqual(P.goals[0].yes,{n:1,w:0,l:1});assert.deepEqual(P.goals[0].no,{n:1,w:1,l:0});assert.equal(P.goals[0].skip,1);
 assert.deepEqual([f('Kingambit').seen.n,f('Kingambit').brought.n,f('Kingambit').led,f('Kingambit').unsure],[3,2,0,1]);assert.deepEqual(f('Armarouge').brought,{n:2,w:0,l:2});assert.equal(f('Raichu').brought.n,0);assert.equal(f('Staraptor').kos,2);assert.deepEqual(f('Staraptor').how,{mega:2});
-assert.equal(P.leads[0].n,2);assert.deepEqual(P.leads[0].mons.sort(),['Regidrago','Staraptor']);assert.equal(P.fours.length,1);assert.equal(P.fours[0].n,2);assert.equal(P.mine.find(q=>q.no===n('Garchomp')).kos,1);assert.equal(P.special.find(q=>q.to==='Staraptor-Mega').l,2);assert.equal(P.sets,1)}
+assert.equal(P.leads[0].n,2);assert.deepEqual(P.leads[0].mons.sort(),['Regidrago','Staraptor']);assert.equal(P.fours.length,1);assert.equal(P.fours[0].n,2);assert.equal(P.mine.find(q=>q.no===n('Garchomp')).kos,1);assert.equal(P.special.find(q=>q.to==='Staraptor-Mega').l,2);assert.equal(P.sets,1);
+// Move data: two copies of game 1 (Basculegion: Liquidation 75 then 32) and game 2 (Garchomp's Earthquake: 100 and 71)
+const L=P.mine.find(q=>q.no===n('Basculegion')).moves.liquidation;assert.deepEqual([L.used,L.games,L.hits,L.dmg,L.kos,L.stopped],[4,2,4,214,4,0]);
+const E=P.mine.find(q=>q.no===n('Garchomp'));assert.deepEqual([E.moves.earthquake.hits,E.moves.earthquake.dmg,E.moves.earthquake.kos,E.dealt,E.taken],[2,171,1,171,100]);assert.deepEqual([E.moves.swordsdance.used,E.moves.swordsdance.hits],[1,0]);
+const F=P.mine.find(q=>q.no===n('Sneasler'));assert.deepEqual([F.moves.fakeout.stopped,F.moves.fakeout.hits,F.taken],[1,0,63]);assert.equal(f('Blaziken').moves.closecombat.dmg,60);assert.equal(f('Armarouge').moves.expandingforce.kos,4)}
 console.log('replay reader: all checks passed');
