@@ -22,7 +22,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;bo
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--red);color:#fff;padding-block:max(22px,calc(env(safe-area-inset-top) + 10px)) 20px}.io{display:flex;gap:8px;margin-top:12px}.io button{padding:0 16px;background:#0000002e;font-weight:600}header :focus-visible{outline-color:#fff}
+header{background:var(--red);color:#fff;padding-block:max(22px,calc(env(safe-area-inset-top) + 10px)) 20px}#tnm{margin:0 0 10px;font-weight:600}.io{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.io button:disabled{opacity:.5}.io button{padding:0 4px;background:#0000002e;font-weight:600}header :focus-visible{outline-color:#fff}
 header .top{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
 h1{font-size:clamp(34px,7vw,46px)}header p{margin:0}
 #tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -34,7 +34,7 @@ h1{font-size:clamp(34px,7vw,46px)}header p{margin:0}
 </style>
 <header><div class="wrap">
 <div class="top"><div><h1>Mon picker</h1><p id="reg">Regulation M-D, through March 3, 2027</p></div><p id="n" aria-live="polite"></p></div>
-<div id="tray"></div><p id="note"></p><button id="gn" hidden></button><div class="io"><button id="imp">Import team</button><button id="exp">Export team</button></div>
+<p id="tnm" hidden></p><div id="tray"></div><p id="note"></p><button id="gn" hidden></button><div class="io"><button id="tms">Teams</button><button id="imp" aria-label="Import team">Import</button><button id="exp" aria-label="Export team">Export</button><button id="clr" aria-label="Clear team">Clear</button></div>
 </div></header>
 <style>
 .tools{padding-block:18px 6px;display:grid;gap:12px}
@@ -218,6 +218,9 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 </style>
 <dialog id="dlg" aria-labelledby="dn"><div id="sheet"></div></dialog>
 <style>#txb h2{font-size:30px}#txb p{margin:0}#ta{width:100%;height:42dvh;font:15px/1.45 ui-monospace,Menlo,monospace;font-size:16px;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:12px;resize:vertical}</style>
+<style>#tmb{padding:22px 20px max(20px,env(safe-area-inset-bottom));display:grid;gap:16px}#tmb h2{font-size:30px}#tmb p{margin:0}#tmb label{display:grid;gap:4px;font-weight:600}#tmb input{width:100%;height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
+.sv{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.sv .op{display:grid;gap:4px;text-align:left;width:100%;border-radius:8px}.sv .op .disc{width:36px;height:36px;font-size:12px}.sv .ic{display:flex;gap:4px;flex-wrap:wrap}.sv .nm{font-size:22px}.sv small{font-size:14px;color:var(--dim)}</style>
+<dialog id="tm" aria-labelledby="tmh"><div id="tmb"></div></dialog>
 <dialog id="tx" aria-labelledby="txh"><div id="txb"><h2 id="txh"></h2><p id="txp"></p><textarea id="ta" spellcheck="false" autocapitalize="off" aria-labelledby="txh"></textarea><label id="txn" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="txc2" style="width:22px;height:22px;accent-color:var(--act)">Include roles, notes, goals and game plans (for this app, not Showdown)</label><p id="txe" role="alert"></p><div class="act"><button id="txc">Cancel</button><button id="txg" class="go"></button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
 <script>
@@ -243,7 +246,9 @@ const good=new Map(); // remembers which address worked, so redraws don't retry 
 const disc=o=>{const g=good.get(o.sid),u=g===undefined?icons(o):g?[g]:[];return`<span class="disc${o.mega?' mega':''}${g===''?' no':''}" style="--a:${TY[o.types[0]][0]};--b:${TY[o.types[1]||o.types[0]][0]}" aria-hidden="true">${esc(o.species.replace(/[^A-Za-z]/g,'').slice(0,2))}${u.length?`<img alt="" loading="lazy" decoding="async" data-sid="${esc(o.sid)}" data-next="${esc(u[1]||'')}" src="${esc(u[0])}">`:''}</span>`};
 document.addEventListener('load',e=>{const t=e.target;if(t.dataset?.sid){good.set(t.dataset.sid,t.src)}},true);
 document.addEventListener('error',e=>{const t=e.target;if(!t.dataset?.sid)return;if(t.dataset.next){t.src=t.dataset.next;t.dataset.next=''}else{if(navigator.onLine)good.set(t.dataset.sid,'');t.parentNode?.classList.add('no');t.remove()}},true);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// Teams you've saved. The one that's open (S.at) keeps itself up to date every time anything is saved.
+const PARTS=['team','notes','fine','plans','gs'],openTeam=()=>S.saved?.find(x=>x.id===S.at);
+const save=()=>{const o=openTeam();if(o)PARTS.forEach(k=>o[k]=S[k]);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const slotOf=o=>S.team.findIndex(s=>s&&by[s.id].dex===o.dex);
 const bases=o=>{const b=D.filter(x=>x.dex===o.dex&&!x.mega);return MULTI.includes(o.species)?b:b.slice(0,1)};
 const baseOf=s=>by[s.id].mega?by[s.base]:by[s.id];
@@ -284,11 +289,24 @@ const typeInfo=(m,s)=>{const o=by[s.id],b=baseOf(s),n=moveNow(m,{ability:s.abili
   return{t:n.t,p:n.p,why:n.why,before:q!==n.t?q:''}};
 const stat=(k,bs,s)=>{const n=dex.natures.get(s.nature),v=bs[k]+s.sp[k];return k==='hp'?v+75:Math.floor((v+20)*(n.plus===k?110:n.minus===k?90:100)/100)};
 
+const hasWork=()=>S.team.some(Boolean)||!!S.notes||!!S.plans?.length;
+const snap=()=>({all:{...Object.fromEntries(PARTS.map(k=>[k,S[k]])),at:S.at,saved:[...(S.saved||[])]}});
+const blank=()=>({team:[null,null,null,null,null,null],notes:'',fine:[],plans:[],gs:{}});
+function swap(to,at){Object.assign(S,to,{at,mega:null});delete S.calc.st;delete S.calc.fst;draft={}}
+const autoName=()=>and(S.team.filter(Boolean).slice(0,2).map(s=>name(by[s.id])))||'New team';
+function teams(ask){const A=S.saved||=[],o=openTeam(),n=S.team.filter(Boolean).length;
+  $('tmb').innerHTML=ask?`<h2 id="tmh">Clear this team?</h2><p>It isn't saved. Clearing removes its Pokémon, goals, game plans and notes.</p><label>Save it first as<input id="tmn" maxlength="60" value="${esc(autoName())}"></label><div class="act"><button data-t="saveclear" class="go">Save, then clear</button><button data-t="clear">Clear without saving</button><button data-t="x">Cancel</button></div>`
+  :`<h2 id="tmh">Teams</h2>${o?`<label>Open now<input id="tmr" maxlength="60" value="${esc(o.name)}"></label><p class="hint">Changes save as you go, including goals, game plans and notes.</p>`:hasWork()?`<label>Save this team as<input id="tmn" maxlength="60" value="${esc(autoName())}"></label><button data-t="save" class="more" style="margin:0">Save team</button>`:'<p>Build or import a team, then save it here.</p>'}
+  ${A.length?`<div>${A.map(x=>`<div class="sv" data-id="${x.id}"><button class="op" data-t="open"${x.id===S.at?' disabled':''}><span class="nm">${esc(x.name)}</span><span class="ic">${x.team.filter(s=>s&&by[s.id]).map(s=>disc(by[s.id])).join('')}</span><small>${x.id===S.at?'Open now':'Tap to open'}${x.plans?.length?`. ${x.plans.length} game ${x.plans.length===1?'plan':'plans'}`:''}</small></button><div class="acts"><button data-t="copy" aria-label="Copy ${esc(x.name)}">Copy</button><button data-t="del" aria-label="Delete ${esc(x.name)}">Delete</button></div></div>`).join('')}</div>`:''}
+  <div class="act">${o||hasWork()?'<button data-t="new">Start a new team</button>':''}<button data-t="x">Close</button></div>`;
+  if(!$('tm').open)$('tm').showModal()}
+function saveTeam(){const x={id:gid(),name:$('tmn')?.value.trim()||autoName()};PARTS.forEach(k=>x[k]=S[k]);(S.saved||=[]).unshift(x);S.at=x.id;return x}
+function clearTeam(){last=snap();const o=openTeam();save();swap(blank(),null);all();$('tm').close();toast(o?`Cleared. ${o.name} is still in Teams`:'Team cleared')}
 function tray(){
   $('tray').innerHTML=S.team.map((s,i)=>{if(!s)return`<button class="empty" data-i="${i}" aria-label="Slot ${i+1}, empty. Go to search">Empty</button>`;const o=by[s.id],n=s.moves.filter(Boolean).length;return`<button data-i="${i}">${disc(o)}<span class="nm">${esc(name(o))}</span><small>${esc(s.pre?`${s.pre}, then ${s.ability}`:s.ability)}</small><small class="st">${n?`${n} of 4 moves`:'Tap to build set'}</small></button>`}).join('');
   const T=S.team.filter(Boolean),m=T.filter(s=>by[s.id].mega).length,c={};T.forEach(s=>s.item&&(c[s.item]=(c[s.item]||0)+1));
   const d=Object.keys(c).filter(k=>c[k]>1);
-  $('n').textContent=`${T.length} of 6`;
+  $('n').textContent=`${T.length} of 6`;$('clr').disabled=!hasWork();$('tnm').hidden=!openTeam();$('tnm').textContent=openTeam()?.name||'';
   $('note').textContent=[m>1?`${m} Megas on this team. Only one can Mega Evolve per battle.`:'',d.length?`More than one Pokémon holds ${d.join(' and ')}. Each item can be used once per team.`:''].filter(Boolean).join(' ');
 }
 function list(){
@@ -715,7 +733,7 @@ function hints(s){if(!engine){needEngine();return null}const k=setKey(s)+dataKey
   const P=popular().slice(0,16),pickBest=(t,o)=>P.map(f=>{const g={t,foe:f.o.id,mv:'',n:1,fld:'',x:false,...o};return{g,v:check(s,g)}}).filter(x=>x.v.st==='ok'&&x.v.room>=0&&x.v.room<(t==='fast'?25:45)).sort((a,b)=>a.v.room-b.v.room);
   const up=s.moves.filter(Boolean).find(i=>dex.moves.get(i).category==='Status'&&raises(i,s.ability,by[s.id].types)),plus=up?pickBest('ko',{my:up}).filter(x=>check(s,{...x.g,my:''}).st!=='ok').slice(0,2):[];
   const v=[...pickBest('live').slice(0,2),...plus,...pickBest('ko').slice(0,2),...pickBest('fast').slice(0,2)];hintMemo[s.id]={k,v};return v}
-let draft={}; // the goal being written, per Pokemon
+var draft={}; // the goal being written, per Pokemon
 const uses=a=>a.flatMap(m=>[[m.id,m.name],[m.id+'*2',`${m.name} twice`]]);
 // Everything on the set worth holding it to in a game. Each move or ability is offered once.
 const jobsOf=s=>{const seen=new Set;return['wx','sc','dis','sup','set'].flatMap(t=>ways(s,t).filter(w=>!seen.has(w)&&seen.add(w)).map(w=>({t,mv:w,foe:'',when:'',n:1,fld:'',x:false})))};
@@ -948,17 +966,29 @@ $('dlg').onclick=e=>{
   else if(d.x==='rm'){const k=slotOf(by[cur.id]);last={k,s:S.team[k]};S.team[k]=null;all();toast(`${name(by[last.s.id])} removed`);$('dlg').close()}
   else if(d.x==='close')$('dlg').close();
 };
+$('tms').onclick=()=>teams();$('clr').onclick=()=>openTeam()?clearTeam():teams(true);
+$('tm').addEventListener('input',e=>{if(e.target.id==='tmr'){const o=openTeam();o.name=e.target.value;$('tnm').textContent=o.name;const l=$('tmb').querySelector(`.sv[data-id="${o.id}"] .nm`);if(l)l.textContent=o.name;save()}});
+$('tm').addEventListener('close',()=>{const o=openTeam();if(o&&!o.name.trim()){o.name=autoName();tray();save()}});
+$('tm').onclick=e=>{const b=e.target.closest('button'),k=b?.dataset.t;if(!k)return;const x=S.saved?.find(q=>q.id===b.closest('.sv')?.dataset.id);
+  if(k==='x')$('tm').close();
+  else if(k==='save'){saveTeam();tray();save();teams()}
+  else if(k==='saveclear'){saveTeam();clearTeam()}
+  else if(k==='clear')clearTeam();
+  else if(k==='new')openTeam()?clearTeam():teams(true);
+  else if(k==='copy'){save();const c=structuredClone(x);c.id=gid();c.name=x.name+' copy';S.saved.splice(S.saved.indexOf(x)+1,0,c);save();teams()}
+  else if(k==='del'){last=snap();const at=S.at===x.id;S.saved=S.saved.filter(q=>q!==x);if(at)S.at=null;tray();save();teams();$('tm').close();toast(at?`${x.name} deleted from Teams. It's still open here, unsaved`:`${x.name} deleted`)}
+  else if(k==='open'){const lose=!openTeam()&&hasWork();last=snap();save();swap(Object.fromEntries(PARTS.map(q=>[q,x[q]??blank()[q]])),x.id);S.team=S.team.map(s=>s&&norm(s));all();$('tm').close();toast(lose?`Opened ${x.name}. Your unsaved team was replaced`:`Opened ${x.name}`)}};
 $('imp').onclick=()=>text('imp');$('exp').onclick=()=>text('exp');$('txc').onclick=()=>$('tx').close();
 $('txg').onclick=async()=>{
   if($('tx').dataset.m==='exp'){try{await navigator.clipboard.writeText($('ta').value);$('txe').textContent='Copied.'}catch{$('ta').focus();$('ta').select();$('txe').textContent='Select the text and copy it.'}return}
   const[body,ex]=readExtras($('ta').value),{team,bad}=fromText(body);if(!team.some(Boolean)){$('txe').textContent='No Pokémon found. Check that you pasted the whole team.';return}
-  last={team:S.team,notes:S.notes,fine:S.fine,tplans:S.plans};
+  save();last=snap();
   // Roles and notes come from the text if it has them. Otherwise Pokemon you already had keep theirs.
   const same=team.filter(s=>s&&slotOf(by[s.id])>=0).length;team.forEach(s=>{if(!s)return;const m=ex?ex.mons.find(m=>by[m.id]?.dex===by[s.id].dex):S.team.find(q=>q&&by[q.id].dex===by[s.id].dex);if(m)Object.assign(s,tidy(m))});
   if(ex){S.notes=String(ex.notes||'');S.fine=Array.isArray(ex.fine)?ex.fine.map(String):[];S.plans=(Array.isArray(ex.plans)?ex.plans:[]).slice(0,60).map(tidyPlan)}else if(same<4){S.notes='';S.fine=[];S.plans=[]}
-  S.team=team;all();$('tx').close();toast(bad.length?`Imported. Skipped: ${bad.join(', ')}`:'Team imported')};
+  if(same<4){S.at=null;S.gs={}}S.team=team;all();$('tx').close();toast(bad.length?`Imported. Skipped: ${bad.join(', ')}`:'Team imported')};
 $('undo').onclick=()=>{if(last?.plans){S.plans=last.plans;last=null;plan();save();$('toast').hidden=true;return}
-if(last?.team){S.team=last.team;S.notes=last.notes;S.fine=last.fine;S.plans=last.tplans;last=null;all();$('toast').hidden=true;return}if(last&&slotOf(by[last.s.id])<0){const k=S.team[last.k]?S.team.indexOf(null):last.k;if(k>=0){S.team[k]=last.s;all()}}last=null;$('toast').hidden=true};
+if(last?.all){Object.assign(S,last.all);last=null;all();$('toast').hidden=true;return}if(last&&slotOf(by[last.s.id])<0){const k=S.team[last.k]?S.team.indexOf(null):last.k;if(k>=0){S.team[k]=last.s;all()}}last=null;$('toast').hidden=true};
 function showMeta(){const m=/Reg(?:ulation)?(?: Set)? (M-[A-Z])/.exec(meta.format||'')?.[1]||'M-D',d=new Date(meta.date+'T12:00');
   $('reg').textContent=`Regulation ${m}${m==='M-D'?', through March 3, 2027':''}`;const day=q=>isNaN(q)?'':`, ${q.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}`;$('md').textContent=day(d);$('sd').textContent=meta.spreadDate?day(new Date(meta.spreadDate+'T12:00')):'';
   if(m!=='M-D'){newest=m;document.querySelector('[data-k=new]').textContent=`New in ${m}`}}
@@ -996,7 +1026,7 @@ function fromText(t){const team=[],bad=[];
     const n=norm({...s,id:o.id,base});s.moves.forEach(m=>{if(!n.moves.includes(m))bad.push(`${dex.moves.get(m).name} on ${name(o)}`)});team.push(n)}
   while(team.length<6)team.push(null);return{team,bad}}
 function text(mode){const x=mode==='exp',ok=!!dex;$('tx').dataset.m=mode;$('txh').textContent=x?'Export team':'Import team';
-  $('txp').textContent=!ok?'Moves and items are still loading. Try again in a moment.':x?'Copy this and keep it somewhere safe, or paste it into Showdown.':'Paste a team from Showdown or an export from this app. It replaces your current team.';
+  $('txp').textContent=!ok?'Moves and items are still loading. Try again in a moment.':x?'Copy this and keep it somewhere safe, or paste it into Showdown.':'Paste a team from Showdown or an export from this app. It replaces the team you have open.'+(openTeam()?` If it's a different team, ${openTeam().name} stays saved in Teams.`:'');
   $('ta').value=ok&&x?toText():'';$('txn').style.display=x?'flex':'none';$('txc2').checked=false;$('txc2').onchange=e=>{$('ta').value=toText()+(e.target.checked?extras():'');$('txe').textContent=''};$('ta').readOnly=x;$('txe').textContent='';$('txg').textContent=x?'Copy':'Import';$('txg').disabled=!ok;$('tx').showModal()}
 async function loadDex(){
   dexState='loading';views();if($('dlg').open)sheet(1);
