@@ -379,16 +379,16 @@ function popular(){
 const TURNS=4,DROPS=['dracometeor','leafstorm','overheat','fleurcannon','psychoboost'],ONCE=['fakeout','firstimpression'],LOCK=['Choice Band','Choice Specs','Choice Scarf'];
 const prio=(m,ab,ter,air)=>(m.priority||0)+(m.id==='grassyglide'&&ter==='grassy'&&!air?1:0)+(ab==='Gale Wings'&&m.type==='Flying'?1:0)+(ab==='Triage'&&m.flags?.heal?3:0);
 function side(h,ab,item,ter,air,foeAb,foeItem){ // moves worth clicking: drops any that another beats in every way
-  const M=h.filter(x=>x.hi>0&&!x.slow&&!x.m.selfdestruct&&x.m.id!=='futuresight'&&x.m.id!=='focuspunch'&&(!x.m.flags?.recharge||x.lo>=100)).map(x=>({x,id:x.m.id,use:x.use,lo:x.lo,hi:x.hi,pri:prio(x.m,ab,ter,air),once:ONCE.includes(x.m.id),drop:DROPS.includes(x.m.id)&&ab!=='Contrary',spec:x.m.category==='Special',multi:!!x.m.multihit,flinch:x.m.id==='fakeout'&&!['Inner Focus','Shield Dust'].includes(foeAb)&&foeItem!=='Covert Cloak'}));
-  return{mv:M,sash:saver(item,ab),berry:item==='Sitrus Berry',lock:LOCK.includes(item),scale:['Multiscale','Shadow Shield'].includes(ab)}}
-const lean=L=>L.filter((a,i)=>!L.some((b,j)=>j!==i&&!b.once&&!b.drop&&b.id!=='suckerpunch'&&b.pri>=a.pri&&b.lo>=a.lo&&b.hi>=a.hi&&(b.multi||!a.multi)&&!a.flinch&&(b.pri>a.pri||b.lo>a.lo||b.hi>a.hi||j<i)));
+  const M=h.filter(x=>(x.hi>0||x.hi2>0)&&!x.slow&&!x.m.selfdestruct&&x.m.id!=='futuresight'&&x.m.id!=='focuspunch'&&(!x.m.flags?.recharge||x.lo>=100)).map(x=>({x,id:x.m.id,use:x.use,lo:x.lo,hi:x.hi,gone:x.gone,lo2:x.lo2??x.lo,hi2:x.hi2??x.hi,pri:prio(x.m,ab,ter,air),once:ONCE.includes(x.m.id),drop:DROPS.includes(x.m.id)&&ab!=='Contrary',spec:x.m.category==='Special',multi:!!x.m.multihit,flinch:x.m.id==='fakeout'&&!['Inner Focus','Shield Dust'].includes(foeAb)&&foeItem!=='Covert Cloak'}));
+  return{mv:M,sash:saver(item,ab),berry:item==='Sitrus Berry',balloon:item==='Air Balloon',lock:LOCK.includes(item),scale:['Multiscale','Shadow Shield'].includes(ab)}}
+const lean=L=>L.filter((a,i)=>!L.some((b,j)=>j!==i&&!b.once&&!b.drop&&b.id!=='suckerpunch'&&b.pri>=a.pri&&b.lo>=a.lo&&b.hi>=a.hi&&b.lo2>=a.lo2&&b.hi2>=a.hi2&&(b.multi||!a.multi)&&!a.flinch&&(b.pri>a.pri||b.lo>a.lo||b.hi>a.hi||b.lo2>a.lo2||b.hi2>a.hi2||j<i)));
 // 1 if yours wins, -1 if it loses, 0 if neither is down after four turns. up: 1 when yours is faster, k: which rolls.
 function race(A,B,up,mine){const ka=mine?'hi':'lo',kb=mine?'lo':'hi',am=lean(A.mv),bm=lean(B.mv),memo={};
-  const land=(x,k,from,to,def)=>{let d=x[k];if(from.drop&&x.spec)d/=2;if(def.scale&&to.hp<100)d*=2;let bust=to.bust;
+  const land=(x,k,from,to,def)=>{let d=to.spent?x[k+'2']:x[k];const spent=to.spent||(def.balloon?d>0:x.gone)?1:0;if(from.drop&&x.spec)d/=2;if(def.scale&&to.hp<100)d*=2;let bust=to.bust;
     if(def.sash==='Disguise'&&!bust){d=12.5;bust=1}else if(def.sash&&to.hp===100&&d>=100&&!x.multi)d=99;
-    let hp=to.hp-d,ate=to.ate;if(def.berry&&!ate&&hp>0&&hp<=50){hp+=25;ate=1}return{...to,hp,ate,bust}};
+    let hp=to.hp-d,ate=to.ate;if(def.berry&&!ate&&hp>0&&hp<=50){hp+=25;ate=1}return{...to,hp,ate,bust,spent}};
   const after=(x,s,S)=>({...s,drop:s.drop||x?.drop&&1,lock:S.lock&&x?x.id:s.lock});
-  const go=(n,a,b)=>{if(n===TURNS)return 0;const key=[n,a.hp,b.hp,a.ate,b.ate,a.drop,b.drop,a.lock,b.lock,a.bust,b.bust].join();if(key in memo)return memo[key];
+  const go=(n,a,b)=>{if(n===TURNS)return 0;const key=[n,a.hp,b.hp,a.ate,b.ate,a.drop,b.drop,a.lock,b.lock,a.bust,b.bust,a.spent,b.spent].join();if(key in memo)return memo[key];
     const can=(L,s)=>{const q=L.filter(x=>(!x.once||!n)&&(!s.lock||s.lock===x.id));return q.length?q:[null]};let top=-2;
     for(const x of can(am,a)){let low=2;for(const y of can(bm,b)){const p=(x?.pri||0)-(y?.pri||0),first=!x?0:!y?1:p?p>0:up>0;let v;
         const turn=(X,Y,kx,ky,s,o,SA,SB,sg)=>{ // s moves first
@@ -429,10 +429,11 @@ const VW={win:'Win',shaky:'Shaky',lose:'Lose',even:'Even',none:'–'};
 const VN={TW:'your Tailwind',TR:'Trick Room'};
 function tell(f,y,mode){const n=name(y.p.o),t=name(f.o),q=[],tie=y.me===y.it,sp=`${Math.max(y.me,y.it)} Speed to ${Math.min(y.me,y.it)}`;
   q.push(tie?`Speed tie at ${y.me}.`:(y.me>y.it?`${n} is faster`:`${t} is faster`)+`, ${sp}${mode==='tr'?`, so ${y.me>y.it?t:n} moves first in Trick Room`:''}.`);
-  const pr=(S,who)=>{const x=S.mv.filter(x=>x.pri>0).sort((a,b)=>b.hi-a.hi)[0];return x?`${who} also has ${x.x.m.name} with priority (${Math.floor(x.lo)}–${Math.floor(x.hi)}%).`:''},say=(b,s)=>b?`${b.m.name} does ${Math.floor(b.lo)}–${Math.floor(b.hi)}%${s?`, but ${s} can save it`:''}`:'';
-  const a=say(y.mine,y.pb.sash),b=say(y.theirs,y.pa.sash);
+  const pr=(S,who)=>{const x=S.mv.filter(x=>x.pri>0).sort((a,b)=>b.hi-a.hi)[0];return x?`${who} also has ${x.x.m.name} with priority (${Math.floor(x.lo)}–${Math.floor(x.hi)}%).`:''},say=(b,s,own)=>b?`${b.m.name} does ${Math.floor(b.lo)}–${Math.floor(b.hi)}%${s?`, but ${s} can save it`:''}${b.gone?b.gone==='Air Balloon'?'':`, cut in half by ${own} ${b.gone}. After that one hit, it does ${Math.floor(b.lo2)}–${Math.floor(b.hi2)}%`:''}`:'';
+  const a=say(y.mine,y.pb.sash,'its'),b=say(y.theirs,y.pa.sash,'your');
   q.push(a?`Your ${a}.`:'You have no attack that hurts it.');q.push(b?`Its ${b}.`:'It has no common attack that hurts you.');
-  q.push(pr(y.pa,n),pr(y.pb,t));return q.filter(Boolean).join(' ')}
+  const pop=(S,who,has)=>{const x=S.mv.filter(x=>x.gone==='Air Balloon').sort((a,b)=>b.hi2-a.hi2)[0];return x?`Any hit pops ${has} Air Balloon, then ${who} ${x.x.m.name} does ${Math.floor(x.lo2)}–${Math.floor(x.hi2)}%.`:''};
+  q.push(pr(y.pa,n),pr(y.pb,t),pop(y.pb,'its','your'),pop(y.pa,'your','its'));return q.filter(Boolean).join(' ')}
 function versus(T){const say=h=>{$('ms').innerHTML=h;['mi','mn','mh','mb'].forEach(i=>$(i).innerHTML='');$('mk').hidden=true},V=S.vs||={sp:'',f:'all'};$('msp').value=V.sp;$('mf').value=V.f;
   if(!dex||!meta||!T.length)return say(!dex||!meta?WAIT():'Add Pokémon to your team to see who they beat.');
   if(!engine){if(engineState==='error')return say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>');needEngine();return say('Loading matchups…')}
@@ -494,7 +495,16 @@ function arm(a,m,wx,ter){const g=engine.g,k=g.moves.get(m.id),n=moveNow(m,{abili
   const w=a.ab==='Mega Sol'?'sun':wx,slow=m.flags?.charge&&a.item!=='Power Herb'&&!(/^solar/.test(m.id)&&w==='sun')&&!(m.id==='electroshot'&&w==='rain');
   const mh=m.multihit,hits=Array.isArray(mh)?a.ab==='Skill Link'?mh[1]:3:0;
   return{m,n,slow,note:[slow?'Takes a turn to charge':'',NOTE[m.id]||'',m.flags?.recharge?'Must recharge next turn':'',hits?`${hits} hits`:''].filter(Boolean),mv:new engine.Move(g,m.name,{ability:a.ab||undefined,item:a.item||undefined,...(hits?{hits}:{}),...(k?m.id==='revelationdance'?{overrides:{type:n.t}}:{}:{overrides:{basePower:m.basePower,type:m.type,category:m.category,flags:{...m.flags},target:m.target,priority:m.priority}})})}}
-function strike(x,from,to,field){let lo=0,hi=0,ko=null;
+// A resist berry works once and Air Balloon pops when hit, so those also get lo2 and hi2: the damage once the item is gone.
+const RESIST=words2('Occa Passho Wacan Rindo Yache Chople Kebia Shuca Coba Payapa Tanga Charti Kasib Haban Colbur Babiri Chilan Roseli');
+function words2(s){return new Set(s.split(' ').map(x=>x+' Berry'))}
+function strike(x,from,to,field){const a=hitOnce(x,from,to,field);if(a.fail||!(RESIST.has(to.item)||to.item==='Air Balloon'))return a;
+  if(!to.bare){to.bare=to.clone();to.bare.item=undefined}const b=hitOnce(x,from,to.bare,field),it=to.item;if(b.fail||b.lo===a.lo&&b.hi===a.hi)return a;
+  const o={...a,lo2:b.lo,hi2:b.hi,gone:it},R=`${Math.floor(b.lo)}–${Math.floor(b.hi)}%`;
+  o.note=[...a.note,it==='Air Balloon'?`${R} once Air Balloon pops`:`Cut in half by ${it}, once. After that, ${R}`];
+  if(a.ko&&a.ko.n>1)o.ko=a.lo+b.lo>=100?{n:2,c:1,text:'guaranteed 2HKO'}:a.hi+b.hi>=100?{n:2,c:.5,text:'possible 2HKO'}:a.lo+2*b.lo>=100?{n:3,c:1,text:'guaranteed 3HKO'}:a.ko;
+  return o}
+function hitOnce(x,from,to,field){let lo=0,hi=0,ko=null;
   try{const z=engine.calculate(engine.g,from,to,x.mv,field);[lo,hi]=z.range();if(hi>0){const q=z.kochance(false);ko={n:q.n,c:q.chance,text:q.text}}}catch(e){console.error(x.m.name,from.name,to.name,e);return{...x,fail:true,lo:0,hi:0}}
   const hp=to.maxHP();return{...x,lo:Math.floor(lo*1000/hp)/10,hi:Math.floor(hi*1000/hp)/10,ko}}
 const sum=x=>x.lo+x.hi,later=x=>x.slow||x.m.id==='futuresight';
