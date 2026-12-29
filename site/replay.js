@@ -1,0 +1,104 @@
+// Reads a Pokemon Showdown battle log into one game record, and checks goals against it.
+// The app keeps the original log and runs this each time, so anything added here works on every saved game.
+export const VERSION=1;
+export const idOf=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const WX={sunnyday:'sun',desolateland:'sun',raindance:'rain',primordialsea:'rain',sandstorm:'sand',snow:'snow',snowscape:'snow',hail:'snow'};
+const TER={electricterrain:'electric',grassyterrain:'grassy',psychicterrain:'psychic',mistyterrain:'misty'};
+const plain=s=>String(s||'').replace(/^(move|ability|item): ?/,'').trim();
+const strip=s=>s.replace(/<[^>]*>/g,'').replace(/&rarr;/g,'→').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"');
+// Pulls the log out of whatever was pasted: a raw log, replay JSON, or a downloaded replay page.
+export function logFrom(text){let t=String(text||'').trim();
+  if(t[0]==='{'){try{t=JSON.parse(t).log||''}catch{return''}}
+  else{const m=t.match(/<script[^>]*class="battle-log-data"[^>]*>([\s\S]*?)<\/script>/);if(m)t=m[1].replace(/\\\//g,'/')}
+  return/^\|player\|p[12]\|/m.test(t)&&/^\|(start|switch)\|?/m.test(t)?t.replace(/\r/g,''):''}
+// Leaves out chat, joins and timer lines before saving.
+export const slim=log=>log.split('\n').filter(l=>!/^\|(c|c:|chat|j|J|l|L|n|N|join|leave|name|inactive|inactiveoff|html|debug|-hint)\|/.test(l)).join('\n');
+// A replay link in any of its forms gives the replay's id.
+export const linksIn=text=>[...new Set([...String(text||'').matchAll(/replay\.pokemonshowdown\.com\/([a-z0-9]+-?[a-z0-9-]*\d[a-z0-9-]*)/gi)].map(m=>m[1].replace(/\.(json|log)$/,'')))];
+// no(species name) gives a number shared by every form of a species.
+export function parse(log,no){
+  const g={v:VERSION,format:'',gen:0,date:0,rated:false,set:null,turns:0,winner:null,end:'',events:[],sides:{}};
+  for(const k of['p1','p2'])g.sides[k]={name:'',rating:null,after:null,size:0,mons:[],special:[]};
+  const nick={p1:{},p2:{}},hp={};let turn=0,mv=null,change='',lastFake=null;
+  const side=k=>g.sides[k],ev=(k,o)=>{const e={t:turn,k,...o};g.events.push(e);return e};
+  const at=ident=>{const m=/^(p[12])[a-c]?: (.*)$/.exec(ident||'');if(!m)return null;const i=nick[m[1]][m[2]];return i===undefined?null:{s:m[1],i}};
+  const key=x=>x&&x.s+x.i,same=(a,b)=>!!a&&!!b&&a.s===b.s&&a.i===b.i,num=c=>/^0/.test(c||'')?0:(q=>q?Math.round(100*q[1]/(q[2]||100)):null)(/^(\d+)(?:\/(\d+))?/.exec(c||''));
+  const find=(k,species)=>{const M=side(k).mons,n=no(species);let i=M.findIndex(m=>m.no===n);if(i<0){M.push({species,no:n,order:null,lead:false,items:[],abilities:[],moves:[],fainted:null});i=M.length-1}return i};
+  const mon=x=>x&&side(x.s).mons[x.i],learn=(x,k,v)=>{const m=mon(x);v=plain(v);if(m&&v&&!m[k].includes(v))m[k].push(v)};
+  const hit=x=>{if(!mv||!x)return null;return mv.hits.find(h=>same(h,x))||(mv.hits.push({...x,from:hp[key(x)]??100,to:hp[key(x)]??100,n:0}),mv.hits.at(-1))};
+  for(const line of log.split('\n')){
+    if(line==='|'||line===''){mv=null;continue}const p=line.split('|');if(p[0]!==''||!p[1])continue;const c=p[1],a=p.slice(2),tag=n=>(x=>x&&x.slice(n.length+3))(a.find(y=>typeof y==='string'&&y.startsWith(`[${n}] `))),has=n=>a.includes(`[${n}]`),who=at(a[0]);
+    const from=tag('from')||'',of=at(tag('of'));if(/^item: /.test(from))learn(/^-damage|^-heal/.test(c)&&of&&c==='-damage'?of:who,'items',from);if(/^ability: /.test(from))learn(of||who,'abilities',from);
+    if(c==='player'){if(a[1]&&side(a[0])&&!side(a[0]).name){side(a[0]).name=a[1];side(a[0]).rating=+a[3]||null}}
+    else if(c==='gen')g.gen=+a[0];else if(c==='tier')g.format=a[0];else if(c==='rated')g.rated=true;else if(c==='gametype')g.type=a[0];else if(c==='t:'){g.date||=+a[0]*1000}
+    else if(c==='uhtml'&&a[0]==='bestof'){const m=/Game (\d+).*?game-bestof\d+-([a-z0-9-]+)/s.exec(line);if(m)g.set={n:+m[1],id:m[2]}}
+    else if(c==='poke'){const sp=a[1].split(',')[0].replace(/-\*$/,'');find(a[0],sp)}
+    else if(c==='teamsize')side(a[0]).size=+a[1];
+    else if(c==='showteam'){a.slice(1).join('|').split(']').forEach(x=>{const f=x.split('|');if(!f[0]&&!f[1])return;const m=side(a[0]).mons[find(a[0],f[1]||f[0])];m.sheet={item:f[2]||'',ability:f[3]||'',moves:(f[4]||'').split(',').filter(Boolean),nature:f[5]||''}})}
+    else if(c==='turn'){turn=+a[0];g.turns=turn;mv=null}
+    else if(c==='switch'||c==='drag'||c==='replace'){const[,s,slot,n]=/^(p[12])([a-c]?): (.*)$/.exec(a[0])||[];if(!s)continue;const i=find(s,a[1].split(',')[0]);nick[s][n]=i;const m=side(s).mons[i],x={s,i};
+      if(m.order===null){m.order=side(s).mons.filter(q=>q.order!==null).length;m.lead=turn===0}hp[key(x)]=num(a[2]);if(c!=='replace')ev('switch',{...x,slot,hp:hp[key(x)],by:c==='drag'?'dragged':plain(from)});mv=null}
+    else if(c==='move'){if(!who)continue;const m=a[1],t=at(a[2]);if(!/lockedmove|ability: Dancer|Magic Bounce/i.test(from))learn(who,'moves',m);mv=ev('move',{...who,m:idOf(m),name:m,aim:t,hits:[],fail:has('notarget')||has('still')&&!a[2]?'nothing to hit':'',copied:/ability|Magic Bounce/i.test(from)});
+      const sp=tag('spread');if(sp)sp.split(',').forEach(q=>{const foe=/^(p[12])([a-c])$/.exec(q);if(!foe)return});if(t&&!same(t,who))hit(t);if(has('miss')&&t)hit(t).res='missed';if(mv.m==='fakeout')lastFake=mv}
+    else if(c==='-damage'||c==='-heal'||c==='-sethp'){if(!who)continue;const b=hp[key(who)]??100,n=num(a[1]);hp[key(who)]=n;if(c==='-damage'){if(mv&&!from){const h=hit(who);h.to=n;h.n++}else ev('chip',{...who,from:b,to:n,by:plain(from)})}else ev('heal',{...who,from:b,to:n,by:plain(from)||mv?.name||''})}
+    else if(c==='faint'){if(who){mon(who).fainted=turn;const by=mv?.hits.some(h=>same(h,who)&&h.to===0)?{s:mv.s,i:mv.i,m:mv.m}:null;ev('faint',{...who,by})}}
+    else if(c==='-miss'){const t=at(a[1]);if(t&&mv)hit(t).res='missed';else if(mv)mv.fail='missed'}
+    else if(c==='-immune'){if(mv&&who&&!same(who,mv))hit(who).res='immune'}
+    else if(c==='-fail'){if(mv){if(!who||same(who,mv))mv.fail='failed';else hit(who).res||='failed'}}
+    else if(c==='-notarget'){if(mv)mv.fail='nothing to hit'}
+    else if(c==='-block'||c==='-activate'){const w=idOf(plain(a[1]));if(mv&&who&&!same(who,mv)&&(c==='-block'||/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct|maxguard|wideguard|quickguard|matblock|craftyshield)$/.test(w)))hit(who).res='blocked by '+plain(a[1]);else if(c==='-activate'&&/^ability: /.test(a[1]||''))learn(who,'abilities',a[1])}
+    else if(c==='-crit'){const h=hit(who);if(h)h.crit=true}
+    else if(c==='-supereffective'||c==='-resisted'){const h=hit(who);if(h)h.eff=c==='-resisted'?-1:1}
+    else if(c==='cant'){const why=plain(a[1]);if(who)ev('cant',{...who,why});if(why==='flinch'&&lastFake&&lastFake.t===turn){const h=lastFake.hits.find(h=>same(h,who));if(h)h.flinch=true}}
+    else if(c==='-boost'||c==='-unboost'){if(who)ev('boost',{...who,stat:a[1],n:(c==='-boost'?1:-1)*+a[2],by:from?plain(from):mv?.name||change,src:mv?{s:mv.s,i:mv.i}:null})}
+    else if(c==='-ability'){learn(who,'abilities',a[1]);change=a[1];if(who)ev('ability',{...who,name:a[1]})}
+    else if(c==='-item'||c==='-enditem'){if(!/^move: (Knock Off|Thief|Trick|Switcheroo|Bestow)/.test(from)||c==='-enditem')learn(who,'items',a[1]);if(who)ev(c==='-item'?'item':'itemused',{...who,name:a[1]})}
+    else if(c==='-weather'){if(has('upkeep'))continue;const w=WX[idOf(a[0])];if(!w){ev('field',{what:'wx',v:'',on:false});continue}const src=of||(mv&&{s:mv.s,i:mv.i});ev('field',{what:'wx',v:w,on:true,...(src||{}),by:plain(from)||mv?.name||''})}
+    else if(c==='-fieldstart'||c==='-fieldend'){const w=idOf(plain(a[0])),src=of||(mv&&{s:mv.s,i:mv.i});ev('field',{what:TER[w]?'ter':w==='trickroom'?'tr':w,v:TER[w]||w,on:c==='-fieldstart',...(c==='-fieldstart'?src||{}:{}),by:plain(from)||mv?.name||''})}
+    else if(c==='-sidestart'||c==='-sideend'){const s=(a[0]||'').slice(0,2);ev('side',{s,v:idOf(plain(a[1])),on:c==='-sidestart',src:c==='-sidestart'&&mv?{s:mv.s,i:mv.i}:null})}
+    else if(c==='-status'||c==='-start'){if(who)ev(c.slice(1),{...who,v:c==='-start'?plain(a[1]):a[1],src:mv?{s:mv.s,i:mv.i}:null});if(c==='-start'&&a[1]==='Dynamax'&&who)special('dynamax',who,/Gmax/.test(a[2]||'')?'Gigantamax':'')}
+    else if(c==='detailschange'||c==='-formechange'){if(who)mon(who).now=a[1].split(',')[0]}
+    // Every once-per-battle mechanic lands in one list, so new ones only need a line here.
+    else if(c==='-mega'){learn(who,'items',a[2]);special('mega',who,mon(who)?.now||'')}
+    else if(c==='-primal')special('primal',who,'');else if(c==='-burst')special('ultra',who,'');else if(c==='-zpower')special('z',who,'');else if(c==='-terastallize')special('tera',who,a[1]||'')
+    else if(c==='-message'){if(/forfeited/.test(a[0]))g.end='forfeit';else if(/inactivity|ran out of time/.test(a[0]))g.end='time'}
+    else if(c==='win')g.winner=side('p1').name===a[0]?'p1':side('p2').name===a[0]?'p2':null;else if(c==='tie')g.winner='tie'
+    else if(c==='raw'){const m=/^(.*?)'s rating: (\d+) → (\d+)/.exec(strip(a.join('|')));if(m)for(const k of['p1','p2'])if(side(k).name===m[1]){side(k).rating=+m[2];side(k).after=+m[3]}}
+  }
+  function special(kind,x,to){if(!x)return;side(x.s).special.push({kind,i:x.i,t:turn,to});ev('special',{...x,kind,to})}
+  return g}
+export const other=s=>s==='p1'?'p2':'p1';
+const landed=h=>!h.res;
+// Did a goal happen? Returns {st:'yes'|'no'|'skip'|'ask', txt}. 'skip' means it never came up.
+// goal: as saved in the app. my: which side. mine and foe: species numbers. dex tells which moves only have a status effect.
+export function judge(goal,g,my,mine,foe,env){
+  const me=g.sides[my],them=g.sides[other(my)],i=me.mons.findIndex(m=>m.no===mine),lim=+goal.when||0,tn=t=>t?`turn ${t}`:'the lead',late=t=>lim&&t>lim,E=g.events;
+  if(goal.t==='own')return{st:'ask',txt:'Only you can judge this one.'};
+  if(i<0)return{st:'skip',txt:'It wasn\'t on the team in this game.'};const M=me.mons[i];
+  if(M.order===null)return{st:'skip',txt:me.size&&me.mons.filter(m=>m.order!==null).length<me.size?'It never came in.':'You didn\'t bring it.'};
+  const j=foe===undefined||foe===null?-1:them.mons.findIndex(m=>m.no===foe);
+  if(foe!==undefined&&foe!==null){if(j<0)return{st:'skip',txt:'They didn\'t have it.'};if(them.mons[j].order===null)return{st:'skip',txt:'It never came in.'}}
+  const isMe=x=>x&&x.s===my&&x.i===i,isFoe=x=>x&&x.s!==my&&(j<0||x.i===j),used=E.filter(e=>e.k==='move'&&isMe(e)),gone=()=>M.fainted!==null?` It fainted on turn ${M.fainted}.`:'';
+  const say=(hits,why)=>{const ok=hits.find(h=>!late(h.t));if(ok)return{st:'yes',t:ok.t,txt:`Yes, on ${tn(ok.t)}.`};if(hits.length)return{st:'no',txt:`Too late, on ${tn(hits[0].t)}.`};return{st:'no',txt:why}};
+  if(goal.t==='wx'){const ab=goal.mv.startsWith('ab:')?goal.mv.slice(3):'',n=ab||env.move(goal.mv);const up=E.filter(e=>e.k==='field'&&e.on&&(e.what==='wx'||e.what==='ter')&&isMe(e)&&idOf(e.by)===idOf(n));return say(up,ab?`${ab} never set it.${gone()}`:used.some(e=>e.m===goal.mv)?`${n} was used but didn't go up.`:`${n} was never used.${gone()}`)}
+  if(goal.mv==='tailwind')return say(E.filter(e=>e.k==='side'&&e.on&&e.v==='tailwind'&&isMe(e.src)),`Tailwind never went up.${gone()}`);
+  if(goal.mv==='trickroom')return say(E.filter(e=>e.k==='field'&&e.on&&e.what==='tr'&&isMe(e)),`Trick Room never went up.${gone()}`);
+  if(goal.mv==='ab:Intimidate'){const r=[];E.forEach((e,k)=>{if(e.k!=='ability'||!isMe(e)||e.name!=='Intimidate')return;for(let q=k+1;q<E.length&&!['ability','move','switch'].includes(E[q].k)||q<E.length&&E[q].k==='ability'&&E[q].s!==my;q++)if(E[q].k==='boost'&&E[q].stat==='atk'&&E[q].n<0&&isFoe(E[q])){r.push(E[q]);break}});return say(r,'It never lowered their Attack.')}
+  if(['sc','dis','sup','set'].includes(goal.t)){const n=env.move(goal.mv),u=used.filter(e=>e.m===goal.mv);if(!u.length)return{st:'no',txt:`${n} was never used.${gone()}`};
+    if(goal.t==='sup'||goal.t==='set'){const f=u.find(e=>e.fail);return say(u.filter(e=>!e.fail),`${n} failed on ${tn(f?.t)}.`)}
+    const good=u.filter(e=>!e.fail&&e.hits.some(h=>isFoe(h)&&landed(h)));if(good.length)return say(good);
+    const at=u.flatMap(e=>e.hits.filter(isFoe).map(h=>({...h,t:e.t})));if(!at.length)return{st:'no',txt:j>=0&&u.some(e=>e.hits.length)?`Used, but never on ${them.mons[j].species}.`:`${n} ${u[0].fail==='failed'?'failed':'had nothing to hit'} on ${tn(u[0].t)}.`};return{st:'no',txt:`On ${tn(at[0].t)} it was ${at[0].res||'stopped'}.`}}
+  if(goal.t==='live'||goal.t==='ko'){const out=goal.t==='ko',H=E.filter(e=>e.k==='move'&&(out?isMe(e):isFoe(e))&&(!goal.mv||e.m===goal.mv)).flatMap(e=>e.hits.filter(h=>(out?isFoe(h):isMe(h))&&h.n>0&&!h.res).map(h=>({...h,t:e.t,name:e.name})));
+    const what=out?'You never hit it':'It never hit you';if(!H.length)return{st:'skip',txt:`${what}${goal.mv?` with ${env.move(goal.mv)}`:''}.`};
+    const need=goal.n===2?2:1;let best=null;
+    if(need===1)for(const h of H){const dead=h.to===0,fair=h.from>=(out?100:95);const d=h.from-h.to;
+        const r=dead?(fair?{st:out?'yes':'no',txt:`${h.name} KO'd from ${h.from}% on ${tn(h.t)}${h.crit?' with a crit':''}.`}:{st:out?'skip':'ask',txt:`${h.name} KO'd on ${tn(h.t)}, but it was already down to ${h.from}%.`}):{st:out?(fair?'no':'skip'):'yes',txt:`${h.name} did ${d}% on ${tn(h.t)}.`};
+        const rank={no:3,yes:2,ask:1,skip:0};if(!best||(out?r.st==='yes'&&best.st!=='yes'||best.st==='skip':rank[r.st]>rank[best.st]))best=r}
+    else{const dead=H.findIndex(h=>h.to===0);if(H.length<2&&dead<0)return{st:'skip',txt:'Only one hit happened.'};best=out?dead>=0&&dead<2?{st:'yes',txt:`KO'd in ${dead+1===1?'one hit':'two hits'} on ${tn(H[dead].t)}.`}:{st:'no',txt:`Still at ${H[1].to}% after two hits.`}:dead>=0&&dead<2?{st:'no',txt:`Fainted to hit ${dead+1} on ${tn(H[dead].t)}.`}:{st:'yes',txt:`Took two hits and had ${H[1].to}% left.`}}
+    return best}
+  if(goal.t==='fast'){let tr=false;const tw={p1:false,p2:false},spe={},T={};let bad=false;
+    for(const e of E){if(e.k==='field'&&e.what==='tr')tr=e.on;if(e.k==='side'&&e.v==='tailwind')tw[e.s]=e.on;if(e.k==='boost'&&e.stat==='spe')spe[e.s+e.i]=(spe[e.s+e.i]||0)+e.n;if(e.k==='switch')spe[e.s+e.i]=0;
+      if(e.k==='move'&&(isMe(e)||isFoe(e))&&!e.copied){const q=T[e.t]??={a:[]};q.a.push({me:isMe(e),p:env.prio(e.m),ok:!tr&&tw[my]===!!goal.x&&!tw[other(my)]&&!spe[e.s+e.i]})}}
+    for(const t in T){const q=T[t].a;if(q.length===2&&q[0].me!==q[1].me){if(q[0].p===q[1].p&&q[0].ok&&q[1].ok)return q[0].me?{st:'yes',txt:`You moved first on ${tn(+t)}.`}:{st:'no',txt:`It moved first on ${tn(+t)}.`};bad=true}}
+    return{st:'skip',txt:bad?`They never moved in the same turn at normal speed${goal.x?' with only your Tailwind up':''}.`:'They never moved in the same turn.'}}
+  return{st:'ask',txt:''}}

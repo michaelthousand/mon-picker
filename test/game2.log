@@ -1,0 +1,80 @@
+|uhtml|bestof|<h2><strong>Game 3</strong> of <a href="/game-bestof3-gen9championsvgc2026regmdbo3-2735837180">a best-of-3</a></h2>
+|t:|1798515146
+|gametype|doubles
+|player|p1|Me|crasherwake|1005
+|player|p2|Foe|169|1025
+|gen|9
+|tier|[Gen 9 Champions] VGC 2026 Reg M-D (Bo3)
+|clearpoke
+|poke|p1|Garchomp, L50, F|
+|poke|p1|Sneasler, L50, F|
+|poke|p1|Incineroar, L50, M|
+|poke|p1|Charizard, L50, M|
+|poke|p1|Rillaboom, L50, F|
+|poke|p1|Primarina, L50, M|
+|poke|p2|Ninetales-Alola, L50, F|
+|poke|p2|Blaziken, L50, F|
+|poke|p2|Kingambit, L50, M|
+|poke|p2|Incineroar, L50, M|
+|poke|p2|Dragapult, L50|
+|poke|p2|Latios, L50, M|
+|teampreview|4
+|showteam|p2|Ninetales-Alola||LightClay|SnowWarning|Blizzard,AuroraVeil,Protect,Encore|Timid||F|||50|]Bird|Blaziken|Blazikenite|SpeedBoost|FlareBlitz,CloseCombat,Detect,SwordsDance|Jolly||F|||50|
+|
+|teamsize|p1|4
+|teamsize|p2|4
+|start
+|switch|p1a: Chompy: x|Garchomp, L50, F|100/100
+|switch|p1b: Sneasler|Sneasler, L50, F|100/100
+|switch|p2a: Ninetales|Ninetales-Alola, L50, F|100/100
+|switch|p2b: Bird|Blaziken, L50, F|100/100
+|-weather|Snowscape|[from] ability: Snow Warning|[of] p2a: Ninetales
+|turn|1
+|
+|detailschange|p1a: Chompy: x|Garchomp-Mega-Z, L50, F
+|-mega|p1a: Chompy: x|Garchomp|Garchompite Z
+|move|p1b: Sneasler|Fake Out|p2a: Ninetales
+|-activate|p2a: Ninetales|move: Protect
+|move|p2b: Bird|Close Combat|p1b: Sneasler
+|-crit|p1b: Sneasler
+|-damage|p1b: Sneasler|40/100
+|-damage|p1b: Sneasler|37/100|[from] item: Rocky Helmet|[of] p2b: Bird
+|move|p1a: Chompy: x|Swords Dance|p1a: Chompy: x
+|-boost|p1a: Chompy: x|atk|2
+|
+|-weather|Snowscape|[upkeep]
+|upkeep
+|turn|2
+|
+|switch|p1b: Incineroar|Incineroar, L50, M|100/100
+|-ability|p1b: Incineroar|Intimidate|boost
+|-unboost|p2a: Ninetales|atk|1
+|-fail|p2b: Bird|unboost|Attack|[from] ability: Hyper Cutter|[of] p2b: Bird
+|move|p2b: Bird|Flare Blitz|p1b: Incineroar
+|-resisted|p1b: Incineroar|1
+|-damage|p1b: Incineroar|77/100
+|-damage|p2b: Bird|91/100|[from] Recoil
+|move|p1a: Chompy: x|Earthquake|p2a: Ninetales|[spread] p2a,p2b
+|-damage|p2a: Ninetales|0 fnt
+|-damage|p2b: Bird|20/100
+|faint|p2a: Ninetales
+|
+|upkeep
+|
+|switch|p2a: Dragapult|Dragapult, L50|100/100
+|turn|3
+|
+|-terastallize|p2a: Dragapult|Fairy
+|move|p1b: Incineroar|Fake Out|p2b: Bird
+|-damage|p2b: Bird|10/100
+|cant|p2b: Bird|flinch
+|move|p2a: Dragapult|Dragon Darts|p1a: Chompy: x
+|-supereffective|p1a: Chompy: x|1
+|-damage|p1a: Chompy: x|50/100
+|-damage|p1a: Chompy: x|0 fnt
+|-hitcount|p1a: Chompy: x|2
+|faint|p1a: Chompy: x
+|
+|-message|Foe forfeited.
+|
+|win|Me
