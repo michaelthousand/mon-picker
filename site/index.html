@@ -272,7 +272,7 @@ main h2,.brk4 h3,#tc h3,.rph h3{font:700 13px/1.35 var(--mono)!important;color:v
 .tabs button,#pvs button,#gsub button{border:0;border-bottom:2px solid transparent;background:none;font:700 12px/1.2 var(--mono);text-transform:uppercase;color:var(--dim);min-height:46px;padding:0 4px}.tabs [aria-pressed=true],#pvs [aria-pressed=true],#gsub [aria-pressed=true]{background:none;color:var(--ink);border-color:var(--act);font-weight:700}
 .gold,.act .go,.gf .go2,#gcf .go{width:100%;min-height:50px;background:var(--act);color:var(--on);font-weight:700;border:0}.act .go{width:auto}
 .more,.acts button,.act button:not(.go),.gd .more,.gd .acts button{background:none;border:1px solid var(--line)}
-#tc{padding-top:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.tch{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.tch>.disc{width:84px;height:84px;font-size:26px}.tgs{display:flex;gap:8px}.lnkm{font:700 13px var(--mono);text-transform:uppercase;color:var(--act);padding:0;white-space:nowrap;justify-self:start}
+#tc{padding-top:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.tch{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.tch>.disc{width:84px;height:84px;font-size:26px}.tcr{display:grid;justify-items:end;flex:none;margin-bottom:-10px}.tcr .lnkm{justify-self:end}.tcr [data-ed]{color:var(--dim)}.tgs{display:flex;gap:8px}.lnkm{font:700 13px var(--mono);text-transform:uppercase;color:var(--act);padding:0;white-space:nowrap;justify-self:start}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.one{grid-template-columns:minmax(0,1fr)}.tiles>*{border:1px solid var(--line);text-align:left;padding:9px 12px;display:grid;gap:4px;align-content:center;min-height:62px}.tiles small,.brk4 small,.spg small{font:400 11px var(--mono);text-transform:uppercase;color:var(--dim)}.tiles b{font-size:17px;line-height:1.2;overflow-wrap:anywhere}.tiles.three b,.tiles.one b{font-size:22px}
 .brk4{position:relative;background:var(--soft);padding:14px}.brk4::before,.brk4::after{content:"";position:absolute;width:16px;height:16px;border:solid var(--act);border-width:2px 0 0 2px;left:0;top:0;border-radius:0!important;pointer-events:none}.brk4::after{left:auto;top:auto;right:0;bottom:0;border-width:0 2px 2px 0}
 #tc .brk4{padding-bottom:6px}#tc .brk4 button{width:100%;min-height:46px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border-top:1px solid var(--line);padding:0;font-size:17px}#tc .brk4 .none{color:var(--dim)}#tc .brk4 small{font-size:12px;white-space:nowrap}
@@ -596,7 +596,7 @@ function crumb(){const G=S.area==='games',v=G?'Games':S.view==='pick'?'Team':S.v
 const minePlayed=no=>(GAMES||[]).some(x=>x.my&&readG(x).sides[x.my].mons.some(m=>m.no===no));
 function card(){const k=curSel(),on=k!==null&&S.view==='pick'&&S.area!=='games';$('tc').hidden=!on;$('pickv').hidden=S.view!=='pick'||S.area==='games'||on;if(!on)return;
   const s=S.team[k],o=by[s.id],used=ST.reduce((a,[q])=>a+s.sp[q],0),tile=(a,b,e,n)=>`<button data-ed="${e}"${n?` class="${n}"`:''}><small>${a}</small><b>${esc(b)}</b></button>`,wait=dexState==='error'?'Not loaded':'Loading…';
-  $('tc').innerHTML=`<div class="tch"><div><h2>${esc(name(o))}</h2><div class="tgs">${pills(o)}</div></div>${minePlayed(o.dex)?`<button class="lnkm" data-rp="${o.dex}">Report →</button>`:''}</div>
+  $('tc').innerHTML=`<div class="tch"><div><h2>${esc(name(o))}</h2><div class="tgs">${pills(o)}</div></div><div class="tcr">${minePlayed(o.dex)?`<button class="lnkm" data-rp="${o.dex}">Report →</button>`:''}<button class="lnkm" data-ed="rm" aria-label="Remove ${esc(name(o))} from team">Remove ✕</button></div></div>
 <div class="tiles">${tile('Item',s.item||'None yet','it')}${tile('Ability',s.pre?`${s.pre} → ${s.ability}`:s.ability,'set')}${tile('Nature',s.nature||'Serious','set')}${tile('Points left',`${66-used} of 66`,'sp')}</div>
 <section class="brk4"><h3>Moves</h3>${s.moves.map((id,i)=>{if(!id)return`<button data-ed="mv" data-n="${i}" class="none"><span>Choose move ${i+1}</span></button>`;if(!dex)return`<button data-ed="set"><span>${wait}</span></button>`;const m=dex.moves.get(id);return`<button data-ed="mv" data-n="${i}"><span>${esc(m.name)}</span><small>${m.category==='Status'?'Status':`${esc(typeInfo(m,s).t)}${m.basePower?` ${m.basePower}`:''}`}</small></button>`}).join('')}</section>
 <section><h3>Stat points</h3><button data-ed="sp" class="spg" aria-label="Edit stat points">${ST.map(([q])=>`<span><b>${s.sp[q]}</b><i><i style="width:${s.sp[q]/32*100}%"></i></i><small>${q}</small></span>`).join('')}</button></section>
@@ -1162,6 +1162,7 @@ function paint(){
   if($('sg'))$('sg').innerHTML=cur.goals?.length?`<fieldset><legend>Goals <span>update as you change the set</span></legend><div class="gl">${cur.goals.map(g=>goalRow(cur,g)).join('')}</div></fieldset>`:'';
 }
 function setSP(k,v){const other=ST.reduce((a,[j])=>a+(j===k?0:cur.sp[j]),0);cur.sp[k]=Math.max(0,Math.min(32,66-other,v));paint();commit()}
+function dropMon(k){S.sl=k;last={k,s:S.team[k]};S.team[k]=null;all();toast(`${name(by[last.s.id])} removed`);scrollTo(0,0)}
 const commit=()=>{const k=slotOf(by[cur.id]);if(k>=0){S.team[k]=structuredClone(cur);all()}};
 
 function picker(){
@@ -1253,7 +1254,7 @@ $('bulk').onchange=e=>{S.calc.bulk=e.target.value;calcs();save()};$('cf').onchan
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
 $('types').innerHTML=Object.keys(TY).map(t=>`<button data-t="${t}" style="${col(t)}">${t}</button>`).join('');
 $('tray').onclick=e=>{const b=e.target.closest('button');if(!b||!D.length)return;const i=+b.dataset.i,s=S.team[i];if(s&&curSel()===i)open(s);else{S.sl=i;all();if(!s)$('q').focus({preventScroll:true})}};
-$('tc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=S.team[curSel()];if(d.rp){S.area='games';S.gp='rep';S.rp=+d.rp;S.rb='team';views();save();scrollTo(0,0);return}if(d.ed==='find'){S.sl=-1;all();scrollTo(0,0);return}
+$('tc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,s=S.team[curSel()];if(d.rp){S.area='games';S.gp='rep';S.rp=+d.rp;S.rb='team';views();save();scrollTo(0,0);return}if(d.ed==='rm'){dropMon(curSel());return}if(d.ed==='find'){S.sl=-1;all();scrollTo(0,0);return}
   open(s);if(!dex)return;if(d.ed==='mv')pick={k:'mv',i:+d.n};else if(d.ed==='it'&&!by[s.id].mega)pick={k:'it'};if(pick)sheet();else if(d.ed==='sp')$('sheet').querySelector('.sps')?.scrollIntoView({block:'center'})};
 const menu=on=>{$('io').hidden=!on;$('mnu').setAttribute('aria-expanded',!!on)};
 $('mnu').onclick=()=>menu($('io').hidden);$('io').addEventListener('click',e=>{if(e.target.closest('button'))menu(false)});
@@ -1286,7 +1287,7 @@ $('dlg').onclick=e=>{
   else if(d.x==='retry')loadDex();
   else if(d.x==='plan'){planOpen.add(cur.id);$('dlg').close();S.view='plan';S.pv='mons';views();save();document.querySelector(`.pc[data-id="${cur.id}"]`)?.scrollIntoView()}
   else if(d.x==='ok'){const at=S.team.indexOf(null);S.team[at]=structuredClone(cur);S.sl=S.team.includes(null)?S.team.indexOf(null):at;S.q=$('q').value='';S.types=[];S.kind='all';all();$('dlg').close()}
-  else if(d.x==='rm'){const k=slotOf(by[cur.id]);S.sl=k;last={k,s:S.team[k]};S.team[k]=null;all();toast(`${name(by[last.s.id])} removed`);$('dlg').close()}
+  else if(d.x==='rm'){dropMon(slotOf(by[cur.id]));$('dlg').close()}
   else if(d.x==='close')$('dlg').close();
 };
 $('gsub').onclick=e=>{const v=e.target.dataset.gp;if(!v)return;S.gp=v;if(v==='pat'){const c={};GAMES?.forEach(x=>{if(x.team)c[x.team]=(c[x.team]||0)+1});const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];if((S.gf||'all')==='all'&&top&&S.saved?.some(q=>q.id===top[0]))S.gf=top[0]}games();save()};
