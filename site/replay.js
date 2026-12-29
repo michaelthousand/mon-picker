@@ -68,6 +68,13 @@ export function parse(log,no){
   }
   function special(kind,x,to){if(!x)return;side(x.s).special.push({kind,i:x.i,t:turn,to});ev('special',{...x,kind,to})}
   return g}
+// A game typed in by hand (Pokemon Champions). Gives the same record as parse, minus what can't be known: turns, hits and damage.
+// c: {date, res:'w'|'l'|'t', name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv}}, set:{id:{item,ability,moves,nature}}}
+export function fromForm(c,no){
+  const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
+    return{name:name||'',rating:null,after:null,size:4,mons,special:i<0?[]:[{kind:'mega',i,t:0,to:q.mega}]}};
+  const p1=side(c.me,'You'),p2=side(c.them,c.name);
+  return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:'',events:[],sides:{p1,p2}}}
 export const other=s=>s==='p1'?'p2':'p1';
 const landed=h=>!h.res;
 // Did a goal happen? Returns {st:'yes'|'no'|'skip'|'ask', txt}. 'skip' means it never came up.
@@ -79,6 +86,9 @@ export function judge(goal,g,my,mine,foe,env){
   if(M.order===null)return{st:'skip',txt:me.size&&me.mons.filter(m=>m.order!==null).length<me.size?'It never came in.':'You didn\'t bring it.'};
   const j=foe===undefined||foe===null?-1:them.mons.findIndex(m=>m.no===foe);
   if(foe!==undefined&&foe!==null){if(j<0)return{st:'skip',txt:'They didn\'t have it.'};if(them.mons[j].order===null)return{st:'skip',txt:'It never came in.'}}
+  if(g.hand){if(goal.t==='kos'&&g.known){const n=M.kos.length;return{st:n>=(goal.n||1)?'yes':'no',txt:n?`${n} ${n===1?'KO':'KOs'}.`:'No KOs.'}}
+    if(['wx','sc','dis','sup','set'].includes(goal.t)&&goal.mv&&!goal.mv.startsWith('ab:')&&M.mv.length&&!M.mv.includes(goal.mv))return{st:'no',txt:`You didn't mark ${env.move(goal.mv)} as used.`};
+    return{st:'ask',txt:'The app can\'t tell from a Champions game.'}}
   if(goal.t==='kos'){const n=goal.n||1,K=M.kos,L=K.map(k=>`${them.mons[k.i].species} on turn ${k.t} (${k.via})`).join(', ');
     if(K.length>=n)return{st:'yes',txt:`${K.length} ${K.length===1?'KO':'KOs'}: ${L}.`};
     return{st:g.end&&g.winner===my?'skip':'no',txt:(K.length?`Only ${K.length}: ${L}.`:'No KOs.')+(g.end&&g.winner===my?' They quit before the game played out.':M.fainted!==null?` It fainted on turn ${M.fainted}.`:'')}}
@@ -109,13 +119,14 @@ export function judge(goal,g,my,mine,foe,env){
 
 // Adds up a list of games. Each is {g, my, goals:[{key, name, st}]}; the caller decides which games belong together.
 export function patterns(list){
-  const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0});let sets=new Set;
+  const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,logs:0,kn:0,mk:0});let sets=new Set;
   for(const{g,my,goals:G}of list){const me=g.sides[my],them=g.sides[other(my)],res=g.winner===my?'w':g.winner===other(my)?'l':'';add(all,res);if(g.set)sets.add(g.set.id);
     const known=s=>!s.size||s.mons.filter(m=>m.order!==null).length>=s.size,all4=known(them);
-    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
+    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0,logs:0,kn:0,mk:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
     for(const[S,k,M]of[[me,my,mine],[them,other(my),foes]])S.mons.forEach((m,i)=>{if(m.order===null)return;const f=get(M,m.no,()=>M===mine?fresh(m):0);const seen=new Set;
+      if(!g.hand||g.known)f.kn++;if(g.hand){if(m.mv.length)f.mk++;m.mv.forEach(id=>{(f.moves[id]??={id,name:'',used:0,games:0,hits:0,dmg:0,kos:0,stopped:0}).games++});return}f.logs++;f.mk++;
       for(const e of g.events){
-        if(e.k==='move'){if(e.s===k&&e.i===i&&!e.copied){const q=f.moves[e.m]??={id:e.m,name:e.name,used:0,games:0,hits:0,dmg:0,kos:0,stopped:0};q.used++;if(!seen.has(e.m)){seen.add(e.m);q.games++}
+        if(e.k==='move'){if(e.s===k&&e.i===i&&!e.copied){const q=f.moves[e.m]??={id:e.m,name:e.name,used:0,games:0,hits:0,dmg:0,kos:0,stopped:0};q.name||=e.name;q.used++;if(!seen.has(e.m)){seen.add(e.m);q.games++}
             const H=e.hits.filter(h=>h.s!==k);H.forEach(h=>{if(h.n>0&&!h.res){q.hits++;q.dmg+=h.from-h.to;f.dealt+=h.from-h.to}});if(e.fail||H.length&&H.every(h=>h.res))q.stopped++}
           e.hits.forEach(h=>{if(h.s===k&&h.i===i&&h.n>0&&!h.res&&e.s!==k)f.taken+=h.from-h.to})}
         else if(e.k==='chip'&&e.s===k&&e.i===i)f.taken+=e.from-e.to}
@@ -123,7 +134,7 @@ export function patterns(list){
     const in4=me.mons.filter(m=>m.order!==null),two=me.mons.filter(m=>m.lead),group=(M,L)=>{const S=[...M].sort((a,b)=>String(a.no).localeCompare(String(b.no)));add(get(L,S.map(m=>m.no).join(),()=>({...rec(),mons:S.map(m=>m.species)})),res)};
     if(two.length===2)group(two,leads);if(in4.length===4)group(in4,fours);
     me.mons.forEach((m,i)=>{const f=get(mine,m.no,()=>fresh(m));f.of++;if(m.order===null)return;add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;if(m.fainted!==null)f.lost++});
-    if(me.special.length)me.special.forEach(q=>add(get(special,q.kind+me.mons[q.i].no+q.to,()=>({...rec(),kind:q.kind,species:me.mons[q.i].species,to:q.to})),res));else add(get(special,'none',()=>({...rec(),kind:'none'})),res);
+    if(me.special.length)me.special.forEach(q=>add(get(special,q.kind+me.mons[q.i].no+idOf(q.to),()=>({...rec(),kind:q.kind,species:me.mons[q.i].species,to:q.to})),res));else add(get(special,'none',()=>({...rec(),kind:'none'})),res);
     (G||[]).forEach(q=>{const f=get(goals,q.key,()=>({key:q.key,name:q.name,yes:rec(),no:rec(),skip:0,ask:0}));if(q.st==='yes'||q.st==='no')add(f[q.st],res);else f[q.st]++})}
   const by=(o,f)=>Object.values(o).sort((a,b)=>f(b)-f(a));
   return{all,sets:sets.size,foes:by(foes,f=>f.seen.n*1000+f.brought.n),leads:by(leads,f=>f.n*1000+f.w),fours:by(fours,f=>f.n*1000+f.w),mine:by(mine,f=>f.brought.n),special:by(special,f=>f.n),goals:Object.values(goals)}}

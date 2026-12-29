@@ -1,5 +1,5 @@
 // node test/replay.mjs
-import{readFileSync as rd}from'fs';import assert from'assert';import{patterns,parse,judge,linksIn,logFrom,slim,idOf}from'../site/replay.js';
+import{readFileSync as rd}from'fs';import assert from'assert';import{patterns,parse,fromForm,judge,linksIn,logFrom,slim,idOf}from'../site/replay.js';
 const at=p=>new URL(p,import.meta.url),D=JSON.parse(rd(at('../site/pokemon.json')));
 const no=n=>{for(let s=n;s;s=s.includes('-')?s.slice(0,s.lastIndexOf('-')):''){const o=D.find(o=>o.sid===idOf(s))||D.find(o=>idOf(o.species)===idOf(s));if(o)return o.dex}return n};
 const env={move:m=>({fakeout:'Fake Out',tailwind:'Tailwind',heatwave:'Heat Wave',closecombat:'Close Combat',swordsdance:'Swords Dance',earthquake:'Earthquake',icywind:'Icy Wind',sunnyday:'Sunny Day'})[m]||m,prio:m=>({fakeout:3,protect:4,detect:4,helpinghand:5})[m]||0};
@@ -40,4 +40,10 @@ assert.equal(P.leads[0].n,2);assert.deepEqual(P.leads[0].mons.sort(),['Regidrago
 const L=P.mine.find(q=>q.no===n('Basculegion')).moves.liquidation;assert.deepEqual([L.used,L.games,L.hits,L.dmg,L.kos,L.stopped],[4,2,4,214,4,0]);
 const E=P.mine.find(q=>q.no===n('Garchomp'));assert.deepEqual([E.moves.earthquake.hits,E.moves.earthquake.dmg,E.moves.earthquake.kos,E.dealt,E.taken],[2,171,1,171,100]);assert.deepEqual([E.moves.swordsdance.used,E.moves.swordsdance.hits],[1,0]);
 const F=P.mine.find(q=>q.no===n('Sneasler'));assert.deepEqual([F.moves.fakeout.stopped,F.moves.fakeout.hits,F.taken],[1,0,63]);assert.equal(f('Blaziken').moves.closecombat.dmg,60);assert.equal(f('Armarouge').moves.expandingforce.kos,4)}
+// A Champions game typed in by hand
+{const F=(o={})=>fromForm({date:5,res:'w',name:'Foe',me:{six:['garchomp','sneasler','incineroar','charizard','rillaboom','primarina'],four:['sneasler','charizard','garchomp',null],mega:'charizardmegay',d:{sneasler:{ko:2,out:true,mv:['fakeout']}}},them:{six:['kingambit','raichu','heatran','pelipper','basculegionf','sneasler'],four:['raichu','heatran',null,'kingambit'],mega:'',d:{}},...o},no),H=F();
+assert.equal(H.winner,'p1');assert.equal(H.known,true);assert.deepEqual(H.sides.p1.special,[{kind:'mega',i:3,t:0,to:'charizardmegay'}]);assert.deepEqual(H.sides.p2.mons.filter(m=>m.lead).map(m=>m.species),['raichu','heatran']);
+is(j(H,'p1','Sneasler',null,{t:'kos',n:2}),'yes',/2 KOs/);is(j(H,'p1','Sneasler',null,{t:'kos',n:3}),'no');is(j(H,'p1','Garchomp',null,{t:'kos',n:1}),'no',/No KOs/);is(j(H,'p1','Primarina',null,{t:'sup',mv:'icywind'}),'skip',/never came in/);is(j(H,'p1','Sneasler',null,{t:'dis',mv:'fakeout'}),'ask');is(j(H,'p1','Sneasler',null,{t:'set',mv:'swordsdance'}),'no',/didn't mark/);is(j(H,'p1','Garchomp',null,{t:'set',mv:'swordsdance'}),'ask');is(j(H,'p1','Sneasler','Pelipper',{t:'live',n:1}),'skip',/never came in/);
+const U=F({me:{...{six:['garchomp','sneasler','incineroar','charizard'],four:['sneasler','charizard',null,null],mega:'',d:{}}}});assert.equal(U.known,false);is(j(U,'p1','Sneasler',null,{t:'kos',n:1}),'ask');
+const P=patterns([{g:H,my:'p1'},{g:U,my:'p1'},{g:B,my:'p1'}]),S=P.mine.find(q=>q.no===n('Sneasler'));assert.deepEqual([S.brought.n,S.logs,S.kn,S.mk,S.kos,S.lost],[3,1,2,2,2,1]);assert.deepEqual([S.moves.fakeout.games,S.moves.fakeout.used,S.moves.fakeout.name],[2,1,'Fake Out']);assert.equal(P.foes.find(q=>q.no===n('Kingambit')).brought.n>=2,true);}
 console.log('replay reader: all checks passed');
