@@ -79,7 +79,10 @@ export const other=s=>s==='p1'?'p2':'p1';
 const landed=h=>!h.res;
 // Did a goal happen? Returns {st:'yes'|'no'|'skip'|'ask', txt}. 'skip' means it never came up.
 // goal: as saved in the app. my: which side. mine and foe: species numbers. dex tells which moves only have a status effect.
-export function judge(goal,g,my,mine,foe,env){
+// A goal that counts on fainted allies or hits taken is yours to answer unless it plainly worked: the stacks aren't counted here.
+export function judge(goal,g,my,mine,foe,env){const r=judged(goal,g,my,mine,foe,env);
+  return goal.pw&&r.st!=='skip'&&!(goal.t==='ko'&&r.st==='yes')?{st:'ask',txt:`${r.txt} The app doesn't know how strong the move was by then.`}:r}
+function judged(goal,g,my,mine,foe,env){
   const me=g.sides[my],them=g.sides[other(my)],i=me.mons.findIndex(m=>m.no===mine),lim=+goal.when||0,tn=t=>t?`turn ${t}`:'the lead',late=t=>lim&&t>lim,E=g.events;
   if(goal.t==='own')return{st:'ask',txt:'Only you can judge this one.'};
   if(i<0)return{st:'skip',txt:'It wasn\'t on the team in this game.'};const M=me.mons[i];
