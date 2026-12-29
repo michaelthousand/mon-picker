@@ -106,3 +106,17 @@ export function judge(goal,g,my,mine,foe,env){
     for(const t in T){const q=T[t].a;if(q.length===2&&q[0].me!==q[1].me){if(q[0].p===q[1].p&&q[0].ok&&q[1].ok)return q[0].me?{st:'yes',txt:`You moved first on ${tn(+t)}.`}:{st:'no',txt:`It moved first on ${tn(+t)}.`};bad=true}}
     return{st:'skip',txt:bad?`They never moved in the same turn at normal speed${goal.x?' with only your Tailwind up':''}.`:'They never moved in the same turn.'}}
   return{st:'ask',txt:''}}
+
+// Adds up a list of games. Each is {g, my, goals:[{key, name, st}]}; the caller decides which games belong together.
+export function patterns(list){
+  const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec();let sets=new Set;
+  for(const{g,my,goals:G}of list){const me=g.sides[my],them=g.sides[other(my)],res=g.winner===my?'w':g.winner===other(my)?'l':'';add(all,res);if(g.set)sets.add(g.set.id);
+    const known=s=>!s.size||s.mons.filter(m=>m.order!==null).length>=s.size,all4=known(them);
+    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{}}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
+    const in4=me.mons.filter(m=>m.order!==null),two=me.mons.filter(m=>m.lead),group=(M,L)=>{const S=[...M].sort((a,b)=>String(a.no).localeCompare(String(b.no)));add(get(L,S.map(m=>m.no).join(),()=>({...rec(),mons:S.map(m=>m.species)})),res)};
+    if(two.length===2)group(two,leads);if(in4.length===4)group(in4,fours);
+    me.mons.forEach((m,i)=>{const f=get(mine,m.no,()=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0}));f.of++;if(m.order===null)return;add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;if(m.fainted!==null)f.lost++});
+    if(me.special.length)me.special.forEach(q=>add(get(special,q.kind+me.mons[q.i].no+q.to,()=>({...rec(),kind:q.kind,species:me.mons[q.i].species,to:q.to})),res));else add(get(special,'none',()=>({...rec(),kind:'none'})),res);
+    (G||[]).forEach(q=>{const f=get(goals,q.key,()=>({key:q.key,name:q.name,yes:rec(),no:rec(),skip:0,ask:0}));if(q.st==='yes'||q.st==='no')add(f[q.st],res);else f[q.st]++})}
+  const by=(o,f)=>Object.values(o).sort((a,b)=>f(b)-f(a));
+  return{all,sets:sets.size,foes:by(foes,f=>f.seen.n*1000+f.brought.n),leads:by(leads,f=>f.n*1000+f.w),fours:by(fours,f=>f.n*1000+f.w),mine:by(mine,f=>f.brought.n),special:by(special,f=>f.n),goals:Object.values(goals)}}

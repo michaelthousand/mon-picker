@@ -1,5 +1,5 @@
 // node test/replay.mjs
-import{readFileSync as rd}from'fs';import assert from'assert';import{parse,judge,linksIn,logFrom,slim,idOf}from'../site/replay.js';
+import{readFileSync as rd}from'fs';import assert from'assert';import{patterns,parse,judge,linksIn,logFrom,slim,idOf}from'../site/replay.js';
 const at=p=>new URL(p,import.meta.url),D=JSON.parse(rd(at('../site/pokemon.json')));
 const no=n=>{for(let s=n;s;s=s.includes('-')?s.slice(0,s.lastIndexOf('-')):''){const o=D.find(o=>o.sid===idOf(s))||D.find(o=>idOf(o.species)===idOf(s));if(o)return o.dex}return n};
 const env={move:m=>({fakeout:'Fake Out',tailwind:'Tailwind',heatwave:'Heat Wave',closecombat:'Close Combat',swordsdance:'Swords Dance',earthquake:'Earthquake',icywind:'Icy Wind',sunnyday:'Sunny Day'})[m]||m,prio:m=>({fakeout:3,protect:4,detect:4,helpinghand:5})[m]||0};
@@ -32,4 +32,8 @@ const C=parse(rd(at('game2.log'),'utf8').replace('|-message|Foe forfeited.',`|-s
 assert.equal(B.events.find(e=>e.k==='move'&&e.m==='fakeout'&&e.t===3).hits[0].flinch,true);
 assert.deepEqual(linksIn('x https://replay.pokemonshowdown.com/gen9championsvgc2026regmd-2735844379 y http://replay.pokemonshowdown.com/gen9championsvgc2026regmdbo3-2735841877-abc12pw?p2'),['gen9championsvgc2026regmd-2735844379','gen9championsvgc2026regmdbo3-2735841877-abc12pw']);
 assert.ok(logFrom(JSON.stringify({log:rd(at('game1.log'),'utf8')})));assert.equal(logFrom('hello'),'');
+{const P=patterns([{g:A,my:'p1',goals:[{key:'a',name:'a',st:'yes'}]},{g:B,my:'p1',goals:[{key:'a',name:'a',st:'no'}]},{g:A,my:'p1',goals:[{key:'a',name:'a',st:'skip'}]}]),f=s=>P.foes.find(q=>q.no===n(s));
+assert.deepEqual(P.all,{n:3,w:1,l:2});assert.deepEqual(P.goals[0].yes,{n:1,w:0,l:1});assert.deepEqual(P.goals[0].no,{n:1,w:1,l:0});assert.equal(P.goals[0].skip,1);
+assert.deepEqual([f('Kingambit').seen.n,f('Kingambit').brought.n,f('Kingambit').led,f('Kingambit').unsure],[3,2,0,1]);assert.deepEqual(f('Armarouge').brought,{n:2,w:0,l:2});assert.equal(f('Raichu').brought.n,0);assert.equal(f('Staraptor').kos,2);assert.deepEqual(f('Staraptor').how,{mega:2});
+assert.equal(P.leads[0].n,2);assert.deepEqual(P.leads[0].mons.sort(),['Regidrago','Staraptor']);assert.equal(P.fours.length,1);assert.equal(P.fours[0].n,2);assert.equal(P.mine.find(q=>q.no===n('Garchomp')).kos,1);assert.equal(P.special.find(q=>q.to==='Staraptor-Mega').l,2);assert.equal(P.sets,1)}
 console.log('replay reader: all checks passed');
