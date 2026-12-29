@@ -69,12 +69,12 @@ export function parse(log,no){
   function special(kind,x,to){if(!x)return;side(x.s).special.push({kind,i:x.i,t:turn,to});ev('special',{...x,kind,to})}
   return g}
 // A game typed in by hand (Pokemon Champions). Gives the same record as parse, minus what can't be known: turns, hits and damage.
-// c: {date, res:'w'|'l'|'t', name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv,hits:[{m,p,to}]}} (p: percent of full HP, to: who it hit, if given), set:{id:{item,ability,moves,nature}}}
+// c: {date, res:'w'|'l'|'t', end:'ff' if someone forfeited, name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv,hits:[{m,p,to}]}} (p: percent of full HP, to: who it hit, if given), set:{id:{item,ability,moves,nature}}}
 export function fromForm(c,no){
   const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],hits:x.hits||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
     return{name:name||'',rating:null,after:null,size:4,mons,special:i<0?[]:[{kind:'mega',i,t:0,to:q.mega}]}};
   const p1=side(c.me,'You'),p2=side(c.them,c.name);for(const[a,b]of[[p1,p2],[p2,p1]])a.mons.forEach(m=>m.hits=m.hits.map(h=>({m:h.m,p:h.p,to:b.mons.findIndex(q=>q.species===h.to)})));
-  return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:'',events:[],sides:{p1,p2}}}
+  return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:c.end==='ff'?'forfeit':'',events:[],sides:{p1,p2}}}
 export const other=s=>s==='p1'?'p2':'p1';
 const landed=h=>!h.res;
 // Did a goal happen? Returns {st:'yes'|'no'|'skip'|'ask', txt}. 'skip' means it never came up.
@@ -84,27 +84,32 @@ export function judge(goal,g,my,mine,foe,env){const r=judged(goal,g,my,mine,foe,
   return goal.pw&&r.st!=='skip'&&!(goal.t==='ko'&&r.st==='yes')?{st:'ask',txt:`${r.txt} The app doesn't know how strong the move was by then.`}:r}
 function judged(goal,g,my,mine,foe,env){
   const me=g.sides[my],them=g.sides[other(my)],i=me.mons.findIndex(m=>m.no===mine),lim=+goal.when||0,tn=t=>t?`turn ${t}`:'the lead',late=t=>lim&&t>lim,E=g.events;
-  if(goal.t==='own')return{st:'ask',txt:'Only you can judge this one.'};
   if(i<0)return{st:'skip',txt:'It wasn\'t on the team in this game.'};const M=me.mons[i];
   if(M.order===null)return{st:'skip',txt:me.size&&me.mons.filter(m=>m.order!==null).length<me.size?'It never came in.':'You didn\'t bring it.'};
+  if(goal.t==='own')return{st:'ask',txt:'Only you can judge this one.'};
+  // When someone quits, whoever was still standing isn't marked down for things it never got to.
+  const cut=!!g.end&&M.fainted===null,quit=' The game ended early.',miss=why=>cut&&(!lim||g.turns<=lim)?{st:'skip',txt:why+quit}:{st:'no',txt:why};
+  const kos=(n,had)=>{if(!cut)return{st:'no',txt:had+(M.fainted?` It fainted on turn ${M.fainted}.`:'')};
+    const left=(them.size||4)-Math.max(them.mons.filter(m=>m.fainted!==null).length,me.mons.reduce((a,m)=>a+m.kos.length,0)),on={};E.forEach(e=>{if(e.k==='switch'&&e.s===my)on[e.slot]=e.i});
+    return g.winner===my&&n-M.kos.length===1&&left>0&&(g.hand||Object.values(on).includes(i))?{st:'ask',txt:`${had} They quit${g.hand?'':` with ${left} left`} while it was still in. Was it about to get the last KO it needed?`}:{st:'skip',txt:had+quit}};
   const j=foe===undefined||foe===null?-1:them.mons.findIndex(m=>m.no===foe);
   if(foe!==undefined&&foe!==null){if(j<0)return{st:'skip',txt:'They didn\'t have it.'};if(them.mons[j].order===null)return{st:'skip',txt:'It never came in.'}}
-  if(g.hand){if(goal.t==='kos'&&g.known){const n=M.kos.length;return{st:n>=(goal.n||1)?'yes':'no',txt:n?`${n} ${n===1?'KO':'KOs'}.`:'No KOs.'}}
+  if(g.hand){if(goal.t==='kos'&&g.known){const n=M.kos.length;const had=n?`${n} ${n===1?'KO':'KOs'}.`:'No KOs.';return n>=(goal.n||1)?{st:'yes',txt:had}:kos(goal.n||1,had)}
     if((goal.t==='ko'||goal.t==='live')&&j>=0&&(goal.n||1)===1){const out=goal.t==='ko',[a,b,bi]=out?[M,them.mons[j],j]:[them.mons[j],M,i],h=a.hits.filter(h=>h.to===bi&&(!goal.mv||h.m===goal.mv)).sort((x,y)=>y.p-x.p)[0];
       if(h){const txt=`${env.move(h.m)} did ${h.p}%.`;if(h.p>=100)return{st:out?'yes':'no',txt};if(g.known&&b.fainted===null)return{st:out?'no':'yes',txt};return{st:'ask',txt:txt+' It may not have been at full HP.'}}}
-    if(['wx','sc','dis','sup','set'].includes(goal.t)&&goal.mv&&!goal.mv.startsWith('ab:')&&M.mv.length&&!M.mv.includes(goal.mv))return{st:'no',txt:`You didn't mark ${env.move(goal.mv)} as used.`};
+    if(['wx','sc','dis','sup','set'].includes(goal.t)&&goal.mv&&!goal.mv.startsWith('ab:')&&M.mv.length&&!M.mv.includes(goal.mv))return miss(`You didn't mark ${env.move(goal.mv)} as used.`);
     return{st:'ask',txt:'The app can\'t tell from a Champions game.'}}
   if(goal.t==='kos'){const n=goal.n||1,K=M.kos,L=K.map(k=>`${them.mons[k.i].species} on turn ${k.t} (${k.via})`).join(', ');
     if(K.length>=n)return{st:'yes',txt:`${K.length} ${K.length===1?'KO':'KOs'}: ${L}.`};
-    return{st:g.end&&g.winner===my?'skip':'no',txt:(K.length?`Only ${K.length}: ${L}.`:'No KOs.')+(g.end&&g.winner===my?' They quit before the game played out.':M.fainted!==null?` It fainted on turn ${M.fainted}.`:'')}}
+    return kos(n,K.length?`Only ${K.length}: ${L}.`:'No KOs.')}
   const isMe=x=>x&&x.s===my&&x.i===i,isFoe=x=>x&&x.s!==my&&(j<0||x.i===j),used=E.filter(e=>e.k==='move'&&isMe(e)),gone=()=>M.fainted!==null?` It fainted on turn ${M.fainted}.`:'';
-  const say=(hits,why)=>{const ok=hits.find(h=>!late(h.t));if(ok)return{st:'yes',t:ok.t,txt:`Yes, on ${tn(ok.t)}.`};if(hits.length)return{st:'no',txt:`Too late, on ${tn(hits[0].t)}.`};return{st:'no',txt:why}};
-  if(goal.t==='wx'){const ab=goal.mv.startsWith('ab:')?goal.mv.slice(3):'',n=ab||env.move(goal.mv);const up=E.filter(e=>e.k==='field'&&e.on&&(e.what==='wx'||e.what==='ter')&&isMe(e)&&idOf(e.by)===idOf(n));return say(up,ab?`${ab} never set it.${gone()}`:used.some(e=>e.m===goal.mv)?`${n} was used but didn't go up.`:`${n} was never used.${gone()}`)}
+  const say=(hits,why,tried)=>{const ok=hits.find(h=>!late(h.t));if(ok)return{st:'yes',t:ok.t,txt:`Yes, on ${tn(ok.t)}.`};if(hits.length)return{st:'no',txt:`Too late, on ${tn(hits[0].t)}.`};return tried?{st:'no',txt:why}:miss(why)};
+  if(goal.t==='wx'){const ab=goal.mv.startsWith('ab:')?goal.mv.slice(3):'',n=ab||env.move(goal.mv);const up=E.filter(e=>e.k==='field'&&e.on&&(e.what==='wx'||e.what==='ter')&&isMe(e)&&idOf(e.by)===idOf(n));return say(up,ab?`${ab} never set it.${gone()}`:used.some(e=>e.m===goal.mv)?`${n} was used but didn't go up.`:`${n} was never used.${gone()}`,!ab&&used.some(e=>e.m===goal.mv))}
   if(goal.mv==='tailwind')return say(E.filter(e=>e.k==='side'&&e.on&&e.v==='tailwind'&&isMe(e.src)),`Tailwind never went up.${gone()}`);
   if(goal.mv==='trickroom')return say(E.filter(e=>e.k==='field'&&e.on&&e.what==='tr'&&isMe(e)),`Trick Room never went up.${gone()}`);
   if(goal.mv==='ab:Intimidate'){const r=[];E.forEach((e,k)=>{if(e.k!=='ability'||!isMe(e)||e.name!=='Intimidate')return;for(let q=k+1;q<E.length&&!['ability','move','switch'].includes(E[q].k)||q<E.length&&E[q].k==='ability'&&E[q].s!==my;q++)if(E[q].k==='boost'&&E[q].stat==='atk'&&E[q].n<0&&isFoe(E[q])){r.push(E[q]);break}});return say(r,'It never lowered their Attack.')}
-  if(['sc','dis','sup','set'].includes(goal.t)){const n=env.move(goal.mv),u=used.filter(e=>e.m===goal.mv);if(!u.length)return{st:'no',txt:`${n} was never used.${gone()}`};
-    if(goal.t==='sup'||goal.t==='set'){const f=u.find(e=>e.fail);return say(u.filter(e=>!e.fail),`${n} failed on ${tn(f?.t)}.`)}
+  if(['sc','dis','sup','set'].includes(goal.t)){const n=env.move(goal.mv),u=used.filter(e=>e.m===goal.mv);if(!u.length)return miss(`${n} was never used.${gone()}`);
+    if(goal.t==='sup'||goal.t==='set'){const f=u.find(e=>e.fail);return say(u.filter(e=>!e.fail),`${n} failed on ${tn(f?.t)}.`,true)}
     const good=u.filter(e=>!e.fail&&e.hits.some(h=>isFoe(h)&&landed(h)));if(good.length)return say(good);
     const at=u.flatMap(e=>e.hits.filter(isFoe).map(h=>({...h,t:e.t})));if(!at.length)return{st:'no',txt:j>=0&&u.some(e=>e.hits.length)?`Used, but never on ${them.mons[j].species}.`:`${n} ${u[0].fail==='failed'?'failed':'had nothing to hit'} on ${tn(u[0].t)}.`};return{st:'no',txt:`On ${tn(at[0].t)} it was ${at[0].res||'stopped'}.`}}
   if(goal.t==='live'||goal.t==='ko'){const out=goal.t==='ko',H=E.filter(e=>e.k==='move'&&(out?isMe(e):isFoe(e))&&(!goal.mv||e.m===goal.mv)).flatMap(e=>e.hits.filter(h=>(out?isFoe(h):isMe(h))&&h.n>0&&!h.res).map(h=>({...h,t:e.t,name:e.name})));
@@ -122,13 +127,13 @@ function judged(goal,g,my,mine,foe,env){
     return{st:'skip',txt:bad?`They never moved in the same turn at normal speed${goal.x?' with only your Tailwind up':''}.`:'They never moved in the same turn.'}}
   return{st:'ask',txt:''}}
 
-// Adds up a list of games. Each is {g, my, goals:[{key, name, st}]}; the caller decides which games belong together.
+// Adds up a list of games. Each is {g, my, early, goals:[{key, name, st}]}. An early forfeit only counts for who was brought and the result; the caller decides which games belong together.
 export function patterns(list){
   const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0});let sets=new Set;
-  for(const{g,my,goals:G}of list){const me=g.sides[my],them=g.sides[other(my)],res=g.winner===my?'w':g.winner===other(my)?'l':'';add(all,res);if(g.set)sets.add(g.set.id);
+  for(const{g,my,goals:G,early}of list){const me=g.sides[my],them=g.sides[other(my)],res=g.winner===my?'w':g.winner===other(my)?'l':'';add(all,res);if(g.set)sets.add(g.set.id);
     const known=s=>!s.size||s.mons.filter(m=>m.order!==null).length>=s.size,all4=known(them);
-    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
-    for(const[S,k,M]of[[me,my,mine],[them,other(my),foes]])S.mons.forEach((m,i)=>{if(m.order===null)return;const f=get(M,m.no,()=>M===mine?fresh(m):0);const seen=new Set;
+    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;if(!early)f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
+    for(const[S,k,M]of[[me,my,mine],[them,other(my),foes]])S.mons.forEach((m,i)=>{if(m.order===null)return;const f=get(M,m.no,()=>M===mine?fresh(m):0);const seen=new Set;if(early)return;
       if(!g.hand||g.known)f.kn++;if(g.hand){if(m.mv.length)f.mk++;m.mv.forEach(id=>{(f.moves[id]??={id,name:'',used:0,games:0,hits:0,dmg:0,kos:0,stopped:0}).games++});
         // A side's damage counts for a game once any of its hits were entered. Damage taken needs to know who each hit landed on.
         const O=(S===me?them:me).mons.flatMap(q=>q.hits);if(S.mons.some(q=>q.hits.length)){f.dk++;m.hits.forEach(h=>{const q=f.moves[h.m];f.dealt+=h.p;if(q){q.hits++;q.dmg+=h.p}})}
@@ -141,8 +146,8 @@ export function patterns(list){
       m.kos.forEach(q=>{const z=Object.values(f.moves).find(z=>z.name===q.via);if(z)z.kos++})});
     const in4=me.mons.filter(m=>m.order!==null),two=me.mons.filter(m=>m.lead),group=(M,L)=>{const S=[...M].sort((a,b)=>String(a.no).localeCompare(String(b.no)));add(get(L,S.map(m=>m.no).join(),()=>({...rec(),mons:S.map(m=>m.species)})),res)};
     if(two.length===2)group(two,leads);if(in4.length===4)group(in4,fours);
-    me.mons.forEach((m,i)=>{const f=get(mine,m.no,()=>fresh(m));f.of++;if(m.order===null)return;add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;if(m.fainted!==null)f.lost++});
+    me.mons.forEach((m,i)=>{const f=get(mine,m.no,()=>fresh(m));f.of++;if(m.order===null)return;add(f.brought,res);if(m.lead)f.led++;if(early)return;f.kos+=m.kos.length;if(m.fainted!==null)f.lost++});
     if(me.special.length)me.special.forEach(q=>add(get(special,q.kind+me.mons[q.i].no+idOf(q.to),()=>({...rec(),kind:q.kind,species:me.mons[q.i].species,to:q.to})),res));else add(get(special,'none',()=>({...rec(),kind:'none'})),res);
-    (G||[]).forEach(q=>{const f=get(goals,q.key,()=>({key:q.key,name:q.name,yes:rec(),no:rec(),skip:0,ask:0}));if(q.st==='yes'||q.st==='no')add(f[q.st],res);else f[q.st]++})}
+    (early?[]:G||[]).forEach(q=>{const f=get(goals,q.key,()=>({key:q.key,name:q.name,yes:rec(),no:rec(),skip:0,ask:0}));if(q.st==='yes'||q.st==='no')add(f[q.st],res);else f[q.st]++})}
   const by=(o,f)=>Object.values(o).sort((a,b)=>f(b)-f(a));
   return{all,sets:sets.size,foes:by(foes,f=>f.seen.n*1000+f.brought.n),leads:by(leads,f=>f.n*1000+f.w),fours:by(fours,f=>f.n*1000+f.w),mine:by(mine,f=>f.brought.n),special:by(special,f=>f.n),goals:Object.values(goals)}}
