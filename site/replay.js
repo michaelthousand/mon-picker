@@ -69,11 +69,11 @@ export function parse(log,no){
   function special(kind,x,to){if(!x)return;side(x.s).special.push({kind,i:x.i,t:turn,to});ev('special',{...x,kind,to})}
   return g}
 // A game typed in by hand (Pokemon Champions). Gives the same record as parse, minus what can't be known: turns, hits and damage.
-// c: {date, res:'w'|'l'|'t', name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv}}, set:{id:{item,ability,moves,nature}}}
+// c: {date, res:'w'|'l'|'t', name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv,hits:[{m,p,to}]}} (p: percent of full HP, to: who it hit, if given), set:{id:{item,ability,moves,nature}}}
 export function fromForm(c,no){
-  const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
+  const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],hits:x.hits||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
     return{name:name||'',rating:null,after:null,size:4,mons,special:i<0?[]:[{kind:'mega',i,t:0,to:q.mega}]}};
-  const p1=side(c.me,'You'),p2=side(c.them,c.name);
+  const p1=side(c.me,'You'),p2=side(c.them,c.name);for(const[a,b]of[[p1,p2],[p2,p1]])a.mons.forEach(m=>m.hits=m.hits.map(h=>({m:h.m,p:h.p,to:b.mons.findIndex(q=>q.species===h.to)})));
   return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:'',events:[],sides:{p1,p2}}}
 export const other=s=>s==='p1'?'p2':'p1';
 const landed=h=>!h.res;
@@ -87,6 +87,8 @@ export function judge(goal,g,my,mine,foe,env){
   const j=foe===undefined||foe===null?-1:them.mons.findIndex(m=>m.no===foe);
   if(foe!==undefined&&foe!==null){if(j<0)return{st:'skip',txt:'They didn\'t have it.'};if(them.mons[j].order===null)return{st:'skip',txt:'It never came in.'}}
   if(g.hand){if(goal.t==='kos'&&g.known){const n=M.kos.length;return{st:n>=(goal.n||1)?'yes':'no',txt:n?`${n} ${n===1?'KO':'KOs'}.`:'No KOs.'}}
+    if((goal.t==='ko'||goal.t==='live')&&j>=0&&(goal.n||1)===1){const out=goal.t==='ko',[a,b,bi]=out?[M,them.mons[j],j]:[them.mons[j],M,i],h=a.hits.filter(h=>h.to===bi&&(!goal.mv||h.m===goal.mv)).sort((x,y)=>y.p-x.p)[0];
+      if(h){const txt=`${env.move(h.m)} did ${h.p}%.`;if(h.p>=100)return{st:out?'yes':'no',txt};if(g.known&&b.fainted===null)return{st:out?'no':'yes',txt};return{st:'ask',txt:txt+' It may not have been at full HP.'}}}
     if(['wx','sc','dis','sup','set'].includes(goal.t)&&goal.mv&&!goal.mv.startsWith('ab:')&&M.mv.length&&!M.mv.includes(goal.mv))return{st:'no',txt:`You didn't mark ${env.move(goal.mv)} as used.`};
     return{st:'ask',txt:'The app can\'t tell from a Champions game.'}}
   if(goal.t==='kos'){const n=goal.n||1,K=M.kos,L=K.map(k=>`${them.mons[k.i].species} on turn ${k.t} (${k.via})`).join(', ');
@@ -119,12 +121,15 @@ export function judge(goal,g,my,mine,foe,env){
 
 // Adds up a list of games. Each is {g, my, goals:[{key, name, st}]}; the caller decides which games belong together.
 export function patterns(list){
-  const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,logs:0,kn:0,mk:0});let sets=new Set;
+  const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0});let sets=new Set;
   for(const{g,my,goals:G}of list){const me=g.sides[my],them=g.sides[other(my)],res=g.winner===my?'w':g.winner===other(my)?'l':'';add(all,res);if(g.set)sets.add(g.set.id);
     const known=s=>!s.size||s.mons.filter(m=>m.order!==null).length>=s.size,all4=known(them);
-    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0,logs:0,kn:0,mk:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
+    them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
     for(const[S,k,M]of[[me,my,mine],[them,other(my),foes]])S.mons.forEach((m,i)=>{if(m.order===null)return;const f=get(M,m.no,()=>M===mine?fresh(m):0);const seen=new Set;
-      if(!g.hand||g.known)f.kn++;if(g.hand){if(m.mv.length)f.mk++;m.mv.forEach(id=>{(f.moves[id]??={id,name:'',used:0,games:0,hits:0,dmg:0,kos:0,stopped:0}).games++});return}f.logs++;f.mk++;
+      if(!g.hand||g.known)f.kn++;if(g.hand){if(m.mv.length)f.mk++;m.mv.forEach(id=>{(f.moves[id]??={id,name:'',used:0,games:0,hits:0,dmg:0,kos:0,stopped:0}).games++});
+        // A side's damage counts for a game once any of its hits were entered. Damage taken needs to know who each hit landed on.
+        const O=(S===me?them:me).mons.flatMap(q=>q.hits);if(S.mons.some(q=>q.hits.length)){f.dk++;m.hits.forEach(h=>{const q=f.moves[h.m];f.dealt+=h.p;if(q){q.hits++;q.dmg+=h.p}})}
+        if(O.length&&O.every(h=>h.to>=0)){f.tk++;O.forEach(h=>{if(h.to===i)f.taken+=h.p})}return}f.dk++;f.tk++;f.mk++;
       for(const e of g.events){
         if(e.k==='move'){if(e.s===k&&e.i===i&&!e.copied){const q=f.moves[e.m]??={id:e.m,name:e.name,used:0,games:0,hits:0,dmg:0,kos:0,stopped:0};q.name||=e.name;q.used++;if(!seen.has(e.m)){seen.add(e.m);q.games++}
             const H=e.hits.filter(h=>h.s!==k);H.forEach(h=>{if(h.n>0&&!h.res){q.hits++;q.dmg+=h.from-h.to;f.dealt+=h.from-h.to}});if(e.fail||H.length&&H.every(h=>h.res))q.stopped++}
