@@ -142,11 +142,11 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 </style>
 <style>
 .gl{display:grid;margin-top:8px}.go1{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.gt1{justify-self:start;min-width:56px;text-align:center;padding:3px 6px;border-radius:6px;font-size:14px;font-weight:600}.g-ok{background:light-dark(#1f6b35,#2f8f4b);color:#fff}.g-close{background:light-dark(#f2c81f,#d9b21a);color:#1d1214}.g-bad{background:#b3132f;color:#fff}.g-na{background:var(--soft);color:var(--dim)}
+.go1 .rq{color:var(--ink)}.gt1{justify-self:start;min-width:56px;text-align:center;padding:3px 6px;border-radius:6px;font-size:14px;font-weight:600}.g-ok{background:light-dark(#1f6b35,#2f8f4b);color:#fff}.g-close{background:light-dark(#f2c81f,#d9b21a);color:#1d1214}.g-bad{background:#b3132f;color:#fff}.g-na{background:var(--soft);color:var(--dim)}
 .go1 b{font-weight:600;line-height:1.3}.go1 small{grid-column:2/-1;font-size:14px;color:var(--dim);line-height:1.35}.go1 .brk{color:var(--act);font-weight:600}
 .go1 button{min-height:36px;min-width:36px;padding:0 8px;color:var(--dim)}.go1 .ack{grid-column:2/-1;justify-self:start;background:var(--soft);color:var(--ink);font-weight:600;padding:0 12px;margin-top:4px}
 .gf{display:grid;gap:10px;background:var(--soft);border-radius:10px;padding:12px}.gf .two label{font-weight:400}.gf .two{gap:10px}.gf .go2{background:#b3132f;color:#fff;font-weight:600}.gf .ck{display:flex;gap:10px;align-items:center;font-weight:500;min-height:36px}.gf .ck input{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--act)}
-.gs{display:grid;gap:6px}.gs button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:7px 12px;border:2px dashed var(--line);font-weight:500;line-height:1.3}.gs small{color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+.gs{display:grid;gap:6px}.gs button{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:7px 12px;border:2px dashed var(--line);font-weight:500;line-height:1.3}.gs span{min-width:0;flex:1}.gs small{flex:none;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
 </style>
 <style>
 #pvs{display:grid;grid-template-columns:1fr 1fr}#plan>div[data-pv]{display:grid;grid-template-columns:minmax(0,1fr);gap:26px}#plan>div[hidden]{display:none}
@@ -355,7 +355,7 @@ function popular(){
     const suit=(a,ok)=>{const y=split?a.filter(ok):a;return(y.length?y:a).slice(0,3)};
     const spr=suit(x.spr||(x.sp?[[x.sp,x.spp]]:[]),q=>sa?q[0][3]>=q[0][1]:q[0][1]>=q[0][3]),na=suit(x.na||(x.n?[[x.n,x.np]]:[]),q=>{const y=dex.natures.get(q[0]);return y?.minus!==(sa?'spa':'atk')&&y?.plus!==(sa?'atk':'spa')});
     const free=it.length?100-it.filter(q=>isStone(q[0])).reduce((a,q)=>a+q[1],0):100;
-    return{o,i,free,known:!!x.sp,spr,mv,su:(meta.forms?.[o.sid]||x.mv||[]).filter(q=>q[1]>=3).map(q=>dex.moves.get(q[0])).filter(m=>m?.exists).map(m=>[m,raises(m.id,o.mega?o.abilities[0]:x.ab,o.types)]).filter(q=>q[1]),split,na,sp:spr[0]?.[0]||[0,0,0,0,0,0],spp:spr[0]?.[1],ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
+    return{o,i,free,known:!!x.sp,spr,mv,all:Object.fromEntries((meta.forms?.[o.sid]||x.mv||[]).map(q=>[dex.moves.get(q[0]).id,q[1]])),su:(meta.forms?.[o.sid]||x.mv||[]).filter(q=>q[1]>=3).map(q=>dex.moves.get(q[0])).filter(m=>m?.exists).map(m=>[m,raises(m.id,o.mega?o.abilities[0]:x.ab,o.types)]).filter(q=>q[1]),split,na,sp:spr[0]?.[0]||[0,0,0,0,0,0],spp:spr[0]?.[1],ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
       its:o.mega?[]:held.filter((q,j)=>j<3||q[1]>=2).slice(0,5),item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}})
     .filter((x,_,q)=>x.o.mega||x.free>=10||!q.some(y=>y.o.mega&&y.o.dex===x.o.dex)) // leaves out base forms that nearly always Mega Evolve
     .sort((a,b)=>b.use-a.use||a.i-b.i);
@@ -497,17 +497,82 @@ const rolesOf=s=>{const a=autoRoles(s);return Object.keys(RN).filter(k=>s.on?.[k
 const WANT=[['Speed control',['tail','tr','slow']],['Fake Out',['fake']],['Spread damage',['spread']],['Physical damage',['phys']],['Special damage',['spec']],['Priority',['prio']],['Damage reduction',['drop']],['Partner protection',['redir','guard','screens','help']],['Pivoting',['pivot']]];
 const planOpen=new Set;
 // ---- Goals: something a Pokemon has to do, rechecked whenever its set or the daily data changes.
-const GT={live:'Survive',ko:'KO',fast:'Outspeed'},gid=()=>Math.random().toString(36).slice(2,9);
-const RANK={bad:0,close:1,ok:2},SAY={ok:'Holds',close:'Close',bad:'Fails',na:'Can\'t check'};
+// Some are numbers (survive, KO, outspeed). Others are things to get done in a game, which only a game can answer:
+// for those the app checks that the set can do it, says what gets in the way, and keeps the question to ask afterwards.
+const DO={wx:'Set weather or terrain',sc:'Control speed',dis:'Disrupt them',sup:'Support its partner',set:'Boost its stats',own:'Something else'},WHEN={'':'Any time',1:'Turn 1',2:'By turn 2',3:'By turn 3'};
+const GT={live:'Survive',ko:'KO',fast:'Outspeed',...DO},gid=()=>Math.random().toString(36).slice(2,9);
+const RANK={bad:0,close:1,ok:2},SAY={ok:'Holds',close:'Close',bad:'Fails',na:'Can\'t check'},DID={ok:'Ready',close:'Risky',bad:'Can\'t'},say=(g,v)=>g.t==='own'?'Yours':(DO[g.t]?DID:SAY)[v.st]||'…';
+const words=a=>new Set(a.join(' ').split(' ')),JOB={sc:words([RM.tail,RM.tr,RM.slow]),dis:words([RM.fake,RM.disrupt,RM.drop]),sup:words([RM.redir,RM.screens,RM.help,RM.guard])};
+const SLEEP=words(['spore sleeppowder yawn hypnosis sing']),PARA=words(['thunderwave nuzzle stunspore']),POWDER=words(['spore sleeppowder stunspore cottonspore']),SOUND=words(['snarl nobleroar roar partingshot sing']),PRI_AB=['Armor Tail','Queenly Majesty','Dazzling'],KEEP=['Clear Body','White Smoke','Full Metal Body'];
+// How a Pokemon could do each job: move ids, or "ab:" and an ability.
+const ways=(s,t)=>{const ab=[...new Set([s.pre,s.ability])].filter(Boolean),mv=s.moves.filter(Boolean),o=by[s.id];
+  if(t==='wx')return[...ab.filter(a=>SETS[a]).map(a=>'ab:'+a),...mv.filter(m=>SETM[m])];
+  if(t==='set')return mv.filter(m=>dex.moves.get(m).category==='Status'&&raises(m,s.ability,o.types));
+  if(t==='dis')return[...ab.filter(a=>a==='Intimidate').map(a=>'ab:'+a),...mv.filter(m=>JOB.dis.has(m)&&!JOB.sc.has(m)||m==='thunderwave'||m==='nuzzle')];
+  return JOB[t]?mv.filter(m=>JOB[t].has(m)):[]};
+const wayName=w=>w?.startsWith('ab:')?w.slice(3):w?dex.moves.get(w).name||w:'',aimed=w=>w==='ab:Intimidate'||(JOB.sc.has(w)||JOB.dis.has(w))&&!['tailwind','trickroom','imprison'].includes(w);
+const setsWhat=w=>LBL[(w?.startsWith('ab:')?SETS[w.slice(3)]:SETM[w])?.[1]]||'';
+function doName(g){const w=wayName(g.mv),f=by[g.foe],on=f&&aimed(g.mv)?name(f):'',when=g.when?` ${g.when==='1'?'on turn 1':`by turn ${g.when}`}`:'';
+  if(g.t==='own')return(g.txt||'Your own goal')+when;if(!w)return DO[g.t]+when;
+  if(g.t==='wx')return`Set ${setsWhat(g.mv).replace(/^(Sun|Rain|Sand|Snow)$/,x=>x.toLowerCase())} with ${w}${when}`;
+  if(g.mv==='tailwind'||g.mv==='trickroom')return`Set ${w}${when}`;
+  if(g.t==='set')return`Get ${w} off${when}`;if(g.mv==='ab:Intimidate')return`Intimidate ${on||'their attackers'}${when}`;
+  return aimed(g.mv)?`Land ${w}${on?` on ${on}`:''}${when}`:`Use ${w}${when}`}
+function ask(g){const w=wayName(g.mv),f=by[g.foe],on=f&&aimed(g.mv)?name(f):'',when=g.when?` ${g.when==='1'?'on turn 1':`by turn ${g.when}`}`:'';
+  if(g.t==='own'||!w)return`Did it happen${when}?`;
+  if(g.t==='wx'){const x=setsWhat(g.mv);return`Did ${w} get ${/Terrain/.test(x)?x:'the '+x.toLowerCase()} up${when}?`}
+  if(g.mv==='tailwind'||g.mv==='trickroom')return`Did ${w} go up${when}?`;
+  if(g.t==='set')return`Did ${w} get off${when}?`;if(g.mv==='ab:Intimidate')return`Did Intimidate lower ${on?`${on}'s`:'their'} Attack${when}?`;
+  return aimed(g.mv)?`Did ${w} land${on?` on ${on}`:''}${when}?`:`Did ${w} get used${when}?`}
+// Whether one of theirs shrugs it off. Returns [how bad, why] or null.
+function wall(s,w,f){const T=f.o.types,ab=['Mold Breaker','Teravolt','Turboblaze'].includes(s.ability)&&!w.startsWith('ab:')?'':f.ab,item=x=>{const q=f.its.find(q=>q[0]===x);return q&&q[1]>=10?['close',`${q[1]}% hold ${x}`]:null},A=(l,why)=>l.includes(ab)?['bad',why||`${ab} blocks it`]:null,ty=x=>T.includes(x);
+  const drop=()=>A(KEEP)||(ab==='Mirror Armor'?['bad','Mirror Armor sends it back']:null)||(['Defiant','Competitive'].includes(ab)?['bad',`${ab} gives it +2 ${ab==='Defiant'?'Attack':'Sp. Atk'}`]:null)||(ab==='Contrary'?['bad','Contrary turns it into a boost']:null)||item('Clear Amulet');
+  if(w==='ab:Intimidate')return A(['Inner Focus','Oblivious','Own Tempo','Scrappy','Hyper Cutter'])||(ab==='Guard Dog'?['bad','Guard Dog turns it into a boost']:null)||drop();
+  const m=dex.moves.get(w),st=m.category==='Status',hits=!st||w==='thunderwave';
+  if(hits&&X(m.type,T.find(d=>X(m.type,d)===0)||T[0])===0&&!(m.type==='Normal'&&['Scrappy','Mind\'s Eye'].includes(s.ability)))return['bad',`${T.find(d=>X(m.type,d)===0)} types are immune to it`];
+  if(hits&&IMM[ab]===m.type)return['bad',`${ab} blocks it`];
+  if(m.priority>0||st&&s.ability==='Prankster'){const q=A(PRI_AB);if(q)return q;if(ab==='Psychic Surge'&&!airy(f.o,ab,f.item))return['bad','Psychic Terrain blocks it']}
+  if(st&&s.ability==='Prankster'&&ty('Dark'))return['bad','Dark types ignore Prankster moves'];
+  if(POWDER.has(w)){if(ty('Grass'))return['bad','Grass types ignore powder'];const q=A(['Overcoat'])||item('Safety Goggles');if(q)return q}
+  if(SOUND.has(w)&&ab==='Soundproof')return['bad','Soundproof blocks it'];
+  if(st){const q=A(['Good as Gold'])||(ab==='Magic Bounce'&&w!=='memento'?['bad','Magic Bounce sends it back']:null);if(q)return q}
+  if(SLEEP.has(w)){const q=A(['Insomnia','Vital Spirit','Sweet Veil','Purifying Salt','Comatose']);if(q)return q}
+  if(w==='willowisp'){if(ty('Fire'))return['bad','Fire types can\'t be burned'];const q=A(['Water Veil','Water Bubble','Thermal Exchange','Purifying Salt','Comatose']);if(q)return q}
+  if(PARA.has(w)){if(ty('Electric'))return['bad','Electric types can\'t be paralyzed'];const q=A(['Limber','Purifying Salt','Comatose']);if(q)return q}
+  if(['taunt','encore','disable','torment'].includes(w)){const q=A(w==='taunt'?['Aroma Veil','Oblivious']:['Aroma Veil'])||item('Mental Herb');if(q)return q}
+  if(w==='fakeout'){const q=A(['Inner Focus'],'Inner Focus stops the flinch');if(q)return q}
+  if(!st&&(JOB.sc.has(w)||JOB.dis.has(w))&&w!=='throatchop'&&w!=='dragontail'){const q=A(['Shield Dust'],'Shield Dust stops the extra effect')||item('Covert Cloak');if(q)return q}
+  if(JOB.sc.has(w)&&!PARA.has(w)||RM.drop.split(' ').includes(w)&&w!=='willowisp')return drop();
+  return null}
+const few=(a,n=3)=>and(a.length>n+1?[...a.slice(0,n),`${a.length-n} more`]:a);
+function checkDo(s,g){
+  if(g.t==='own')return{st:'ok',room:99,txt:'The app can\'t check this one. It\'s yours to judge.'};
+  if(!g.mv)return{st:'bad',txt:'Nothing on this set does that yet.'};
+  if(!ways(s,g.t).includes(g.mv))return{st:'bad',txt:`${wayName(g.mv)} is no longer on this set.`};
+  const me=by[s.id],isAb=g.mv.startsWith('ab:'),m=isAb?null:dex.moves.get(g.mv),P=popular();
+  if(m?.category==='Status'&&s.item==='Assault Vest')return{st:'bad',txt:'Assault Vest stops it from using status moves.'};
+  if(aimed(g.mv)){
+    if(g.foe){const f=foeOf(g.foe);if(!f)return{st:'na',txt:'Not among the most used Pokémon right now, so there\'s no common set to check.'};const q=wall(s,g.mv,f);return q?{st:q[0],txt:q[1]+'.'}:{st:'ok',room:99,txt:'Nothing on their common sets stops it.'}}
+    const no=P.map(f=>({f,q:wall(s,g.mv,f)})).filter(x=>x.q?.[0]==='bad');
+    return{st:'ok',room:99,txt:no.length?`Blocked or punished by ${few(no.map(x=>name(x.f.o)),4)}.`:'Works on everything common.'}}
+  const out=[],runs=(id,f)=>f.all[id]>=5,free=f=>!(f.ab==='Prankster'&&me.types.includes('Dark'));
+  if(g.t==='wx'){const w=isAb?SETS[g.mv.slice(3)]:SETM[g.mv],o=P.filter(f=>(x=>x&&x[0]===w[0]&&x[1]!==w[1])(SETS[f.ab]));if(o.length)out.push(`${few(o.map(f=>name(f.o)))} can replace it`);if(isAb&&s.pre&&!SETS[s.pre]&&me.mega)out.push('Only goes up once it Mega Evolves')}
+  if(m){const ment=['Aroma Veil','Good as Gold'].includes(s.ability)||s.item==='Mental Herb';
+    if(!ment&&s.ability!=='Oblivious'&&m.category==='Status'){const q=P.filter(f=>runs('taunt',f)&&free(f));if(q.length)out.push(`Taunt from ${few(q.map(f=>name(f.o)))}`)}
+    if(!(m.priority>=3)&&!me.types.includes('Ghost')&&!['Inner Focus','Shield Dust',...PRI_AB].includes(s.ability)&&s.item!=='Covert Cloak'){const q=P.filter(f=>runs('fakeout',f));if(q.length)out.push(`Fake Out from ${few(q.map(f=>name(f.o)))}`)}
+    if(g.mv==='trickroom'){const q=P.filter(f=>runs('trickroom',f));if(q.length)out.push(`${few(q.map(f=>name(f.o)))} can turn it back off`)}}
+  return{st:'ok',room:99,txt:out.length?`Watch for: ${out.map((x,i)=>i&&/^Only/.test(x)?'o'+x.slice(1):x).join('; ')}.`:'Nothing common gets in the way.'}}
+
 const useOf=v=>{const[m,n]=String(v||'').split('*');return m?{m,n:+n||1}:null},useName=v=>{const u=useOf(v);return u?`${dex.moves.get(u.m).name||u.m}${u.n>1?' twice':''}`:''},useB=(v,ab,ty,wx)=>{const u=useOf(v),b=u&&raises(u.m,ab,ty,wx);return b?addB(...Array(u.n).fill(b)):{}};
 const foeOf=id=>popular().find(f=>f.o.id===id);
-const goalName=g=>{const f=by[g.foe],n=f?name(f):g.foe,m=g.mv&&dex.moves.get(g.mv).name,x=(g.fld?` in ${LBL[g.fld]}`:'')+(g.my?` after ${useName(g.my)}`:'')+(g.their?`${g.my?' and':' after'} their ${useName(g.their)}`:'');
+const goalName=g=>{if(DO[g.t])return doName(g);const f=by[g.foe],n=f?name(f):g.foe,m=g.mv&&dex.moves.get(g.mv).name,x=(g.fld?` in ${LBL[g.fld]}`:'')+(g.my?` after ${useName(g.my)}`:'')+(g.their?`${g.my?' and':' after'} their ${useName(g.their)}`:'');
   if(g.t==='ko')return`${g.n===2?'2HKO':'OHKO'} ${n}${m?` with ${m}`:''}${x}${g.x?' with Helping Hand':''}`;
   if(g.t==='live')return`Survive ${g.n===2?'two hits from':m?'':'anything from'} ${n}${m?`'s ${m}`:''}${x}${g.x?' after Intimidate':''}`.replace(/\s+/g,' ');
   return`Outspeed ${n}${x}${g.x?' in Tailwind':''}`};
 // Their common sets: each of the top spreads with each nature that at least 10% run. The first is the most common.
 const variants=f=>{const na=f.na.filter((q,i)=>!i||q[1]>=10);return(f.spr.length?f.spr:[[f.sp,0]]).flatMap(q=>(na.length?na:[['Serious',0]]).map(n=>({sp:q[0],n:n[0]}))).sort((a,b)=>(b.sp===f.spr[0]?.[0]&&b.n===na[0]?.[0])-(a.sp===f.spr[0]?.[0]&&a.n===na[0]?.[0]))};
 function check(s,g){
+  if(DO[g.t])return checkDo(s,g);
   const f=foeOf(g.foe),o=by[s.id];if(!f)return{st:'na',txt:'Not among the most used Pokémon right now, so there\'s no common set to check.'};
   const V=variants(f),own=g.t==='ko'?SETS[s.ability]:g.t==='live'?SETS[f.ab]:null,at=g.fld?[Object.keys(WB).includes(g.fld)?'wx':'ter',g.fld]:own,wx=at?.[0]==='wx'?at[1]:'',ter=at?.[0]==='ter'?at[1]:'';
   const u=useOf(g.my);if(u&&!s.moves.includes(u.m))return{st:'bad',txt:`${dex.moves.get(u.m).name} is no longer on this set.`};
@@ -544,8 +609,9 @@ function goalWatch(){broken=[];$('gn').hidden=true;if(!dex||!meta)return;const G
     else G[g.id]={st:v.st,txt:v.txt,k:setKey(s),d:dataKey()}}));
   for(const k in G)if(!live.has(k))delete G[k];
   if(broken.length){$('gn').hidden=false;$('gn').textContent=broken.length===1?`Goal at risk: ${name(by[broken[0].s.id])}. See Plan`:`${broken.length} goals at risk. See Plan`}}
+const rq=g=>DO[g.t]?`<small class="rq">After the game: ${esc(ask(g))}</small>`:'';
 function goalRow(s,g,ed){const v=checked(s,g),b=broken.find(x=>x.g.id===g.id);
-  return`<div class="go1" data-g="${g.id}"><span class="gt1 g-${v.st==='wait'?'na':v.st}">${SAY[v.st]||'…'}</span><b>${esc(goalName(g))}</b>${ed?`<button data-gx="${g.id}" aria-label="Delete goal: ${esc(goalName(g))}">✕</button>`:'<span></span>'}<small>${esc(v.txt)}</small>${b&&ed?`<small class="brk">Changed after ${b.by}. It was: ${esc(b.was.txt)}</small><button class="ack" data-ga="${g.id}">Accept this</button>`:''}</div>`}
+  return`<div class="go1" data-g="${g.id}"><span class="gt1 g-${v.st==='wait'?'na':v.st}">${say(g,v)}</span><b>${esc(goalName(g))}</b>${ed?`<button data-gx="${g.id}" aria-label="Delete goal: ${esc(goalName(g))}">✕</button>`:'<span></span>'}<small>${esc(v.txt)}</small>${ed?rq(g):''}${b&&ed?`<small class="brk">Changed after ${b.by}. It was: ${esc(b.was.txt)}</small><button class="ack" data-ga="${g.id}">Accept this</button>`:''}</div>`}
 // Things that are true right now with the least room to spare, against the most used Pokemon.
 let hintMemo={};
 function hints(s){if(!engine){needEngine();return null}const k=setKey(s)+dataKey();if(hintMemo[s.id]?.k===k)return hintMemo[s.id].v;
@@ -554,21 +620,31 @@ function hints(s){if(!engine){needEngine();return null}const k=setKey(s)+dataKey
   const v=[...pickBest('live').slice(0,2),...plus,...pickBest('ko').slice(0,2),...pickBest('fast').slice(0,2)];hintMemo[s.id]={k,v};return v}
 let draft={}; // the goal being written, per Pokemon
 const uses=a=>a.flatMap(m=>[[m.id,m.name],[m.id+'*2',`${m.name} twice`]]);
+// Everything on the set worth holding it to in a game. Each move or ability is offered once.
+const jobsOf=s=>{const seen=new Set;return['wx','sc','dis','sup','set'].flatMap(t=>ways(s,t).filter(w=>!seen.has(w)&&seen.add(w)).map(w=>({t,mv:w,foe:'',when:'',n:1,fld:'',x:false})))};
+function doForm(s,d,sel){const W=ways(s,d.t),v=check(s,d);
+  return(d.t==='own'?`<label>What has to happen<input data-gt="1" maxlength="120" value="${esc(d.txt||'')}" placeholder="Keep Primarina healthy for the endgame"></label>`:'')
+  +`<div class="two">${W.length?sel('mv','With',W.map(w=>[w,wayName(w)])):''}${aimed(d.mv)?sel('foe','On',[['','Anyone'],...popular().map(q=>[q.o.id,name(q.o)])]):''}${d.t==='own'||W.length?sel('when','When',Object.entries(WHEN).sort((a,b)=>a[0]-b[0])):''}</div>`
+  +(d.t==='own'?'':W.length?`<div class="go1" style="border:0;padding:0"><span class="gt1 g-${v.st}">${say(d,v)}</span><b>${esc(goalName(d))}</b><span></span><small>${esc(v.txt)}</small>${rq(d)}</div>`:'<p class="hint" style="margin:0;font-weight:400">Nothing on this set does that yet. Add a move or ability that does, or pick "Something else".</p>')
+  +`<div class="addr" style="margin:0">${d.t==='own'||W.length?'<button class="go2" data-gs="1">Save goal</button>':''}<button data-gc="1">Cancel</button></div>`}
 function goalBox(s){const has=s.goals||[],d=draft[s.id],same=(a,b)=>a.t===b.t&&a.foe===b.foe&&a.mv===b.mv&&a.n===b.n&&a.fld===b.fld&&a.x===b.x&&(a.my||'')===(b.my||'')&&(a.their||'')===(b.their||'');
+  const jobs=jobsOf(s).map((g,i)=>({g,i})).filter(({g})=>!has.some(x=>x.t===g.t&&x.mv===g.mv));
   let h=has.length?`<div class="gl">${has.map(g=>goalRow(s,g,1)).join('')}</div>`:'';
-  if(d){const f=foeOf(d.foe),mv=d.t==='ko'?s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status'):d.t==='live'?f.mv.map(q=>q[0]):[],sel=(k,l,a)=>`<label>${l}<select data-gk="${k}">${a.map(([v,n])=>`<option value="${esc(v)}"${String(d[k])===String(v)?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`,v=check(s,d);
-    h+=`<div class="gf" style="margin-top:8px"><div class="two">${sel('t','It has to',[['live','Survive'],['ko','KO'],['fast','Outspeed']])}${sel('foe',d.t==='live'?'A hit from':'This Pokémon',popular().map(q=>[q.o.id,name(q.o)]))}
+  const pick=(k,l,a)=>`<label>${l}<select data-gk="${k}">${a.map(([v,n])=>`<option value="${esc(v)}"${String(d[k])===String(v)?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`,what=()=>`<label>It has to<select data-gk="t"><optgroup label="Checked by calcs">${['live','ko','fast'].map(k=>`<option value="${k}"${d.t===k?' selected':''}>${GT[k]}</option>`).join('')}</optgroup><optgroup label="Done in the game">${Object.keys(DO).map(k=>`<option value="${k}"${d.t===k?' selected':''}>${DO[k]}</option>`).join('')}</optgroup></select></label>`;
+  if(d&&DO[d.t])h+=`<div class="gf" style="margin-top:8px">${what()}${doForm(s,d,pick)}</div>`;
+  else if(d){const f=foeOf(d.foe),mv=d.t==='ko'?s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status'):d.t==='live'?f.mv.map(q=>q[0]):[],sel=(k,l,a)=>`<label>${l}<select data-gk="${k}">${a.map(([v,n])=>`<option value="${esc(v)}"${String(d[k])===String(v)?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`,v=check(s,d);
+    h+=`<div class="gf" style="margin-top:8px"><div class="two">${what()}${sel('foe',d.t==='live'?'A hit from':'This Pokémon',popular().map(q=>[q.o.id,name(q.o)]))}
 ${mv.length?sel('mv','Move',[['',d.t==='ko'?'Its strongest':'Anything common'],...mv.map(m=>[m.id,m.name])]):''}${d.t==='fast'?'':sel('n','Hits',[[1,'One hit'],[2,'Two hits']])}
 ${sel('fld','Field',[['',d.t==='fast'?'Nothing up':d.t==='ko'?'Only what it sets':'Only what they set'],...Object.entries(LBL)])}
 ${(q=>q.length?sel('my','You\'ve used',[['','Nothing first'],...q]):'')(uses(s.moves.filter(Boolean).filter(i=>raises(i,s.ability,by[s.id].types)).map(i=>dex.moves.get(i))))}${f.su.length?sel('their','They\'ve used',[['','Nothing first'],...uses(f.su.map(q=>q[0]))]):''}</div>
 <label class="ck"><input type="checkbox" data-gk="x"${d.x?' checked':''}>${{ko:'With Helping Hand',live:'After Intimidate',fast:'In your Tailwind'}[d.t]}</label>
 <div class="go1" style="border:0;padding:0"><span class="gt1 g-${v.st==='wait'?'na':v.st}">${SAY[v.st]||'…'}</span><b>${esc(goalName(d))}</b><span></span><small>${esc(v.txt)}</small></div>
 <div class="addr" style="margin:0"><button class="go2" data-gs="1">Save goal</button><button data-gc="1">Cancel</button></div></div>`}
-  else{const q=hints(s);h+=(q?.length?`<p class="hint" style="margin:10px 0 6px;font-weight:400">True right now, with little room to spare. Tap one to keep it true:</p><div class="gs">${q.map((x,i)=>({x,i})).filter(({x})=>!has.some(g=>same(g,x.g))).map(({x,i})=>`<button data-gh="${i}"><span>${esc(goalName(x.g))}</span><small>${esc(x.v.txt.replace(/^.*: /,'').replace(' Speed against ',' to '))}</small></button>`).join('')}</div>`:q?'':'<p class="hint" style="margin:8px 0">Looking for suggestions…</p>')+'<button class="more" data-gn="1">Write a goal</button>'}
+  else{const q=hints(s);if(jobs.length)h+=`<p class="hint" style="margin:10px 0 6px;font-weight:400">Things this set can do in a game. Tap one to make it a goal:</p><div class="rc">${jobs.map(({g,i})=>`<button data-gj="${i}">${esc(goalName(g))}</button>`).join('')}</div>`;h+=(q?.length?`<p class="hint" style="margin:10px 0 6px;font-weight:400">True right now, with little room to spare. Tap one to keep it true:</p><div class="gs">${q.map((x,i)=>({x,i})).filter(({x})=>!has.some(g=>same(g,x.g))).map(({x,i})=>`<button data-gh="${i}"><span>${esc(goalName(x.g))}</span><small>${esc(x.v.txt.replace(/^.*: /,'').replace(' Speed against ',' to '))}</small></button>`).join('')}</div>`:q?'':'<p class="hint" style="margin:8px 0">Looking for suggestions…</p>')+'<button class="more" data-gn="1">Write a goal</button>'}
   return h}
 function goalPanel(){const T=S.team.filter(Boolean),A=T.flatMap(s=>(s.goals||[]).map(g=>({s,g,v:checked(s,g)}))),n=k=>A.filter(x=>x.v.st===k).length;
-  $('gll').textContent=!A.length?'Pick what each Pokémon has to do, and the app keeps checking it.':n('ok')===A.length?A.length===1?'Your goal holds.':`All ${A.length} goals hold.`:`${n('ok')} of ${A.length} hold.${n('close')?` ${n('close')} close.`:''}${n('bad')?` ${n('bad')} ${n('bad')===1?'fails':'fail'}.`:''}`;
-  $('glh').textContent=!A.length?'For example: survive Garchomp\'s Rock Slide, or outspeed Heatran. Open a Pokémon below to add one.':'Holds means it works against all of their common sets. Close means it depends on the roll or the set.';
+  $('gll').textContent=!A.length?'Pick what each Pokémon has to do, and the app keeps checking that it can.':n('ok')===A.length?A.length===1?'Your goal is good to go.':`All ${A.length} goals are good to go.`:`${n('ok')} of ${A.length} good to go.${n('close')?` ${n('close')} uncertain.`:''}${n('bad')?` ${n('bad')} not working.`:''}`;
+  $('glh').textContent=!A.length?'For example: set Tailwind by turn 2, land Fake Out, or survive Garchomp\'s Rock Slide. Open a Pokémon below to add one.':[A.some(x=>!DO[x.g.t])&&'Holds means it works against all of their common sets. Close means it depends on the roll or the set.',A.some(x=>DO[x.g.t])&&'Ready means the set can do it. Whether it did is a question for after the game.'].filter(Boolean).join(' ');
   const o={bad:0,close:1};$('glb').innerHTML=A.sort((a,b)=>(broken.some(x=>x.g===b.g)-broken.some(x=>x.g===a.g))||(o[a.v.st]??2)-(o[b.v.st]??2)).map(x=>goalRow(x.s,x.g,1).replace('<b>',`<b>${esc(name(by[x.s.id]))}: `)).join('')}
 const grow=e=>{e.style.height='auto';e.style.height=e.scrollHeight+4+'px'},growAll=()=>document.querySelectorAll('#plan textarea').forEach(e=>{if(e.offsetParent)grow(e)});
 // ---- Game plans. Loose on purpose: a name, one or more lineups, and as many titled sections as you want.
@@ -712,15 +788,16 @@ $('plan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(d.ga){delete S.gs[d.ga];views();save()}
   else if(d.gn){draft[s.id]={t:'live',foe:popular()[0].o.id,mv:'',n:1,fld:'',x:false};plan()}
   else if(d.gc){delete draft[s.id];plan()}
-  else if(d.gs){(s.goals||=[]).push({id:gid(),...draft[s.id]});delete draft[s.id];views();save()}
+  else if(d.gj){(s.goals||=[]).push({id:gid(),...jobsOf(s)[d.gj]});views();save()}
+  else if(d.gs){if(draft[s.id].t==='own'&&!draft[s.id].txt?.trim()){toast('Write what has to happen first.',true);return}(s.goals||=[]).push({id:gid(),...draft[s.id]});delete draft[s.id];views();save()}
   else if(d.gh){(s.goals||=[]).push({id:gid(),...hints(s)[d.gh].g});views();save()}
   else if(d.edit)open(s);
   else if(d.r){const now=rolesOf(s).includes(d.r),auto=!!autoRoles(s)[d.r];s.on={...s.on};if(!now===auto)delete s.on[d.r];else s.on[d.r]=!now;plan();save()}
   else if(d.own){s.own=s.own.filter(x=>x!==d.own);if(s.main===d.own)s.main='';plan();save()}});
 $('pcs').addEventListener('submit',e=>{e.preventDefault();const s=planOf(e),v=e.target.querySelector('input').value.trim();if(!v)return;const k=Object.keys(RN).find(k=>RN[k].toLowerCase()===v.toLowerCase());if(k)s.on={...s.on,[k]:true};else if(!(s.own||=[]).includes(v))s.own.push(v);plan();save()});
-$('pcs').addEventListener('input',e=>{const k=e.target.dataset.f,s=planOf(e);if(k&&k!=='main'){s[k]=e.target.value;save()}});
+$('pcs').addEventListener('input',e=>{if(e.target.dataset.gt)draft[planOf(e).id].txt=e.target.value;const k=e.target.dataset.f,s=planOf(e);if(k&&k!=='main'){s[k]=e.target.value;save()}});
 $('gn').onclick=()=>{S.view='plan';S.pv='mons';views();save();$('plan').scrollIntoView()};
-$('pcs').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const s=planOf(e),d=draft[s.id];d[k]=k==='x'?e.target.checked:k==='n'?+e.target.value:e.target.value;if(k==='t'||k==='foe'&&d.t==='live')d.mv='';if(k==='foe')d.their='';if(k==='t'){d.x=false;d.n=1}plan()});
+$('pcs').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const s=planOf(e),d=draft[s.id];d[k]=k==='x'?e.target.checked:k==='n'?+e.target.value:e.target.value;if(k==='t'||k==='foe'&&d.t==='live')d.mv='';if(k==='foe')d.their='';if(k==='t'){d.x=false;d.n=1;d.my=d.their=d.fld='';if(DO[d.t]){d.foe='';d.when||='';d.mv=ways(s,d.t)[0]||''}else{delete d.when;d.foe=by[d.foe]?d.foe:popular()[0].o.id}}if(k==='mv'&&DO[d.t]&&!aimed(d.mv))d.foe='';plan()});
 $('pcs').addEventListener('change',e=>{const k=e.target.dataset.f,s=planOf(e);if(k){s[k]=e.target.value;save();if(k==='main')plan();else setTimeout(()=>{if(!/TEXTAREA|INPUT/.test(document.activeElement?.tagName))plan()})}});
 $('tn').oninput=e=>{S.notes=e.target.value;grow(e.target);save()};
 $('pcs').addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')grow(e.target)});
@@ -799,7 +876,7 @@ function toText(){return S.team.filter(Boolean).map(s=>{const o=by[s.id],b=baseO
 const MARK='=== Roles and notes ===';
 const extras=()=>'\n\n'+MARK+'\n'+JSON.stringify({notes:S.notes||'',fine:S.fine||[],plans:(S.plans||[]).map(({name,lines,secs})=>({name,lines,secs})),mons:S.team.filter(Boolean).map(({id,on,own,main,note,why,goals})=>({id,on,own,main,note,why,goals}))});
 function readExtras(t){const i=t.indexOf(MARK);if(i<0)return[t,null];try{const x=JSON.parse(t.slice(i+MARK.length).trim());return[t.slice(0,i),x&&Array.isArray(x.mons)?x:null]}catch{return[t.slice(0,i),null]}}
-const tidy=m=>({on:Object.fromEntries(Object.entries(m.on||{}).filter(([k,v])=>RN[k]&&typeof v==='boolean')),own:(Array.isArray(m.own)?m.own:[]).map(String).slice(0,20),main:String(m.main||''),note:String(m.note||''),why:String(m.why||''),goals:(Array.isArray(m.goals)?m.goals:[]).filter(g=>g&&GT[g.t]&&by[g.foe]).slice(0,30).map(g=>({id:gid(),t:g.t,foe:g.foe,mv:String(g.mv||''),n:g.n===2?2:1,fld:LBL[g.fld]?g.fld:'',x:!!g.x,my:/^[a-z0-9]+(\*2)?$/.test(g.my||'')?g.my:'',their:/^[a-z0-9]+(\*2)?$/.test(g.their||'')?g.their:''}))});
+const tidy=m=>({on:Object.fromEntries(Object.entries(m.on||{}).filter(([k,v])=>RN[k]&&typeof v==='boolean')),own:(Array.isArray(m.own)?m.own:[]).map(String).slice(0,20),main:String(m.main||''),note:String(m.note||''),why:String(m.why||''),goals:(Array.isArray(m.goals)?m.goals:[]).filter(g=>g&&GT[g.t]&&(DO[g.t]||by[g.foe])).slice(0,30).map(g=>DO[g.t]?{id:gid(),t:g.t,mv:/^([a-z0-9]+|ab:[A-Za-z' -]+)$/.test(g.mv||'')?g.mv:'',foe:by[g.foe]?g.foe:'',when:WHEN[g.when]?String(g.when):'',txt:String(g.txt||'').slice(0,120),n:1,fld:'',x:false}:({id:gid(),t:g.t,foe:g.foe,mv:String(g.mv||''),n:g.n===2?2:1,fld:LBL[g.fld]?g.fld:'',x:!!g.x,my:/^[a-z0-9]+(\*2)?$/.test(g.my||'')?g.my:'',their:/^[a-z0-9]+(\*2)?$/.test(g.their||'')?g.their:''}))});
 function fromText(t){const team=[],bad=[];
   for(const blk of t.replace(/\r/g,'').split(/\n\s*\n/)){const L=blk.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length||/^===/.test(L[0])&&L.length===1)continue;if(/^===/.test(L[0]))L.shift();
     let[h,item]=L[0].split(/\s+@\s+/);h=h.replace(/\s*\((M|F)\)\s*$/,'');const w=/\(([^()]+)\)\s*$/.exec(h),x=dex.species.get((w?w[1]:h).trim());
