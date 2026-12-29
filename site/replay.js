@@ -19,11 +19,11 @@ export const linksIn=text=>[...new Set([...String(text||'').matchAll(/replay\.po
 export function parse(log,no){
   const g={v:VERSION,format:'',gen:0,date:0,rated:false,set:null,turns:0,winner:null,end:'',events:[],sides:{}};
   for(const k of['p1','p2'])g.sides[k]={name:'',rating:null,after:null,size:0,mons:[],special:[]};
-  const nick={p1:{},p2:{}},hp={};let turn=0,mv=null,change='',lastFake=null;
+  const nick={p1:{},p2:{}},hp={};let turn=0,mv=null,change='',lastFake=null,chip=null;const sick={};
   const side=k=>g.sides[k],ev=(k,o)=>{const e={t:turn,k,...o};g.events.push(e);return e};
   const at=ident=>{const m=/^(p[12])[a-c]?: (.*)$/.exec(ident||'');if(!m)return null;const i=nick[m[1]][m[2]];return i===undefined?null:{s:m[1],i}};
   const key=x=>x&&x.s+x.i,same=(a,b)=>!!a&&!!b&&a.s===b.s&&a.i===b.i,num=c=>/^0/.test(c||'')?0:(q=>q?Math.round(100*q[1]/(q[2]||100)):null)(/^(\d+)(?:\/(\d+))?/.exec(c||''));
-  const find=(k,species)=>{const M=side(k).mons,n=no(species);let i=M.findIndex(m=>m.no===n);if(i<0){M.push({species,no:n,order:null,lead:false,items:[],abilities:[],moves:[],fainted:null});i=M.length-1}return i};
+  const find=(k,species)=>{const M=side(k).mons,n=no(species);let i=M.findIndex(m=>m.no===n);if(i<0){M.push({species,no:n,order:null,lead:false,items:[],abilities:[],moves:[],fainted:null,kos:[]});i=M.length-1}return i};
   const mon=x=>x&&side(x.s).mons[x.i],learn=(x,k,v)=>{const m=mon(x);v=plain(v);if(m&&v&&!m[k].includes(v))m[k].push(v)};
   const hit=x=>{if(!mv||!x)return null;return mv.hits.find(h=>same(h,x))||(mv.hits.push({...x,from:hp[key(x)]??100,to:hp[key(x)]??100,n:0}),mv.hits.at(-1))};
   for(const line of log.split('\n')){
@@ -40,8 +40,8 @@ export function parse(log,no){
       if(m.order===null){m.order=side(s).mons.filter(q=>q.order!==null).length;m.lead=turn===0}hp[key(x)]=num(a[2]);if(c!=='replace')ev('switch',{...x,slot,hp:hp[key(x)],by:c==='drag'?'dragged':plain(from)});mv=null}
     else if(c==='move'){if(!who)continue;const m=a[1],t=at(a[2]);if(!/lockedmove|ability: Dancer|Magic Bounce/i.test(from))learn(who,'moves',m);mv=ev('move',{...who,m:idOf(m),name:m,aim:t,hits:[],fail:has('notarget')||has('still')&&!a[2]?'nothing to hit':'',copied:/ability|Magic Bounce/i.test(from)});
       const sp=tag('spread');if(sp)sp.split(',').forEach(q=>{const foe=/^(p[12])([a-c])$/.exec(q);if(!foe)return});if(t&&!same(t,who))hit(t);if(has('miss')&&t)hit(t).res='missed';if(mv.m==='fakeout')lastFake=mv}
-    else if(c==='-damage'||c==='-heal'||c==='-sethp'){if(!who)continue;const b=hp[key(who)]??100,n=num(a[1]);hp[key(who)]=n;if(c==='-damage'){if(mv&&!from){const h=hit(who);h.to=n;h.n++}else ev('chip',{...who,from:b,to:n,by:plain(from)})}else ev('heal',{...who,from:b,to:n,by:plain(from)||mv?.name||''})}
-    else if(c==='faint'){if(who){mon(who).fainted=turn;const by=mv?.hits.some(h=>same(h,who)&&h.to===0)?{s:mv.s,i:mv.i,m:mv.m}:null;ev('faint',{...who,by})}}
+    else if(c==='-damage'||c==='-heal'||c==='-sethp'){if(!who)continue;const b=hp[key(who)]??100,n=num(a[1]);hp[key(who)]=n;if(c==='-damage'){if(mv&&!from){const h=hit(who);h.to=n;h.n++}else{ev('chip',{...who,from:b,to:n,by:plain(from)});chip={...who,by:of&&of.s!==who.s?of:/^(psn|tox|brn)$/.test(from)?sick[key(who)]:null,via:({psn:'poison',tox:'poison',brn:'burn'})[from]||plain(from)}}}else ev('heal',{...who,from:b,to:n,by:plain(from)||mv?.name||''})}
+    else if(c==='faint'){if(who){mon(who).fainted=turn;const by=mv?.hits.some(h=>same(h,who)&&h.to===0)?{s:mv.s,i:mv.i,via:mv.name}:same(chip,who)&&chip.by?{...chip.by,via:chip.via}:null;if(by&&by.s!==who.s)mon(by).kos.push({i:who.i,t:turn,via:by.via});ev('faint',{...who,by})}}
     else if(c==='-miss'){const t=at(a[1]);if(t&&mv)hit(t).res='missed';else if(mv)mv.fail='missed'}
     else if(c==='-immune'){if(mv&&who&&!same(who,mv))hit(who).res='immune'}
     else if(c==='-fail'){if(mv){if(!who||same(who,mv))mv.fail='failed';else hit(who).res||='failed'}}
@@ -49,6 +49,7 @@ export function parse(log,no){
     else if(c==='-block'||c==='-activate'){const w=idOf(plain(a[1]));if(mv&&who&&!same(who,mv)&&(c==='-block'||/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct|maxguard|wideguard|quickguard|matblock|craftyshield)$/.test(w)))hit(who).res='blocked by '+plain(a[1]);else if(c==='-activate'&&/^ability: /.test(a[1]||''))learn(who,'abilities',a[1])}
     else if(c==='-crit'){const h=hit(who);if(h)h.crit=true}
     else if(c==='-supereffective'||c==='-resisted'){const h=hit(who);if(h)h.eff=c==='-resisted'?-1:1}
+    else if(c==='-curestatus'){if(who)delete sick[key(who)]}
     else if(c==='cant'){const why=plain(a[1]);if(who)ev('cant',{...who,why});if(why==='flinch'&&lastFake&&lastFake.t===turn){const h=lastFake.hits.find(h=>same(h,who));if(h)h.flinch=true}}
     else if(c==='-boost'||c==='-unboost'){if(who)ev('boost',{...who,stat:a[1],n:(c==='-boost'?1:-1)*+a[2],by:from?plain(from):mv?.name||change,src:mv?{s:mv.s,i:mv.i}:null})}
     else if(c==='-ability'){learn(who,'abilities',a[1]);change=a[1];if(who)ev('ability',{...who,name:a[1]})}
@@ -56,7 +57,7 @@ export function parse(log,no){
     else if(c==='-weather'){if(has('upkeep'))continue;const w=WX[idOf(a[0])];if(!w){ev('field',{what:'wx',v:'',on:false});continue}const src=of||(mv&&{s:mv.s,i:mv.i});ev('field',{what:'wx',v:w,on:true,...(src||{}),by:plain(from)||mv?.name||''})}
     else if(c==='-fieldstart'||c==='-fieldend'){const w=idOf(plain(a[0])),src=of||(mv&&{s:mv.s,i:mv.i});ev('field',{what:TER[w]?'ter':w==='trickroom'?'tr':w,v:TER[w]||w,on:c==='-fieldstart',...(c==='-fieldstart'?src||{}:{}),by:plain(from)||mv?.name||''})}
     else if(c==='-sidestart'||c==='-sideend'){const s=(a[0]||'').slice(0,2);ev('side',{s,v:idOf(plain(a[1])),on:c==='-sidestart',src:c==='-sidestart'&&mv?{s:mv.s,i:mv.i}:null})}
-    else if(c==='-status'||c==='-start'){if(who)ev(c.slice(1),{...who,v:c==='-start'?plain(a[1]):a[1],src:mv?{s:mv.s,i:mv.i}:null});if(c==='-start'&&a[1]==='Dynamax'&&who)special('dynamax',who,/Gmax/.test(a[2]||'')?'Gigantamax':'')}
+    else if(c==='-status'||c==='-start'){if(c==='-status'&&who){const q=of||(mv&&{s:mv.s,i:mv.i});if(q&&q.s!==who.s)sick[key(who)]={s:q.s,i:q.i}}if(who)ev(c.slice(1),{...who,v:c==='-start'?plain(a[1]):a[1],src:mv?{s:mv.s,i:mv.i}:null});if(c==='-start'&&a[1]==='Dynamax'&&who)special('dynamax',who,/Gmax/.test(a[2]||'')?'Gigantamax':'')}
     else if(c==='detailschange'||c==='-formechange'){if(who)mon(who).now=a[1].split(',')[0]}
     // Every once-per-battle mechanic lands in one list, so new ones only need a line here.
     else if(c==='-mega'){learn(who,'items',a[2]);special('mega',who,mon(who)?.now||'')}
@@ -78,6 +79,9 @@ export function judge(goal,g,my,mine,foe,env){
   if(M.order===null)return{st:'skip',txt:me.size&&me.mons.filter(m=>m.order!==null).length<me.size?'It never came in.':'You didn\'t bring it.'};
   const j=foe===undefined||foe===null?-1:them.mons.findIndex(m=>m.no===foe);
   if(foe!==undefined&&foe!==null){if(j<0)return{st:'skip',txt:'They didn\'t have it.'};if(them.mons[j].order===null)return{st:'skip',txt:'It never came in.'}}
+  if(goal.t==='kos'){const n=goal.n||1,K=M.kos,L=K.map(k=>`${them.mons[k.i].species} on turn ${k.t} (${k.via})`).join(', ');
+    if(K.length>=n)return{st:'yes',txt:`${K.length} ${K.length===1?'KO':'KOs'}: ${L}.`};
+    return{st:g.end&&g.winner===my?'skip':'no',txt:(K.length?`Only ${K.length}: ${L}.`:'No KOs.')+(g.end&&g.winner===my?' They quit before the game played out.':M.fainted!==null?` It fainted on turn ${M.fainted}.`:'')}}
   const isMe=x=>x&&x.s===my&&x.i===i,isFoe=x=>x&&x.s!==my&&(j<0||x.i===j),used=E.filter(e=>e.k==='move'&&isMe(e)),gone=()=>M.fainted!==null?` It fainted on turn ${M.fainted}.`:'';
   const say=(hits,why)=>{const ok=hits.find(h=>!late(h.t));if(ok)return{st:'yes',t:ok.t,txt:`Yes, on ${tn(ok.t)}.`};if(hits.length)return{st:'no',txt:`Too late, on ${tn(hits[0].t)}.`};return{st:'no',txt:why}};
   if(goal.t==='wx'){const ab=goal.mv.startsWith('ab:')?goal.mv.slice(3):'',n=ab||env.move(goal.mv);const up=E.filter(e=>e.k==='field'&&e.on&&(e.what==='wx'||e.what==='ter')&&isMe(e)&&idOf(e.by)===idOf(n));return say(up,ab?`${ab} never set it.${gone()}`:used.some(e=>e.m===goal.mv)?`${n} was used but didn't go up.`:`${n} was never used.${gone()}`)}

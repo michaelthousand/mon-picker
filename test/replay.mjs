@@ -19,6 +19,16 @@ assert.deepEqual(B.sides.p2.special.map(s=>[s.kind,s.to,s.t]),[['tera','Fairy',3
 is(j(B,'p1','Sneasler',null,{t:'dis',mv:'fakeout'}),'no',/blocked by Protect/);is(j(B,'p1','Incineroar','Blaziken',{t:'dis',mv:'fakeout'}),'yes',/turn 3/);is(j(B,'p1','Incineroar','Dragapult',{t:'dis',mv:'fakeout'}),'no',/never on Dragapult/);
 is(j(B,'p1','Garchomp',null,{t:'set',mv:'swordsdance'}),'yes');is(j(B,'p1','Garchomp','Dragapult',{t:'live',mv:'',n:1}),'no');is(j(B,'p1','Incineroar','Ninetales-Alola',{t:'dis',mv:'ab:Intimidate'}),'yes',/turn 2/);is(j(B,'p1','Incineroar','Blaziken',{t:'dis',mv:'ab:Intimidate'}),'no');
 is(j(B,'p1','Sneasler','Blaziken',{t:'live',mv:'closecombat',n:1}),'yes',/did 60%/);is(j(B,'p2','Ninetales-Alola',null,{t:'wx',mv:'ab:Snow Warning',when:'1'}),'yes');is(j(B,'p1','Charizard',null,{t:'wx',mv:'sunnyday'}),'skip');is(j(B,'p1','Garchomp','Ninetales-Alola',{t:'ko',mv:'earthquake',n:1}),'yes');
+is(j(A,'p1','Regidrago',null,{t:'kos',n:1}),'yes',/1 KO: Indeedee-F on turn 1 \(Draco Meteor\)/);is(j(A,'p1','Basculegion',null,{t:'kos',n:3}),'no',/Only 2/);is(j(A,'p1','Heatran',null,{t:'kos',n:1}),'no',/fainted on turn 2/);is(j(A,'p1','Farigiraf',null,{t:'kos',n:1}),'skip');is(j(B,'p1','Incineroar',null,{t:'kos',n:1}),'skip',/They quit/);
+// Every faint in game 1 has an owner, and poison, contact damage and a partner's hit are credited correctly.
+assert.equal(['p1','p2'].flatMap(k=>A.sides[k].mons.flatMap(m=>m.kos)).length,7);
+const C=parse(rd(at('game2.log'),'utf8').replace('|-message|Foe forfeited.',`|-status|p2a: Dragapult|psn|[from] ability: Poison Touch|[of] p1b: Incineroar
+|-damage|p2a: Dragapult|0 fnt|[from] psn
+|faint|p2a: Dragapult
+|move|p2b: Bird|Flare Blitz|p1b: Incineroar
+|-damage|p1b: Incineroar|60/100
+|-damage|p2b: Bird|0 fnt|[from] item: Rocky Helmet|[of] p1b: Incineroar
+|faint|p2b: Bird`),no);is(j(C,'p1','Incineroar',null,{t:'kos',n:2}),'yes',/Dragapult on turn 3 \(poison\), Blaziken on turn 3 \(Rocky Helmet\)/);
 assert.equal(B.events.find(e=>e.k==='move'&&e.m==='fakeout'&&e.t===3).hits[0].flinch,true);
 assert.deepEqual(linksIn('x https://replay.pokemonshowdown.com/gen9championsvgc2026regmd-2735844379 y http://replay.pokemonshowdown.com/gen9championsvgc2026regmdbo3-2735841877-abc12pw?p2'),['gen9championsvgc2026regmd-2735844379','gen9championsvgc2026regmdbo3-2735841877-abc12pw']);
 assert.ok(logFrom(JSON.stringify({log:rd(at('game1.log'),'utf8')})));assert.equal(logFrom('hello'),'');
