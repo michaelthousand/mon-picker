@@ -36,11 +36,15 @@ jobs:
         run: node brings.mjs
         continue-on-error: true
         timeout-minutes: 14
+      - name: Collect tournament top threes
+        run: node events.mjs
+        continue-on-error: true
+        timeout-minutes: 8
       - name: Save changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/meta.json site/calc.js site/brings.json calc/report.txt
+          git add site/meta.json site/calc.js site/brings.json site/events.json calc/report.txt
           git diff --cached --quiet || (git commit -m "Refresh data" && git push)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
