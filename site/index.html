@@ -94,11 +94,11 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .v-win{background:light-dark(#1f6b35,#2f8f4b);color:#fff}.v-shaky{background:light-dark(#f2c81f,#d9b21a);color:#1d1214}.v-lose{background:light-dark(#b3132f,#d42a49);color:#fff}.v-none{color:var(--dim);font-weight:500}
 .md{display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 10px;border-top:1px solid var(--line);padding-top:10px;align-items:center}.md .vd{height:32px}.md p{grid-column:2;color:var(--ink);line-height:1.4}.md p.x{color:var(--dim)}
 .noans{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.noans button{display:flex;align-items:center;gap:6px;padding:2px 12px 2px 4px;background:var(--soft);font-weight:600;font-size:15px}.noans .disc{width:36px;height:36px;font-size:12px}.noans small{color:var(--dim);font-weight:500}
-#tcd>summary{min-height:48px;align-content:center;cursor:pointer}#tcd>div{margin-top:26px}#mb>div:first-child .fr{border-top:0}
+.ck2{display:flex!important;align-items:center;gap:10px;min-height:44px}.ck2 input{width:22px;height:22px;flex:none;accent-color:#b3132f}#tcd>summary{min-height:48px;align-content:center;cursor:pointer}#tcd>div{margin-top:26px}#mb>div:first-child .fr{border-top:0}
 </style>
 <section id="cov" hidden>
 <div><h2>Who beats what</h2><p class="lead" id="ms"></p><p class="hint" id="mi" style="margin-top:6px"></p><div class="noans" id="mn"></div></div>
-<div class="two"><label>Speed control<select id="msp"><option value="">Nobody has any</option><option value="tw">Your Tailwind</option><option value="otw">Their Tailwind</option><option value="tr">Trick Room</option></select></label><label>Show<select id="mf"><option value="all">All of them</option><option value="none">You have no answer</option><option value="one">One answer at most</option></select></label></div>
+<div class="two"><label>Speed control<select id="msp"><option value="">Nobody has any</option><option value="tw">Your Tailwind</option><option value="otw">Their Tailwind</option><option value="tr">Trick Room</option></select></label><label>Show<select id="mf"><option value="all">All of them</option><option value="none">You have no answer</option><option value="one">One answer at most</option></select></label><label class="ck2"><input type="checkbox" id="mti">Their Intimidate</label><label class="ck2"><input type="checkbox" id="mmi">Your Intimidate</label></div>
 <div><div class="keyr" id="mk"><span><i class="v-win"></i>Wins</span><span><i class="v-shaky"></i>Could go either way</span><span><i class="v-lose"></i>Loses</span><span><i style="background:var(--soft)"></i>Neither wins quickly</span></div>
 <div id="mh" class="cg" style="margin-top:12px"></div><div id="mb"></div></div>
 <style>#cov>.two,#cov>div{min-width:0}</style>
@@ -188,7 +188,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 </style>
 <section id="games" hidden>
 <div><label style="display:grid;gap:6px;font-weight:600">Add a Showdown game<textarea id="gin" rows="2" placeholder="Paste a replay link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label><button class="more" id="gad" style="margin-top:8px">Add game</button><p class="hint" id="ger" role="alert" style="margin:8px 0 0"></p></div>
-<div><div class="two" id="gfl"><label>Team<select id="gft"></select></label></div><p class="lead" id="grc" style="margin-top:12px"></p><div id="gls" style="margin-top:10px"></div></div>
+<div><div class="two" id="gfl"><label>Team<select id="gft"></select></label></div><p class="lead" id="grc" style="margin-top:12px"></p><div class="acts" id="gbt" style="margin-top:10px"><button id="grk">Recheck goals</button><button id="gnd"></button></div><div id="gls" style="margin-top:10px"></div></div>
 </section>
 <div id="pickv">
 <div class="tools">
@@ -225,7 +225,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bot
 #pl button{width:100%;text-align:left;display:grid;gap:4px;padding:12px 6px;border-top:1px solid var(--line);border-radius:0}#pl button:disabled{opacity:.5}#pl .warn{color:var(--act)}
 #tray .st{font-weight:600}
 #toast{position:fixed;inset:auto 16px 16px;margin:auto;max-width:400px;background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 8px 4px 16px;display:flex;justify-content:space-between;align-items:center}
-#toast[hidden]{display:none}#toast button{font-weight:600;text-decoration:underline;padding:0 10px}
+#toast[hidden]{display:none}#toast>:first-child{min-width:0;flex:1}#toast button{flex:none;font-weight:600;text-decoration:underline;padding:0 10px}
 </style>
 <dialog id="dlg" aria-labelledby="dn"><div id="sheet"></div></dialog>
 <style>#txb h2{font-size:30px}#txb p{margin:0}#ta{width:100%;height:42dvh;font:15px/1.45 ui-monospace,Menlo,monospace;font-size:16px;color:var(--ink);background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:12px;resize:vertical}</style>
@@ -314,12 +314,22 @@ const allTeams=()=>[...(S.saved||[]).map(q=>({id:q.id,name:q.name,team:q.id===S.
 const bestTeam=(x,k)=>allTeams().map(q=>({q,n:overlap(q.team,x,k)})).filter(z=>z.n>=4).sort((a,b)=>b.n-a.n)[0];
 // Keeps a copy of the goals as they were, so changing a goal later doesn't rewrite old games.
 function tie(x,id){const q=allTeams().find(q=>q.id===id);x.team=q&&id!=='open'?id:'';x.goals=q?q.team.filter(Boolean).flatMap(s=>(s.goals||[]).map(g=>({no:by[s.id].dex,sp:by[s.id].id,g:structuredClone(g)}))):[];x.marks={}}
+// Checks every game against its team's goals as they are now. Answers you gave by hand carry over while that goal still exists.
+const goalKey=q=>JSON.stringify([q.no,q.g.t,q.g.mv||'',q.g.foe||'',q.g.when||'',q.g.n||1,q.g.fld||'',!!q.g.x,q.g.my||'',q.g.their||'',q.g.txt||'']);
+const asks=x=>dex&&x.my&&x.goals.length?goalsOf(x).filter(z=>z.v.st==='ask').length:0;
+let needOnly=null;
+async function recheck(){if(!GAMES?.length)return;if(!dex){toast('Moves are still loading. Try again in a moment.',true);return}
+  last={games:GAMES.map(x=>({x,team:x.team,goals:x.goals,marks:x.marks}))};let done=0,none=0;
+  for(const x of GAMES){if(!x.my){none++;continue}const q=S.saved?.some(q=>q.id===x.team)?x.team:x.none?'':bestTeam(x,x.my)?.q.id||'';if(!q){none++;continue}
+    const old=Object.fromEntries(x.goals.filter(z=>x.marks[z.g.id]).map(z=>[goalKey(z),x.marks[z.g.id]]));tie(x,q);x.goals.forEach(z=>{const m=old[goalKey(z)];if(m)x.marks[z.g.id]=m});done++}
+  await Promise.all(GAMES.map(putG));const n=GAMES.filter(asks).length;needOnly=n?new Set(GAMES.filter(asks).map(x=>x.id)):null;if(n)S.gf='all';games();
+  toast(`Checked ${done} ${done===1?'game':'games'}. ${n?`${n} ${n===1?'needs':'need'} your answer`:'None need your answer'}${none?`. ${none} skipped, no team picked`:''}`)}
 function settle(x,k){x.my=k;const b=bestTeam(x,k);tie(x,b?.q.id)}
 function sideOf(x){const g=readG(x),me=S.me||[],k=['p1','p2'].filter(k=>me.includes(RP.idOf(g.sides[k].name)));if(k.length===1)return k[0];const a=['p1','p2'].map(k=>bestTeam(x,k)?.n||0);return Math.max(...a)>=5&&Math.abs(a[0]-a[1])>=2?a[0]>a[1]?'p1':'p2':''}
 async function addGames(){const v=$('gin').value.trim(),say=h=>$('ger').textContent=h;if(!v||!RP||!D.length||!GAMES)return;const L=RP.linksIn(v),got=[],bad=[];let dup=0,first=null;$('gad').disabled=true;say(L.length>1?`Getting ${L.length} games…`:L.length?'Getting the game…':'');
   for(const id of L){if(GAMES.some(q=>q.id===id)){dup++;first||=id;continue}try{const q=await fetch(`https://replay.pokemonshowdown.com/${id}.json`);if(!q.ok)throw Error(q.status);const j=await q.json(),log=RP.logFrom(j.log);if(!log)throw Error('log');got.push({id,log:RP.slim(log),url:`https://replay.pokemonshowdown.com/${id}`})}catch(e){console.warn(id,e);bad.push(e.message)}}
   if(!L.length){const log=RP.logFrom(v);if(log){const s=RP.slim(log);let h=0;for(const c of s)h=h*31+c.charCodeAt(0)|0;const id='log-'+(h>>>0).toString(36);if(GAMES.some(q=>q.id===id)){dup++;first=id}else got.push({id,log:s,url:''})}}
-  for(const x of got){Object.assign(x,{my:'',team:'',goals:[],marks:{},notes:'',added:Date.now()});const k=sideOf(x);if(k)settle(x,k);GAMES.push(x);await putG(x);first=x.id}
+  for(const x of got){Object.assign(x,{my:'',team:'',goals:[],marks:{},notes:'',added:Date.now()});const k=sideOf(x);if(k)settle(x,k);GAMES.push(x);await putG(x);first=x.id}if(got.length)needOnly=null;
   $('gad').disabled=false;GAMES.sort((a,b)=>(readG(b).date||b.added)-(readG(a).date||a.added));navigator.storage?.persist?.().catch(()=>{});
   say(bad.length?bad.includes('404')?'No replay was found at that link. Check that it was uploaded, then copy the link again.':navigator.onLine===false?'You\'re offline. Try again when you have a connection.':'Showdown didn\'t send that game. Try again in a minute.':!L.length&&!got.length&&!dup?'That isn\'t a replay link. It should start with replay.pokemonshowdown.com.':dup&&!got.length?'You already added that one.':got.length>1?`Added ${got.length} games.`:'');
   if(got.length||dup){$('gin').value='';if(got.length+dup===1){openG.add(first);S.gf='all'}}games();save();if(first&&got.length+dup===1)document.querySelector(`[data-gm="${CSS.escape(first)}"]`)?.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -343,10 +353,11 @@ ${movesBox(x,k2,'What they used')}${movesBox(x,x.my,'What you used')}
 <div class="acts">${x.url?`<button data-gurl="1">Watch replay</button>`:''}<button data-gswap="1">I was ${esc(g.sides[k2].name)}</button><button data-gdel="1">Delete game</button></div></div>`}
 function games(){if(S.area!=='games')return;if(!GAMES||!D.length){$('grc').textContent='Loading your games…';$('gls').innerHTML='';$('gfl').hidden=true;return}
   const f=S.gf||'all',T=(S.saved||[]).filter(q=>GAMES.some(x=>x.team===q.id));$('gfl').hidden=!T.length;$('gft').innerHTML=`<option value="all">All teams</option>${T.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}`;$('gft').value=T.some(q=>q.id===f)?f:'all';
-  const V=GAMES.filter(x=>$('gft').value==='all'||x.team===$('gft').value),w=V.filter(x=>x.my&&readG(x).winner===x.my).length,l=V.filter(x=>x.my&&readG(x).winner===RP.other(x.my)).length;
+  const A=GAMES.filter(asks).length;if(needOnly&&!GAMES.some(x=>needOnly.has(x.id)))needOnly=null;$('gbt').hidden=!GAMES.length;$('gnd').hidden=!A&&!needOnly;$('gnd').textContent=needOnly?'Show all games':`${A} to answer`;
+  const V=GAMES.filter(x=>needOnly?needOnly.has(x.id):$('gft').value==='all'||x.team===$('gft').value),w=V.filter(x=>x.my&&readG(x).winner===x.my).length,l=V.filter(x=>x.my&&readG(x).winner===RP.other(x.my)).length;
   $('grc').textContent=V.length?w+l?`${w} ${w===1?'win':'wins'}, ${l} ${l===1?'loss':'losses'}`:'':'No games yet. On Showdown, upload the replay when a game ends, then paste its link here.';
-  $('gls').innerHTML=V.map(x=>{const g=readG(x),k=x.my?RP.other(x.my):'p2',o=g.sides[k],op=openG.has(x.id),res=!x.my?'?':g.winner===x.my?'Win':g.winner===k?'Loss':'Tie',tm=S.saved?.find(q=>q.id===x.team);
-    return`<div class="gm" data-gm="${esc(x.id)}"><button data-go="1" aria-expanded="${op}"><span class="vd ${res==='Win'?'v-win':res==='Loss'?'v-lose':''}">${res}</span><span><span class="who"><b>${esc(x.my?o.name:`${g.sides.p1.name} vs ${g.sides.p2.name}`)}</b><small>${g.date?new Date(g.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</small></span>${tm||g.set?`<small>${esc([tm?.name,g.set&&`Game ${g.set.n}`].filter(Boolean).join(', '))}</small>`:''}</span><span class="ic">${o.mons.map(m=>`<span class="${m.order===null?'out':''}" title="${esc(nmG(m.species))}">${dscG(m.species)}</span>`).join('')}</span></button>${op?gameBox(x):''}</div>`}).join('');
+  $('gls').innerHTML=V.map(x=>{const g=readG(x),k=x.my?RP.other(x.my):'p2',o=g.sides[k],op=openG.has(x.id),res=!x.my?'?':g.winner===x.my?'Win':g.winner===k?'Loss':'Tie',tm=S.saved?.find(q=>q.id===x.team),na=asks(x);
+    return`<div class="gm" data-gm="${esc(x.id)}"><button data-go="1" aria-expanded="${op}"><span class="vd ${res==='Win'?'v-win':res==='Loss'?'v-lose':''}">${res}</span><span><span class="who"><b>${esc(x.my?o.name:`${g.sides.p1.name} vs ${g.sides.p2.name}`)}</b><small>${g.date?new Date(g.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</small></span>${tm||g.set?`<small>${esc([tm?.name,g.set&&`Game ${g.set.n}`].filter(Boolean).join(', '))}</small>`:''}${na?` <span class="gt1 g-close" style="display:inline-block;padding:0 8px;min-width:0">${na} to answer</span>`:''}</span><span class="ic">${o.mons.map(m=>`<span class="${m.order===null?'out':''}" title="${esc(nmG(m.species))}">${dscG(m.species)}</span>`).join('')}</span></button>${op?gameBox(x):''}</div>`}).join('');
   document.querySelectorAll('.gd textarea').forEach(grow)}
 const hasWork=()=>S.team.some(Boolean)||!!S.notes||!!S.plans?.length;
 const snap=()=>({all:{...Object.fromEntries(PARTS.map(k=>[k,S[k]])),at:S.at,saved:[...(S.saved||[])]}});
@@ -439,7 +450,7 @@ function popular(){
   if(foeKey===meta&&foeMemo?.n===D.length)return foeMemo.r;
   const bs={},use=Object.fromEntries(meta.base),sets=meta.sets||{};D.forEach(o=>bs[o.sid]=o);
   const all=[...meta.base.map(x=>x[0]),...meta.mega].map(k=>bs[k]).filter(Boolean);
-  const r=all.map((o,i)=>{const b=o.mega?D.find(x=>x.dex===o.dex&&!x.mega&&sets[x.sid])||bases(o)[0]:o,x=sets[b.sid]||{},it=x.it||[];
+  const every=all.map((o,i)=>{const b=o.mega?D.find(x=>x.dex===o.dex&&!x.mega&&sets[x.sid])||bases(o)[0]:o,x=sets[b.sid]||{},it=x.it||[];
     const held=it.filter(q=>!isStone(q[0])),own=o.mega&&it.find(q=>{const z=dex.items.get(q[0]).megaStone;return z&&Object.values(z).some(v=>dex.species.get(v).id===o.sid)});
     const mv=(meta.forms?.[o.sid]||x.mv||[]).filter(q=>q[1]>=10).map(q=>[dex.moves.get(q[0]),q[1]]).filter(q=>q[0].exists&&q[0].category!=='Status');
     // Where one species has forms that attack differently, keep the spreads and natures that suit this form's attacks.
@@ -448,10 +459,14 @@ function popular(){
     const spr=suit(x.spr||(x.sp?[[x.sp,x.spp]]:[]),q=>sa?q[0][3]>=q[0][1]:q[0][1]>=q[0][3]),na=suit(x.na||(x.n?[[x.n,x.np]]:[]),q=>{const y=dex.natures.get(q[0]);return y?.minus!==(sa?'spa':'atk')&&y?.plus!==(sa?'atk':'spa')});
     const free=it.length?100-it.filter(q=>isStone(q[0])).reduce((a,q)=>a+q[1],0):100;
     return{o,i,free,known:!!x.sp,spr,mv,all:Object.fromEntries((meta.forms?.[o.sid]||x.mv||[]).map(q=>[dex.moves.get(q[0]).id,q[1]])),su:(meta.forms?.[o.sid]||x.mv||[]).filter(q=>q[1]>=3).map(q=>dex.moves.get(q[0])).filter(m=>m?.exists).map(m=>[m,raises(m.id,o.mega?o.abilities[0]:x.ab,o.types)]).filter(q=>q[1]),split,na,sp:spr[0]?.[0]||[0,0,0,0,0,0],spp:spr[0]?.[1],ab:o.mega||!o.abilities.includes(x.ab)?o.abilities.length===1||o.mega?o.abilities[0]:'':x.ab,
-      its:o.mega?[]:held.filter((q,j)=>j<3||q[1]>=2).slice(0,5),item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}})
+      its:o.mega?[]:held.filter((q,j)=>j<3||q[1]>=2).slice(0,5),item:o.mega?stoneOf(o)?.name||own?.[0]||'':held[0]?.[0]||'',ip:o.mega?null:held[0]?.[1],use:(use[b.sid]||0)*(o.mega?own?own[1]:it.length?0:50:free)/100}}),r=every
     .filter((x,_,q)=>x.o.mega||x.free>=10||!q.some(y=>y.o.mega&&y.o.dex===x.o.dex)) // leaves out base forms that nearly always Mega Evolve
     .sort((a,b)=>b.use-a.use||a.i-b.i);
-  foeKey=meta;foeMemo={n:D.length,r};return r}
+  foeKey=meta;foeMemo={n:D.length,r,all:every};return r}
+// The most common set for a form, or null if there's no usage data for it. Items are left for you to pick.
+function usual(o){if(!dex||!meta?.sets)return null;popular();const f=foeMemo.all.find(x=>x.o===o),b=o.mega?bases(o).find(x=>meta.sets[x.sid])||bases(o)[0]:o,x=meta.sets[b.sid];if(!x&&!f?.known)return null;
+  const ok=moveIds(b),mv=(meta.forms?.[o.sid]||x?.mv||[]).map(q=>dex.moves.get(q[0]).id).filter(m=>m&&ok.includes(m)).slice(0,4),sp=f?.spr[0]?.[0]||x?.spr?.[0]?.[0]||x?.sp,n=f?.na[0]?.[0]||x?.na?.[0]?.[0]||x?.n;if(!mv.length)return null;
+  return{moves:mv,...(n?{nature:n}:{}),...(sp?{sp:Object.fromEntries(ST.map(([k],i)=>[k,sp[i]]))}:{}),...(x?.ab?{ability:o.mega?o.abilities[0]:x.ab,pre:x.ab}:{})}}
 // ---- Matchups. Plays out one of yours against one of theirs with the same numbers as Calcs, both attacking every turn.
 // It runs twice: once with every roll against you, once with every roll for you. If both agree, that's the verdict.
 const TURNS=4,DROPS=['dracometeor','leafstorm','overheat','fleurcannon','psychoboost'],ONCE=['fakeout','firstimpression'],LOCK=['Choice Band','Choice Specs','Choice Scarf'];
@@ -478,7 +493,7 @@ function race(A,B,up,mine){const ka=mine?'hi':'lo',kb=mine?'lo':'hi',am=lean(A.m
   return go(0,{hp:100},{hp:100})}
 const verdict=(A,B,lo,hi)=>{const w=race(A,B,lo,0),b=race(A,B,hi,1);return w===1&&b===1?'win':w===-1&&b===-1?'lose':w===-1&&b===1?'shaky':'even'};
 let mMemo={},openM=new Set;
-function matchups(T){const mode=S.vs?.sp||'',c=S.calc,key=JSON.stringify([T,S.field,mode,c.pick,c.nat,c.itm,meta.date,meta.spreadDate,D.length]);if(mMemo.key===key)return mMemo.r;
+function matchups(T){const mode=S.vs?.sp||'',c=S.calc,key=JSON.stringify([T,S.field,mode,!!S.vs?.ti,!!S.vs?.mi,c.pick,c.nat,c.itm,meta.date,meta.spreadDate,D.length]);if(mMemo.key===key)return mMemo.r;
   const P=T.map(s=>{const o=by[s.id];return{s,o,ab:s.ability,item:s.item,air:airy(o,s.ability,s.item),atk:s.moves.filter(Boolean).map(i=>dex.moves.get(i)).filter(m=>m.category!=='Status')}}),mons={},fields={},arms={};
   const spe=(o,ab,item,s,tw,wx,ter)=>fast(stat('spe',dex.species.get(o.sid).baseStats,s),ab,o.mega?null:item,tw,{wx,ter}).v;
   const r=foesNow().map(f=>{const N=natOf(f)[0],Q=chosen(f)[0],fa={o:f.o,ab:f.ab,item:f.item,air:airy(f.o,f.ab,f.item)},picked=c.pick?.[f.o.id]||c.nat?.[f.o.id]||c.itm?.[f.o.id];
@@ -489,7 +504,7 @@ function matchups(T){const mode=S.vs?.sp||'',c=S.calc,key=JSON.stringify([T,S.fi
       const base=(o,s)=>stat('spe',dex.species.get(o.sid).baseStats,s),pw=SETS[p.ab],fw=SETS[f.ab],both=pw&&fw&&pw[0]===fw[0],slow=both&&base(p.o,p.s)<base(f.o,{nature:N,sp:asSp(Q)});
       const env={wx:S.field.wx,ter:S.field.ter};for(const z of both?[slow?pw:fw]:[pw,fw])if(z)env[z[0]]=z[1];const{wx,ter}=env,fk=wx+'/'+ter;
       const field=fields[fk]??=new engine.Field({gameType:'Doubles',weather:cap(wx),terrain:cap(ter)});
-      const hurtMe=f.ab==='Intimidate',hurtIt=p.ab==='Intimidate',M=mons[i]??={def:mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab})},pm=M[hurtMe]??=mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,boosts:dent(hurtMe,p)},1),fm=fatk[hurtIt]??=mk(dent(hurtIt,fa),1);
+      const hurtMe=!!S.vs?.ti&&f.ab==='Intimidate',hurtIt=!!S.vs?.mi&&p.ab==='Intimidate',M=mons[i]??={def:mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab})},pm=M[hurtMe]??=mon(p.o.sid,{nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,boosts:dent(hurtMe,p)},1),fm=fatk[hurtIt]??=mk(dent(hurtIt,fa),1);
       const ho=(arms[i+fk]??=p.atk.map(m=>arm(p,m,wx,ter))).map(x=>strike(x,pm,fdef,field)),hi=(arms[f.o.id+fk]??=f.mv.map(([m,use])=>({...arm(fa,m,wx,ter),use}))).map(x=>strike(x,fm,M.def,field));
       const A=side(ho,p.ab,p.item,ter,p.air,f.ab,f.item),all=side(hi,f.ab,f.item,ter,fa.air,p.ab,p.item),usual=all.mv.filter(x=>x.use>=30),B={...all,mv:usual.length?usual:[...all.mv].sort((a,b)=>b.use-a.use).slice(0,2)};
       const run=(tw,otw,tr,fs,item,who=B)=>{const me=spe(p.o,p.ab,p.item,p.s,tw,wx,ter),it=spe(f.o,f.ab,item||f.item,fs||{nature:N,sp:asSp(Q)},otw,wx,ter),d=Math.sign(me-it)*(tr?-1:1);return{me,it,v:verdict(A,who,d||-1,d||1)}};
@@ -512,7 +527,7 @@ function tell(f,y,mode){const n=name(y.p.o),t=name(f.o),q=[],tie=y.me===y.it,sp=
   q.push(a?`Your ${a}.`:'You have no attack that hurts it.');q.push(b?`Its ${b}.`:'It has no common attack that hurts you.');
   const pop=(S,who,has)=>{const x=S.mv.filter(x=>x.gone==='Air Balloon').sort((a,b)=>b.hi2-a.hi2)[0];return x?`Any hit pops ${has} Air Balloon, then ${who} ${x.x.m.name} does ${Math.floor(x.lo2)}–${Math.floor(x.hi2)}%.`:''};
   q.push(pr(y.pa,n),pr(y.pb,t),pop(y.pb,'its','your'),pop(y.pa,'your','its'));return q.filter(Boolean).join(' ')}
-function versus(T){const say=h=>{$('ms').innerHTML=h;['mi','mn','mh','mb'].forEach(i=>$(i).innerHTML='');$('mk').hidden=true},V=S.vs||={sp:'',f:'all'};$('msp').value=V.sp;$('mf').value=V.f;
+function versus(T){const say=h=>{$('ms').innerHTML=h;['mi','mn','mh','mb'].forEach(i=>$(i).innerHTML='');$('mk').hidden=true},V=S.vs||={sp:'',f:'all'};$('msp').value=V.sp;$('mf').value=V.f;$('mti').checked=!!V.ti;$('mmi').checked=!!V.mi;
   if(!dex||!meta||!T.length)return say(!dex||!meta?WAIT():'Add Pokémon to your team to see who they beat.');
   if(!engine){if(engineState==='error')return say('The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>');needEngine();return say('Loading matchups…')}
   if(!T.some(s=>s.moves.some(m=>m&&dex.moves.get(m).category!=='Status')))return say('Choose some attacking moves to see your matchups.');
@@ -893,7 +908,7 @@ function sheet(keep){
   (o.mega&&bases(o).length>1?opts('Form before Mega','base',bases(o).map(f=>f.id),b.id,i=>name(by[i])):'')+
   (o.mega?opts('Ability before Mega','pre',b.abilities,cur.pre)+opts('Ability after Mega','ab',o.abilities,cur.ability):opts('Ability','ab',o.abilities,cur.ability))+
   (e.length?`<p class="eff">${e.map(esc).join('<br>')}</p>`:'')+
-  (on?setHTML(o,b):'')+(on&&dex?'<div id="sg"></div>':'')+(on&&dex?`<fieldset><legend>Roles and notes</legend><button data-x="plan" class="wide">${esc([RN[cur.main]||cur.main,...rolesOf(cur).filter(k=>k!==cur.main).map(k=>RN[k])].filter(Boolean).slice(0,4).join(', ')||'Add roles and notes')}</button></fieldset>`:'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':'')+
+  (on?setHTML(o,b):'')+(on&&dex?'<div id="sg"></div>':'')+(on&&dex?`<fieldset><legend>Roles and notes</legend><button data-x="plan" class="wide">${esc([RN[cur.main]||cur.main,...rolesOf(cur).filter(k=>k!==cur.main).map(k=>RN[k])].filter(Boolean).slice(0,4).join(', ')||'Add roles and notes')}</button></fieldset>`:'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':on||!dex?'':`<p class="eff">${cur.moves.some(Boolean)?'Starts with its most common set. Change anything once it\'s added.':'There\'s no usage data for this one, so its set starts blank.'}</p>`)+
   `<div class="act">${on?'<button data-x="rm">Remove</button><button class="go" data-x="close">Done</button>':`<button data-x="close">Cancel</button><button class="go" data-x="ok"${full?' disabled':''}>Add to team</button>`}</div>`;
   if(on&&dex)paint();$('dlg').scrollTop=keep?y:0;
 }
@@ -971,7 +986,7 @@ $('plan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(d.own){s.own=s.own.filter(x=>x!==d.own);if(s.main===d.own)s.main='';plan();save()}});
 $('pcs').addEventListener('submit',e=>{e.preventDefault();const s=planOf(e),v=e.target.querySelector('input').value.trim();if(!v)return;const k=Object.keys(RN).find(k=>RN[k].toLowerCase()===v.toLowerCase());if(k)s.on={...s.on,[k]:true};else if(!(s.own||=[]).includes(v))s.own.push(v);plan();save()});
 $('pcs').addEventListener('input',e=>{if(e.target.dataset.gt)draft[planOf(e).id].txt=e.target.value;const k=e.target.dataset.f,s=planOf(e);if(k&&k!=='main'){s[k]=e.target.value;save()}});
-$('msp').onchange=e=>{S.vs.sp=e.target.value;coverage();save()};$('mf').onchange=e=>{S.vs.f=e.target.value;coverage();save()};
+$('msp').onchange=e=>{S.vs.sp=e.target.value;coverage();save()};$('mti').onchange=e=>{S.vs.ti=e.target.checked;coverage();save()};$('mmi').onchange=e=>{S.vs.mi=e.target.checked;coverage();save()};$('mf').onchange=e=>{S.vs.f=e.target.value;coverage();save()};
 $('gn').onclick=()=>{S.view='plan';S.pv='mons';views();save();$('plan').scrollIntoView()};
 $('pcs').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const s=planOf(e),d=draft[s.id];d[k]=k==='x'?e.target.checked:k==='n'?+e.target.value:e.target.value;if(k==='t'||k==='foe'&&d.t==='live')d.mv='';if(k==='foe')d.their='';if(k==='t'){d.x=false;d.n=1;d.my=d.their=d.fld='';if(DO[d.t]){d.foe='';d.when||='';d.mv=ways(s,d.t)[0]||''}else{delete d.when;d.foe=by[d.foe]?d.foe:popular()[0].o.id}}if(k==='mv'&&DO[d.t]&&!aimed(d.mv))d.foe='';plan()});
 $('pcs').addEventListener('change',e=>{const k=e.target.dataset.f,s=planOf(e);if(k){s[k]=e.target.value;save();if(k==='main')plan();else setTimeout(()=>{if(!/TEXTAREA|INPUT/.test(document.activeElement?.tagName))plan()})}});
@@ -998,7 +1013,7 @@ $('bulk').onchange=e=>{S.calc.bulk=e.target.value;calcs();save()};$('cf').onchan
 $('speed').addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.retry)loadDex();else if(b?.dataset.i)open(S.team[b.dataset.i])});
 $('types').innerHTML=Object.keys(TY).map(t=>`<button data-t="${t}" style="${col(t)}">${t}</button>`).join('');
 $('tray').onclick=e=>{const b=e.target.closest('button');if(!b||!D.length)return;const s=S.team[b.dataset.i];if(s)open(s);else{S.view='pick';views();save();$('q').focus()}};
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,k=slotOf(by[id]);open(k>=0?S.team[k]:{id})};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,k=slotOf(by[id]);open(k>=0?S.team[k]:{id,...usual(by[id])})};
 $('q').oninput=e=>{S.q=e.target.value;list();save()};
 $('kind').onclick=e=>{const k=e.target.dataset.k;if(k){S.kind=k;list();save()}};
 $('types').onclick=e=>{const t=e.target.dataset.t;if(!t)return;S.types=S.types.includes(t)?S.types.filter(x=>x!==t):[...S.types,t].slice(-2);list();save()};
@@ -1008,7 +1023,7 @@ $('dlg').oncancel=e=>{if(pick){e.preventDefault();pick=null;sheet()}};
 $('dlg').onclick=e=>{
   if(e.target===$('dlg'))return $('dlg').close();
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,done=()=>{commit();sheet(1)};
-  if(d.form){cur=toForm(cur,d.form);done()}
+  if(d.form){cur=slotOf(by[cur.id])>=0?toForm(cur,d.form):norm({id:d.form,...usual(by[d.form])});done()}
   else if(d.base){cur=norm({...cur,base:d.base});done()}
   else if(d.pre){cur.pre=d.pre;done()}
   else if(d.ab){cur.ability=d.ab;done()}
@@ -1022,11 +1037,11 @@ $('dlg').onclick=e=>{
   else if(d.x==='zero'){ST.forEach(([k])=>cur.sp[k]=0);paint();commit()}
   else if(d.x==='retry')loadDex();
   else if(d.x==='plan'){planOpen.add(cur.id);$('dlg').close();S.view='plan';S.pv='mons';views();save();document.querySelector(`.pc[data-id="${cur.id}"]`)?.scrollIntoView()}
-  else if(d.x==='ok'){S.team[S.team.indexOf(null)]=structuredClone(cur);all();$('dlg').close()}
+  else if(d.x==='ok'){S.team[S.team.indexOf(null)]=structuredClone(cur);S.q=$('q').value='';S.types=[];S.kind='all';all();$('dlg').close()}
   else if(d.x==='rm'){const k=slotOf(by[cur.id]);last={k,s:S.team[k]};S.team[k]=null;all();toast(`${name(by[last.s.id])} removed`);$('dlg').close()}
   else if(d.x==='close')$('dlg').close();
 };
-$('area').onclick=e=>{const a=e.target.dataset.a;if(!a)return;S.area=a;views();save();scrollTo(0,0)};$('gad').onclick=addGames;$('gft').onchange=e=>{S.gf=e.target.value;games();save()};
+$('area').onclick=e=>{const a=e.target.dataset.a;if(!a)return;S.area=a;views();save();scrollTo(0,0)};$('gad').onclick=addGames;$('grk').onclick=recheck;$('gnd').onclick=()=>{needOnly=needOnly?null:new Set(GAMES.filter(asks).map(x=>x.id));games()};$('gft').onchange=e=>{needOnly=null;S.gf=e.target.value;games();save()};
 $('gin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&/^\s*https?:/.test(e.target.value)){e.preventDefault();addGames()}});
 const gameAt=e=>GAMES.find(x=>x.id===e.target.closest('.gm')?.dataset.gm);let noteT;
 $('gls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,x=gameAt(e);if(!x)return;
@@ -1040,7 +1055,7 @@ $('gls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.gdel){GAMES=GAMES.filter(q=>q!==x);last={game:x};dbDo('readwrite',s=>s.delete(x.id)).catch(console.error);games();toast('Game deleted');return}
   putG(x);games()});
 const open2=u=>window.open(u,'_blank','noopener');
-$('gls').addEventListener('change',e=>{if(e.target.dataset.gt2){const x=gameAt(e);tie(x,e.target.value);putG(x);games()}});
+$('gls').addEventListener('change',e=>{if(e.target.dataset.gt2){const x=gameAt(e);x.none=!e.target.value;tie(x,e.target.value);putG(x);games()}});
 $('gls').addEventListener('input',e=>{if(e.target.dataset.gnt){const x=gameAt(e);x.notes=e.target.value;grow(e.target);clearTimeout(noteT);noteT=setTimeout(()=>putG(x),400)}});
 $('gls').addEventListener('focusout',e=>{const x=e.target.dataset.gnt&&gameAt(e);if(x){clearTimeout(noteT);putG(x)}});
 $('tms').onclick=()=>teams();$('clr').onclick=()=>openTeam()?clearTeam():teams(true);
@@ -1064,7 +1079,7 @@ $('txg').onclick=async()=>{
   const same=team.filter(s=>s&&slotOf(by[s.id])>=0).length;team.forEach(s=>{if(!s)return;const m=ex?ex.mons.find(m=>by[m.id]?.dex===by[s.id].dex):S.team.find(q=>q&&by[q.id].dex===by[s.id].dex);if(m)Object.assign(s,tidy(m))});
   if(ex){S.notes=String(ex.notes||'');S.fine=Array.isArray(ex.fine)?ex.fine.map(String):[];S.plans=(Array.isArray(ex.plans)?ex.plans:[]).slice(0,60).map(tidyPlan)}else if(same<4){S.notes='';S.fine=[];S.plans=[]}
   if(same<4){S.at=null;S.gs={}}S.team=team;all();$('tx').close();toast(bad.length?`Imported. Skipped: ${bad.join(', ')}`:'Team imported')};
-$('undo').onclick=()=>{if(last?.game){const x=last.game;last=null;GAMES.push(x);GAMES.sort((a,b)=>(readG(b).date||b.added)-(readG(a).date||a.added));putG(x);games();$('toast').hidden=true;return}if(last?.plans){S.plans=last.plans;last=null;plan();save();$('toast').hidden=true;return}
+$('undo').onclick=()=>{if(last?.games){last.games.forEach(({x,...o})=>{Object.assign(x,o);putG(x)});last=null;needOnly=null;games();$('toast').hidden=true;return}if(last?.game){const x=last.game;last=null;GAMES.push(x);GAMES.sort((a,b)=>(readG(b).date||b.added)-(readG(a).date||a.added));putG(x);games();$('toast').hidden=true;return}if(last?.plans){S.plans=last.plans;last=null;plan();save();$('toast').hidden=true;return}
 if(last?.all){Object.assign(S,last.all);last=null;all();$('toast').hidden=true;return}if(last&&slotOf(by[last.s.id])<0){const k=S.team[last.k]?S.team.indexOf(null):last.k;if(k>=0){S.team[k]=last.s;all()}}last=null;$('toast').hidden=true};
 function showMeta(){const m=/Reg(?:ulation)?(?: Set)? (M-[A-Z])/.exec(meta.format||'')?.[1]||'M-D',d=new Date(meta.date+'T12:00');
   $('reg').textContent=`Regulation ${m}${m==='M-D'?', through March 3, 2027':''}`;const day=q=>isNaN(q)?'':`, ${q.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}`;$('md').textContent=day(d);$('sd').textContent=meta.spreadDate?day(new Date(meta.spreadDate+'T12:00')):'';
