@@ -46,10 +46,12 @@ export function parse(log,no){
     else if(c==='-immune'){if(mv&&who&&!same(who,mv))hit(who).res='immune'}
     else if(c==='-fail'){if(mv){if(!who||same(who,mv))mv.fail='failed';else hit(who).res||='failed'}}
     else if(c==='-notarget'){if(mv)mv.fail='nothing to hit'}
-    else if(c==='-block'||c==='-activate'){const w=idOf(plain(a[1]));if(mv&&who&&!same(who,mv)&&(c==='-block'||/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct|maxguard|wideguard|quickguard|matblock|craftyshield)$/.test(w)))hit(who).res='blocked by '+plain(a[1]);else if(c==='-activate'&&/^ability: /.test(a[1]||''))learn(who,'abilities',a[1])}
+    else if(c==='-block'||c==='-activate'){const w=idOf(plain(a[1]));if(w==='confusion'&&who)ev('conf',who);if(mv&&who&&!same(who,mv)&&(c==='-block'||/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct|maxguard|wideguard|quickguard|matblock|craftyshield)$/.test(w)))hit(who).res='blocked by '+plain(a[1]);else if(c==='-activate'&&/^ability: /.test(a[1]||''))learn(who,'abilities',a[1])}
     else if(c==='-crit'){const h=hit(who);if(h)h.crit=true}
     else if(c==='-supereffective'||c==='-resisted'){const h=hit(who);if(h)h.eff=c==='-resisted'?-1:1}
-    else if(c==='-curestatus'){if(who)delete sick[key(who)]}
+    else if(c==='-curestatus'){if(who){delete sick[key(who)];ev('cure',{...who,v:a[1]})}}
+    else if(c==='-prepare'){if(who)ev('prep',who)}
+    else if(c==='-hitcount'){const h=mv?.hits.find(h=>same(h,who));if(h)h.cnt=+a[1]}
     else if(c==='cant'){const why=plain(a[1]);if(who)ev('cant',{...who,why});if(why==='flinch'&&lastFake&&lastFake.t===turn){const h=lastFake.hits.find(h=>same(h,who));if(h)h.flinch=true}}
     else if(c==='-boost'||c==='-unboost'){if(who)ev('boost',{...who,stat:a[1],n:(c==='-boost'?1:-1)*+a[2],by:from?plain(from):mv?.name||change,src:mv?{s:mv.s,i:mv.i}:null})}
     else if(c==='-ability'){learn(who,'abilities',a[1]);change=a[1];if(who)ev('ability',{...who,name:a[1]})}
@@ -70,17 +72,48 @@ export function parse(log,no){
   return g}
 // A game typed in by hand (Pokemon Champions). Gives the same record as parse, minus what can't be known: turns, hits and damage.
 // c: {date, res:'w'|'l'|'t', end:'ff' if someone forfeited, name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv,hits:[{m,p,to}]}} (p: percent of full HP, to: who it hit, if given), set:{id:{item,ability,moves,nature}}}
-export function fromForm(c,no){
+export function fromForm(c,no){if(c.tt!==0&&c.turns?.some(t=>t.a.length))return fromTurns(c,no);
   const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],hits:x.hits||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
     return{name:name||'',rating:null,after:null,size:4,mons,special:i<0?[]:[{kind:'mega',i,t:0,to:q.mega}]}};
   const p1=side(c.me,'You'),p2=side(c.them,c.name);for(const[a,b]of[[p1,p2],[p2,p1]])a.mons.forEach(m=>m.hits=m.hits.map(h=>({m:h.m,p:h.p,to:b.mons.findIndex(q=>q.species===h.to)})));
   return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:c.end==='ff'?'forfeit':'',events:[],sides:{p1,p2}}}
+// The same game with its turns typed in. Each turn is {a:[...]}, in the order things happened:
+// {t:'mv',s,k,m,n,c,x,h:[{s,k,p,ko,cr,r,st}]} a move (n: its name, c: 1 for a status move, x: it failed; r: 'miss' | 'block' | 'immune'), {t:'sw',s,k,i,to} a switch (k null and i a slot when
+// filling a gap), {t:'no',s,k,why} couldn't move, {t:'ko',s,k} fainted some other way. s is 'me' or 'them', k a species id.
+const PS={me:'p1',them:'p2'};
+export function walk(c,till=1/0){const W={sl:{},dead:{me:[],them:[]},st:{me:{},them:{}}};for(const s in PS)W.sl[s]=[c[s].four[0]||null,c[s].four[1]||null];(c.turns||[]).slice(0,till).forEach(t=>t.a.forEach(a=>step(W,a)));return W}
+function step(W,a){const gone=(s,k)=>{if(!W.dead[s].includes(k))W.dead[s].push(k);const i=W.sl[s].indexOf(k);if(i>=0)W.sl[s][i]=null};
+  if(a.t==='sw'){const i=a.k?W.sl[a.s].indexOf(a.k):a.i;if(i>=0)W.sl[a.s][i]=a.to}else if(a.t==='ko')gone(a.s,a.k);
+  else if(a.t==='mv'){if(/^(slp|frz)$/.test(W.st[a.s][a.k]))delete W.st[a.s][a.k];a.h.forEach(h=>{if(h.st&&!h.r)W.st[h.s][h.k]=h.st;if(h.ko)gone(h.s,h.k)})}}
+// Written out as a battle log and read back, so typed games get everything replays do
+function fromTurns(c,no){const L=['|player|p1|A','|player|p2|B','|teamsize|p1|4','|teamsize|p2|4'],W=walk({...c,turns:[]}),hp={},at=(s,k)=>`${PS[s]}${'ab'[W.sl[s].indexOf(k)]||''}: ${k}`,H=(s,k)=>hp[s+k]??100;let gaps=0;
+  for(const s in PS)c[s].six.forEach(k=>L.push(`|poke|${PS[s]}|${k}|`));L.push('|start');for(const s in PS)W.sl[s].forEach(k=>k&&L.push(`|switch|${at(s,k)}|${k}|100/100`));
+  const die=(s,k,why)=>{L.push(`|-damage|${at(s,k)}|0 fnt${why||''}`,`|faint|${at(s,k)}`);hp[s+k]=0};
+  c.turns.forEach((t,n)=>{L.push(`|turn|${n+1}`);t.a.forEach(a=>{
+    if(a.t==='sw'){step(W,a);L.push('|',`|switch|${at(a.s,a.to)}|${a.to}|${H(a.s,a.to)}/100`);return}
+    if(a.t==='no')L.push(`|cant|${at(a.s,a.k)}|${a.why}`);
+    else if(a.t==='ko'){L.push('|');die(a.s,a.k,'|[from] other')}
+    else{const me=at(a.s,a.k),st=W.st[a.s][a.k];if(st==='slp'||st==='frz')L.push(`|-curestatus|${me}|${st}|[msg]`);
+      // A hit bigger than what we thought was left means it healed at some point. A KO means it had no more than the hit did.
+      a.h.forEach(h=>{if(h.r||!h.p)return;const b=H(h.s,h.k),v=h.ko?h.p:h.p>=b?Math.min(100,h.p+1):b;if(v!==b){L.push(`|-sethp|${at(h.s,h.k)}|${v}/100`);hp[h.s+h.k]=v}});
+      L.push(`|move|${me}|${a.n||a.m}|${a.h[0]?at(a.h[0].s,a.h[0].k):''}`);if(a.x)L.push(`|-fail|${me}`);
+      else if(a.m==='tailwind')L.push(`|-sidestart|${PS[a.s]}: A|move: Tailwind`);else if(a.m==='trickroom')L.push('|-fieldstart|move: Trick Room');else if(TER[a.m])L.push(`|-fieldstart|move: ${a.m}`);else if(WX[a.m])L.push(`|-weather|${a.m}`);
+      a.h.forEach(h=>{const x=at(h.s,h.k);if(h.r){L.push(h.r==='miss'?`|-miss|${me}|${x}`:h.r==='block'?`|-activate|${x}|move: Protect`:`|-immune|${x}`);return}
+        L.push(`|-hitcount|${x}|1`);if(h.cr)L.push(`|-crit|${x}`);if(h.ko)die(h.s,h.k);else if(h.p){hp[h.s+h.k]=Math.max(1,H(h.s,h.k)-h.p);L.push(`|-damage|${x}|${hp[h.s+h.k]}/100`)}else if(!a.c)gaps++;
+        if(h.st&&!h.ko)L.push(`|-status|${x}|${h.st}`)})}
+    step(W,a)});L.push('|')});
+  if(c.end==='ff')L.push('|-message|A forfeited.');const g=parse(L.join('\n'),no);
+  Object.assign(g,{typed:true,gaps,known:true,format:'Pokemon Champions',date:c.date||0,rated:true,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null});g.sides.p1.name='You';g.sides.p2.name=c.name||'';
+  for(const s in PS){const S=g.sides[PS[s]];c[s].four.forEach(k=>{const m=k&&S.mons.find(m=>m.species===k);if(m&&m.order===null)m.order=S.mons.filter(q=>q.order!==null).length});S.mons.forEach(m=>{const q=c[s].set?.[m.species];if(q)m.sheet=q});
+    if(c[s].mega){const i=S.mons.findIndex(m=>m.no===no(c[s].mega)&&m.order!==null);if(i>=0)S.special.push({kind:'mega',i,t:0,to:c[s].mega})}}
+  return g}
 export const other=s=>s==='p1'?'p2':'p1';
 const landed=h=>!h.res;
 // Did a goal happen? Returns {st:'yes'|'no'|'skip'|'ask', txt}. 'skip' means it never came up.
 // goal: as saved in the app. my: which side. mine and foe: species numbers. dex tells which moves only have a status effect.
 // A goal that counts on fainted allies or hits taken is yours to answer unless it plainly worked: the stacks aren't counted here.
 export function judge(goal,g,my,mine,foe,env){const r=judged(goal,g,my,mine,foe,env);
+  if(g.typed&&(r.st==='no'&&(goal.mv||'').startsWith('ab:')||r.st==='skip'&&g.gaps&&/hit it|hit you/.test(r.txt)))return{st:'ask',txt:'The turns you entered don\'t say.'};
   return goal.pw&&r.st!=='skip'&&!(goal.t==='ko'&&r.st==='yes')?{st:'ask',txt:`${r.txt} The app doesn't know how strong the move was by then.`}:r}
 function judged(goal,g,my,mine,foe,env){
   const me=g.sides[my],them=g.sides[other(my)],i=me.mons.findIndex(m=>m.no===mine),lim=+goal.when||0,tn=t=>t?`turn ${t}`:'the lead',late=t=>lim&&t>lim,E=g.events;
@@ -139,6 +172,48 @@ export function field(g){const R={},at={p1:{},p2:{}},seen={p1:{},p2:{}},all={p1:
     else if(e.k==='chip'&&e.src&&e.src.s!==e.s)hurt(e.s,e.from-e.to);
     else if(e.k==='faint')for(const z in at[e.s])if(at[e.s][z]===e.i)delete at[e.s][z]}
   for(const k of['p1','p2'])R[k].forEach((r,i)=>{if(!r)return;r.on.t=seen[k][i]?.size||0;r.off={f:all[other(k)]-r.on.f,a:all[k]-r.on.a,t:Math.max(0,g.turns-r.on.t)}});return R}
+// ---- Luck: what chance did against what it does on average. Only counts things that win or lose somebody an action: misses, paralysis, sleep,
+// freezing, flinches and confusion. One action is 1. Crits and added effects are tallied but kept apart, since neither is worth a fixed amount.
+// Champions rules: paralysis stops 1 action in 8. Sleep always costs the first action it would have taken, then wakes 1 time in 3 on the second and always by the third.
+// Freezing thaws 1 time in 4 on each of the first two actions and always by the third.
+// env: mv(id) -> {name,acc,phys,crit,sec:[{c,flinch,st}],multi,thaw}, known(side,mon,mega) -> {ab,types,lens (chance it holds Wide Lens),item}
+const CRIT=[0,1/24,1/8,1/2,1],POX=['Poison','Steel'],SAFE={par:['Electric'],brn:['Fire'],frz:['Ice'],psn:POX,tox:POX};
+function chance(m,a,d,f){let p=m.acc;if(p===true||p===undefined||a.ab==='No Guard'||d.ab==='No Guard')return null;const id=m.id;
+  if(['thunder','hurricane'].includes(id)){if(f.wx==='rain')return null;if(f.wx==='sun')p=50}if(id==='blizzard'&&f.wx==='snow'||id==='toxic'&&a.types.includes('Poison'))return null;
+  p=p/100*(a.ab==='Compound Eyes'?1.3:a.ab==='Victory Star'?1.1:a.ab==='Hustle'&&m.phys?.8:1)*(d.ab==='Sand Veil'&&f.wx==='sand'||d.ab==='Snow Cloak'&&f.wx==='snow'?.8:1)*(d.item==='Bright Powder'?.9:1)*(f.grav?5/3:1);
+  const n=Math.max(-6,Math.min(6,f.acc-f.eva));p*=n>=0?(3+n)/3:3/(3-n);return p>=1?null:{p0:p,p1:Math.min(1,p*1.1)}}
+export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},rolls={};let wx='',grav=false,turn=-1,acted=new Set,pend={};
+  const q=e=>Q[e.s][e.i]??={st:'',miss:0,rest:false,acc:0,eva:0,inv:false,conf:false,mega:side(e.s).special.find(z=>z.i===e.i&&z.kind==='mega'&&!z.t)?.to||''},key=e=>e.s+e.i,kn=e=>env.known(e.s,side(e.s).mons[e.i],q(e).mega);
+  const add=(e,kind,p,ok,m='')=>X.push({s:e.s,i:e.i,t:e.t,kind,p,ok,w:1,m});
+  const next=(k,e)=>{for(let j=k+1;j<E.length&&E[j].t===e.t;j++)if(key(E[j])===key(e)&&['move','cant','chip'].includes(E[j].k))return E[j];return null};
+  E.forEach((e,k)=>{if(e.t!==turn){turn=e.t;acted=new Set;pend={}}const z=e.s&&e.i!==undefined?q(e):null;
+    // A flinch chance is settled when its target gets to its action
+    if((e.k==='move'&&!e.copied||e.k==='cant')&&!acted.has(key(e))&&pend[key(e)]){const c=pend[key(e)];if(e.k==='move'||e.why==='flinch'||e.why==='par')add(e,'flinch',1-c.c,e.why!=='flinch',c.m)}
+    if(z?.conf&&['move','cant','chip'].includes(e.k)){z.conf=false;add(e,'conf',2/3,!(e.k==='chip'&&e.by==='confusion'))}
+    if(e.k==='switch'){z.acc=z.eva=0;z.inv=z.conf=false}
+    else if(e.k==='special'){if(e.kind==='mega')z.mega=e.to}
+    else if(e.k==='field'){if(e.what==='wx')wx=e.on?e.v:'';else if(e.what==='gravity')grav=e.on}
+    else if(e.k==='boost'){if(e.stat==='accuracy')z.acc+=e.n;else if(e.stat==='evasion')z.eva+=e.n}
+    else if(e.k==='prep')z.inv=true;else if(e.k==='conf')z.conf=true;
+    else if(e.k==='status'){z.st=e.v;z.miss=0;z.rest=!!e.src&&e.src.s===e.s&&e.src.i===e.i}
+    else if(e.k==='cure'){const n=next(k,e),pr=E[k-1],own=n&&n.k!=='chip'&&!(pr?.k==='itemused'&&key(pr)===key(e));
+      if(own&&e.v==='slp'&&z.st==='slp'&&!z.rest&&z.miss===1)add(e,'slp',1/3,true);if(own&&e.v==='frz'&&z.st==='frz'&&z.miss<2&&!(n.k==='move'&&env.mv(n.m).thaw))add(e,'frz',1/4,true);z.st=''}
+    else if(e.k==='cant'){if(e.why==='par')add(e,'par',7/8,false);else if(e.why==='slp'){if(!z.rest&&z.miss===1)add(e,'slp',1/3,false);z.miss++}else if(e.why==='frz'){if(z.miss<2)add(e,'frz',1/4,false);z.miss++}acted.add(key(e))}
+    else if(e.k==='move'&&!e.copied){if(z.st==='par')add(e,'par',7/8,true);const m={...env.mv(e.m),id:e.m},a=kn(e),T=e.hits.filter(h=>key(h)!==key(e)&&(!h.res||h.res==='missed'));z.inv=false;
+      T.forEach(h=>{const hz=q(h),d=kn(h),ok=!h.res,c=hz.inv?null:chance(m,a,d,{wx,grav,acc:z.acc,eva:hz.eva});
+        if(c){const x={s:e.s,i:e.i,t:e.t,kind:'acc',c,ok,w:1/T.length,m:e.name,to:h,n:ok?m.multi?Math.min(m.multi,h.cnt||h.n||1):1:0,multi:m.multi||0};X.push(x);if(a.lens>0&&a.lens<1)(rolls[key(e)]??=[]).push(x);else x.p=a.lens?c.p1:c.p0}
+        if(!ok||h.s===e.s)return;const hits=h.cnt||h.n||0;
+        if(h.n>0&&m.crit>0&&m.crit<4&&!['Shell Armor','Battle Armor'].includes(d.ab)){const r=CRIT[Math.min(4,m.crit+(a.ab==='Super Luck'?1:0)+(['Scope Lens','Razor Claw'].includes(a.item)?1:0))];if(r<1){crit[e.s].x+=1-(1-r)**hits;if(h.crit)crit[e.s].n++}}
+        if(h.to===0||a.ab==='Sheer Force'||d.ab==='Shield Dust'||d.item==='Covert Cloak')return;const up=a.ab==='Serene Grace'?2:1;
+        m.sec?.forEach(v=>{const r=Math.min(1,v.c*up);if(r>=1)return;if(v.flinch){if(!acted.has(key(h))&&d.ab!=='Inner Focus'){const w=pend[key(h)];pend[key(h)]={c:w?1-(1-w.c)*(1-r):r,m:e.name}}return}
+          if(v.st&&!hz.st&&!SAFE[v.st]?.some(y=>d.types.includes(y))){fx[e.s].x+=r;for(let j=k+1;j<E.length&&!['move','switch'].includes(E[j].k);j++)if(E[j].k==='status'&&key(E[j])===key(h)&&E[j].v===v.st){fx[e.s].n++;break}}})});
+      acted.add(key(e))}});
+  // An unseen Wide Lens: start from how many run it, then weigh how well both stories fit every roll it made this game
+  const lens=[];for(const k in rolls){const R=rolls[k],x=R[0],u=kn(x).lens,fit=v=>R.reduce((a,r)=>{const p=r.c[v];return a*(r.multi&&r.ok?p**r.n*(r.n<r.multi?1-p:1):r.ok?p:1-p)},1),A=u*fit('p1'),B=(1-u)*fit('p0'),w=A+B?A/(A+B):u;R.forEach(r=>{r.v=w});lens.push({s:x.s,i:x.i,was:u,now:w})}
+  const mean=(p,n)=>{let e=0;for(let j=1;j<=n;j++)e+=p**j;return e/n};
+  for(const x of X){if(x.kind==='acc'){const f=v=>x.multi?mean(v,x.multi):v;x.odds=x.v===undefined?x.p:x.v*x.c.p1+(1-x.v)*x.c.p0;x.p=x.v===undefined?f(x.p):x.v*f(x.c.p1)+(1-x.v)*f(x.c.p0);x.got=x.multi?x.n/x.multi:x.ok?1:0}else x.got=x.ok?1:0;x.d=x.w*(x.got-x.p)*(x.s===my?1:-1)}
+  const net=X.reduce((a,x)=>a+x.d,0),sd=Math.sqrt(X.reduce((a,x)=>a+x.w*x.w*x.p*(1-x.p),0));
+  return{net,sd,list:X,crit,fx,lens}}
 // Adds up a list of games. Each is {g, my, early, goals:[{key, name, st}]}. An early forfeit only counts for who was brought and the result; the caller decides which games belong together.
 export function patterns(list){
   const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0});let sets=new Set;
@@ -150,7 +225,7 @@ export function patterns(list){
       if(!g.hand||g.known)f.kn++;if(g.hand){if(m.mv.length)f.mk++;m.mv.forEach(id=>{(f.moves[id]??={id,name:'',used:0,games:0,hits:0,dmg:0,kos:0,stopped:0}).games++});
         // A side's damage counts for a game once any of its hits were entered. Damage taken needs to know who each hit landed on.
         const O=(S===me?them:me).mons.flatMap(q=>q.hits);if(S.mons.some(q=>q.hits.length)){f.dk++;m.hits.forEach(h=>{const q=f.moves[h.m];f.dealt+=h.p;if(q){q.hits++;q.dmg+=h.p}})}
-        if(O.length&&O.every(h=>h.to>=0)){f.tk++;O.forEach(h=>{if(h.to===i)f.taken+=h.p})}return}f.dk++;f.tk++;f.mk++;const z=FL[k][i],w=f.fld??={g:0,on:{f:0,a:0,t:0},off:{f:0,a:0,t:0}};w.g++;for(const q of['on','off'])for(const v of['f','a','t'])w[q][v]+=z[q][v];
+        if(O.length&&O.every(h=>h.to>=0)){f.tk++;O.forEach(h=>{if(h.to===i)f.taken+=h.p})}return}f.mk++;if(!g.gaps){f.dk++;f.tk++;const z=FL[k][i],w=f.fld??={g:0,on:{f:0,a:0,t:0},off:{f:0,a:0,t:0}};w.g++;for(const q of['on','off'])for(const v of['f','a','t'])w[q][v]+=z[q][v]}
       for(const e of g.events){
         if(e.k==='move'){if(e.s===k&&e.i===i&&!e.copied){const q=f.moves[e.m]??={id:e.m,name:e.name,used:0,games:0,hits:0,dmg:0,kos:0,stopped:0};q.name||=e.name;q.used++;if(!seen.has(e.m)){seen.add(e.m);q.games++}
             const H=e.hits.filter(h=>h.s!==k);H.forEach(h=>{if(h.n>0&&!h.res){q.hits++;q.dmg+=h.from-h.to;f.dealt+=h.from-h.to}});if(e.fail||H.length&&H.every(h=>h.res))q.stopped++}

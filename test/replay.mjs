@@ -63,3 +63,33 @@ assert.deepEqual(F.p1[i('Garchomp')],{on:{f:90,a:140,t:2},off:{f:0,a:0,t:0}});as
 assert.deepEqual(F.p2[0].on,{f:140,a:90,t:2});const q=patterns([{g:G,my:'p1'},{g:G,my:'p1',early:true}]).mine.find(m=>m.no===n('Garchomp'));assert.deepEqual([q.fld.g,q.fld.on.f],[1,90]);
 for(const g of[A,B]){const Z=field(g),two=k=>Z[k].filter(Boolean);for(const k of['p1','p2'])for(const r of two(k)){assert.ok(r.on.t>0&&r.on.t<=g.turns);const o=two(k==='p1'?'p2':'p1')[0];assert.equal(r.on.f+r.off.f,o.on.a+o.off.a)}}}
 console.log('replay reader: all checks passed');
+// Luck: a log with every kind of chance in it, scored by hand
+{const {luck,walk}=await import('../site/replay.js');const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} vs ${b}`);
+const MV={hypnosis:{acc:60},protect:{acc:true},closecombat:{acc:100,crit:1},rockslide:{acc:90,crit:1,sec:[{c:.3,flinch:1}]},populationbomb:{acc:90,crit:1,multi:10},thunderwave:{acc:90},rest:{acc:true}};
+const e2=(lens={})=>({mv:id=>({name:id,...MV[id]}),known:(s,m)=>({ab:'',types:[],item:'',lens:lens[m.species]||0})});
+const head=['|player|p1|Me','|player|p2|Foe','|teamsize|p1|4','|teamsize|p2|4','|poke|p1|Garchomp|','|poke|p1|Heatran|','|poke|p2|Rillaboom|','|poke|p2|Maushold|','|start','|switch|p1a: G|Garchomp|100/100','|switch|p1b: H|Heatran|100/100','|switch|p2a: R|Rillaboom|100/100','|switch|p2b: M|Maushold|100/100'],run=(L,env=e2())=>luck(parse([...head,...L].join('\n'),no),'p1',env),kinds=q=>q.list.map(z=>[z.kind,z.s,z.ok,+z.d.toFixed(4)]);
+// Moves, then falls asleep: that turn isn't a lost move. First lost move is certain, the second is 2 in 3, the third can't happen.
+let q=run(['|turn|1','|move|p1a: G|closecombat|p2a: R','|-damage|p2a: R|50/100','|move|p2a: R|hypnosis|p1a: G','|-status|p1a: G|slp|[from] move: hypnosis','|turn|2','|cant|p1a: G|slp','|turn|3','|cant|p1a: G|slp','|turn|4','|-curestatus|p1a: G|slp|[msg]','|move|p1a: G|protect|p1a: G']);
+assert.deepEqual(kinds(q),[['acc','p2',true,-.4],['slp','p1',false,-.3333]]);
+q=run(['|turn|1','|move|p2a: R|hypnosis|p1a: G','|-status|p1a: G|slp','|cant|p1a: G|slp','|turn|2','|-curestatus|p1a: G|slp|[msg]','|move|p1a: G|protect|p1a: G']);assert.deepEqual(kinds(q)[1],['slp','p1',true,.6667]);
+q=run(['|turn|1','|move|p1a: G|rest|p1a: G','|-status|p1a: G|slp|[from] move: Rest','|turn|2','|cant|p1a: G|slp','|turn|3','|cant|p1a: G|slp']);assert.deepEqual(kinds(q),[]);
+q=run(['|turn|1','|-status|p1b: H|par','|move|p1b: H|protect|p1b: H','|turn|2','|cant|p1b: H|par']);assert.deepEqual(kinds(q),[['par','p1',true,.125],['par','p1',false,-.875]]);
+// Spread misses count half each. A flinch only counts if the target hadn't gone yet.
+q=run(['|turn|1','|move|p2a: R|protect|p2a: R','|move|p1a: G|rockslide|p2a: R|[spread] p2b','|-miss|p1a: G|p2a: R','|-damage|p2b: M|60/100','|cant|p2b: M|flinch']);assert.deepEqual(kinds(q),[['acc','p1',false,-.45],['acc','p1',true,.05],['flinch','p2',false,.7]]);
+q=run(['|turn|1','|move|p2b: M|protect|p2b: M','|move|p1a: G|rockslide|p2b: M','|-damage|p2b: M|60/100']);assert.deepEqual(kinds(q).map(z=>z[0]),['acc']);
+// Ten for ten on Population Bomb: 35% without Wide Lens, 90% with. A 30% guess becomes about 53%.
+const ten=Array.from({length:10},(_,i)=>`|-damage|p1a: G|${95-5*i}/100`);q=run(['|turn|1','|move|p2b: M|populationbomb|p1a: G',...ten,'|-hitcount|p1a: G|10'],e2({Maushold:.3}));near(q.lens[0].now,.3*.99**10/(.3*.99**10+.7*.9**10));assert.ok(q.lens[0].now>.52&&q.lens[0].now<.54);assert.ok(q.net<0&&q.net>-.35);
+q=run(['|turn|1','|move|p2b: M|populationbomb|p1a: G',...ten,'|-hitcount|p1a: G|10'],e2({Maushold:1}));near(q.list[0].got,1);assert.ok(q.net>-.06);
+// Protect means no accuracy roll, and nothing is rolled against someone underground
+q=run(['|turn|1','|move|p1a: G|rockslide|p2a: R','|-activate|p2a: R|move: Protect','|-prepare|p2b: M|Dig','|move|p1b: H|rockslide|p2b: M','|-miss|p1b: H|p2b: M']);assert.deepEqual(kinds(q),[]);
+for(const g of[A,B])assert.ok(Number.isFinite(luck(g,'p1',e2()).net));
+// A Champions game typed turn by turn reads like a replay
+const c={date:5,res:'w',end:'ff',name:'R|ed',me:{six:['garchomp','sneasler','incineroar','heatran'],four:['garchomp','sneasler','heatran',null],mega:'',d:{}},them:{six:['kingambit','raichu','rillaboom','pelipper'],four:['raichu','kingambit',null,null],mega:'raichumegay',d:{}},turns:[
+{a:[{t:'mv',s:'me',k:'sneasler',m:'fakeout',n:'Fake Out',h:[{s:'them',k:'raichu',p:12}]},{t:'no',s:'them',k:'raichu',why:'flinch'},{t:'mv',s:'me',k:'garchomp',m:'rockslide',n:'Rock Slide',h:[{s:'them',k:'raichu',r:'miss'},{s:'them',k:'kingambit',p:20,cr:1}]},{t:'mv',s:'them',k:'kingambit',m:'ironhead',n:'Iron Head',h:[{s:'me',k:'garchomp',p:40,st:'par'}]}]},
+{a:[{t:'sw',s:'me',k:'sneasler',to:'heatran'},{t:'mv',s:'me',k:'garchomp',m:'earthquake',n:'Earthquake',h:[{s:'them',k:'raichu',p:95,ko:1},{s:'them',k:'kingambit',p:90,ko:1},{s:'me',k:'heatran',p:60}]},{t:'sw',s:'them',k:null,i:0,to:'rillaboom'}]}]};
+const g=fromForm(c,no),s=k=>g.sides.p1.mons.find(m=>m.no===n(k)),t2=g.sides.p2.mons;assert.deepEqual([g.typed,g.hand,g.turns,g.winner,g.end,g.sides.p2.name,g.gaps],[true,undefined,2,'p1','forfeit','R|ed',0]);assert.deepEqual(s('garchomp').kos.length,2);assert.deepEqual([s('heatran').order,s('heatran').lead,s('incineroar').order],[2,false,null]);assert.equal(t2.filter(m=>m.order!==null).length,3);assert.equal(t2.find(m=>m.species==='kingambit').fainted,2);
+assert.deepEqual(walk(c).sl,{me:['garchomp','heatran'],them:['rillaboom',null]});const f=field(g).p1[g.sides.p1.mons.indexOf(s('garchomp'))];assert.deepEqual(f.on,{f:12+20+95+90,a:40,t:2});
+is(judge({t:'dis',mv:'fakeout'},g,'p1',n('sneasler'),null,env),'yes');is(judge({t:'kos',n:2},g,'p1',n('garchomp'),null,env),'yes');is(judge({t:'dis',mv:'ab:Intimidate'},g,'p1',n('incineroar'),null,env),'skip');is(judge({t:'ko',mv:'earthquake',n:1},g,'p1',n('garchomp'),n('raichu'),env),'skip');
+q=luck(g,'p1',e2());assert.deepEqual(kinds(q).map(z=>z.slice(0,3)),[['acc','p1',false],['acc','p1',true],['flinch','p2',true],['par','p1',true]]);assert.equal(q.crit.p1.n,1);assert.equal(fromForm({...c,tt:0},no).hand,true);
+const W=patterns([{g,my:'p1'}]).mine.find(q=>q.no===n('garchomp'));assert.deepEqual([W.kos,W.dealt,W.fld.g],[2,205,1]);}
+console.log('luck and typed turns: all checks passed');
