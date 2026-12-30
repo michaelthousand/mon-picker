@@ -2,7 +2,7 @@
 // Keeps no names, links or logs: only the six, the order they came in, who Mega Evolved, the result and a rounded rating.
 import {readFile,writeFile} from 'node:fs/promises';
 import {parse,idOf} from './site/replay.js';
-const R=process.env.PS||'https://replay.pokemonshowdown.com',F=new URL('site/brings.json',import.meta.url),HOUR=3600,KEEP=7,PER_HOUR=[[1400,9999,22],[1100,1400,16]],CAP=4,END=Date.now()+(+process.env.MINUTES||9)*6e4,GAP=+(process.env.GAP??120);
+const R=process.env.PS||'https://replay.pokemonshowdown.com',F=new URL('site/brings.json',import.meta.url),HOUR=3600,KEEP=21,PER_HOUR=[[1400,9999,22],[1100,1400,16]],CAP=4,END=Date.now()+(+process.env.MINUTES||9)*6e4,GAP=+(process.env.GAP??120);
 const json=async p=>JSON.parse(await readFile(new URL(p,import.meta.url),'utf8')),D=await json('site/pokemon.json');
 const bot=n=>/(^|[^a-z])bots?([^a-z]|$)|bot$|stockvish/i.test(n)||/[a-z]Bot([^a-z]|$)/.test(n);
 const sid=n=>{for(let s=n;s;s=s.includes('-')?s.slice(0,s.lastIndexOf('-')):''){const o=D.find(o=>o.sid===idOf(s))||D.find(o=>!o.mega&&idOf(o.species)===idOf(s));if(o)return o.mega?idOf(o.species):o.sid}return null};
