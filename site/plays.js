@@ -73,9 +73,9 @@ export function playOut(T,g,b0,acts,env){const out=[];
     if(o.t==='st'){const y=L[0];if(x.g[f+y]||b[f].mons[y].st)return go(b,x,1);const c=copy(b);c[f].mons[y].st=o.st;go(c,x,o.ac);if(o.ac<1)go(b,x,1-o.ac);return}
     if(o.sk&&!left.some(q=>q.k===f&&q.i===L[0]&&q.o.t==='atk'))return go(b,x,1);
     if(o.pr>0&&b.ter==='psychic')return go(b,x,1);
-    let Z=[{c:b,q:1,y:x}];const any=[];
-    for(const y of L){if(x.g[f+y])continue;const h=T.hitOf(b,k,i,o.n,y);if(!h||h.hi<=0)continue;any.push(y);const up=x.h[k+i]?1.5:1,lo=h.lo*up,hi=h.hi*up,N=[];
-      for(const z of Z){const t=z.c[f].mons[y],hp=t.hp/100,d=T.who(z.c,f,y),ko=hi<=hp?0:lo>=hp?1:(hi-hp)/(hi-lo),sash=t.hp===100&&!t.gone?d?.sash||0:0,put=(q,to,ko,gone)=>{if(q<.04)return;const c=copy(z.c),w=c[f].mons[y];w.hp=to;if(gone)w.gone=true;if(ko){w.ko=true;w.b={};c[f].act=c[f].act.filter(j=>j!==y)}else{if(SLOW.test(o.id))bump(w,{spe:-1})}const v={...z.y};if(o.id==='fakeout'&&!ko)v.fl={...v.fl,[f+y]:1};N.push({c,q:z.q*q,y:v})};
+    let Z=[{c:b,q:1,y:x}];const any=[],brk=/^(feint|hyperspacefury|hyperspacehole)$/.test(o.id); // these hit through Protect and break it for everyone after
+    for(const y of L){if(x.g[f+y]&&!brk)continue;const h=T.hitOf(b,k,i,o.n,y);if(!h||h.hi<=0)continue;any.push(y);const up=x.h[k+i]?1.5:1,lo=h.lo*up,hi=h.hi*up,N=[];
+      for(const z of Z){const t=z.c[f].mons[y],hp=t.hp/100,d=T.who(z.c,f,y),ko=hi<=hp?0:lo>=hp?1:(hi-hp)/(hi-lo),sash=t.hp===100&&!t.gone?d?.sash||0:0,put=(q,to,ko,gone)=>{if(q<.04)return;const c=copy(z.c),w=c[f].mons[y];w.hp=to;if(gone)w.gone=true;if(ko){w.ko=true;w.b={};c[f].act=c[f].act.filter(j=>j!==y)}else{if(SLOW.test(o.id))bump(w,{spe:-1})}const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}if(o.id==='fakeout'&&!ko)v.fl={...v.fl,[f+y]:1};N.push({c,q:z.q*q,y:v})};
         const w=t.st==='slp'&&o.id==='wakeupslap'?1:1;put(o.ac*ko*(1-sash)*w,0,true);put(o.ac*ko*sash,1,false,true);put(o.ac*(1-ko),Math.max(1,Math.round(100*(hp-Math.min(hp-.01,(lo+Math.min(hi,hp))/2)))),false);if(o.ac<1)put(1-o.ac,t.hp,false)}
       const s=N.reduce((a,q)=>a+q.q,0)||1,was=Z.reduce((a,q)=>a+q.q,0);N.forEach(q=>q.q*=was/s);Z=N}
     if(DROP[o.id]&&any.length)Z=Z.map(z=>{const c=z.c===b?copy(b):z.c;bump(c[k].mons[i],DROP[o.id]);return{...z,c}});
@@ -95,4 +95,16 @@ export function study(g,S,my,t,env){const s=ready(g,S[t-1]),foe=other(my);s.know
   const sum=(V,L)=>{const w=L.reduce((a,q)=>a+q.p,0),mean=V.reduce((a,v,j)=>a+v*L[j].p,0)/w;let m=0,x=0;for(const j of V.map((_,j)=>j).sort((a,b)=>V[a]-V[b])){const q=Math.min(L[j].p/w,.25-m);if(q<=0)break;x+=q*V[j];m+=q}return{mean,bad:x/m}},same=(a,b)=>a.every((o,j)=>o===b[j]);
   const Lq=Q.slice(0,7);let C=P.map(a=>({a,...sum(ev(a,Lq,true),Lq)})).sort((x,y)=>y.mean+y.bad-x.mean-x.bad),keep=C.slice(0,12);C.slice().sort((x,y)=>y.mean-x.mean).slice(0,4).forEach(q=>keep.includes(q)||keep.push(q));const all=did.every(Boolean);if(all&&!keep.some(q=>same(q.a,did))){const q=C.find(q=>same(q.a,did));if(q)keep.push(q)}
   const R=keep.map(q=>{const V=ev(q.a,Q,false);return{a:q.a,V,...sum(V,Q)}});R.forEach(q=>q.safe=(q.mean+q.bad)/2);const by=k=>[...R].sort((a,b)=>b[k]-a[k]);
-  return{t,me,you,s,now:val({...s,t:s.t},false),safest:by('safe')[0],best:by('mean')[0],list:by('safe'),did:all?R.find(q=>same(q.a,did))||null:null,part:did,replies:Q,likely}}
+  const D=all?R.find(q=>same(q.a,did))||null:null,safest=by('safe')[0],best=by('mean')[0];
+  // What they really did, when everyone on their side got to act: how your play and the others did against exactly that
+  const Of=you.map(i=>T.options(s,foe,i)),fa=you.map((i,j)=>{const a=acted(g,foe,i,t),m=matchOf(a,Of[j],me);return m<0?null:Of[j][m]}),hit=D&&fa.every(Boolean)?q=>ev(q.a,[{r:fa}],false)[0]:null;
+  return{t,me,you,s,now:val({...s,t:s.t},false),safest,best,list:by('safe'),did:D,part:did,replies:Q,likely,real:hit?{did:hit(D),safest:hit(safest),best:hit(best)}:null}}
+// How your play compares. Behind means looking for the best way back instead of the safest play. gap: how much it gave up; read: it beat the pick against what they really did.
+export function verdict(R,now){const behind=now<.4,top=behind?R.best:R.safest,d=R.did;if(!d)return{behind,top};const s=top.safe-d.safe,m=R.best.mean-d.mean,ok=d===top||s<.03&&m<.04||behind&&m<.03;return{behind,top,s,m,ok,gap:behind?m:s,read:!ok&&!!R.real&&R.real.did-R.real[behind?'best':'safest']>.03}}
+// One turn boiled down for the habits list: how it stood, whether it was the safe play, and for each of yours what was safest against what you did
+const sort=o=>o.t==='guard'?'g':o.t==='sw'?'s':'a';
+export function grade(R,now){const v=verdict(R,now);if(!R.did)return null;return{z:v.behind?'b':now>=.6?'a':'e',ok:v.ok?1:0,known:R.real?1:0,read:v.read?1:0,m:v.top.a.map((o,j)=>{const q=R.did.a[j];return[R.me[j],sort(o),sort(q),o.t==='atk'&&q.t==='atk'&&!o.wide&&!q.wide&&o.at!==q.at?1:0]})}}
+// Adds up graded turns: [how often it came up, how often you did it]
+export const HAB={atkG:['g','a'],gAtk:['a','g'],stay:['s','ag'],left:['ag','s'],aim:['a','a']};
+export function tally(L){const T={n:0,ok:0,known:0,read:0,z:{a:[0,0],e:[0,0],b:[0,0]},h:{}};for(const k in HAB)T.h[k]=[0,0,{}];for(const q of L){T.n++;T.ok+=q.ok;T.z[q.z][0]++;T.z[q.z][1]+=q.ok;if(!q.ok){T.known+=q.known;T.read+=q.read}
+    for(const[i,o,d,aim]of q.m)for(const k in HAB){const[w,y]=HAB[k],H=T.h[k];if(!w.includes(o)||k==='aim'&&d!=='a')continue;H[0]++;if(!q.ok&&(k==='aim'?aim:y.includes(d))){H[1]++;H[2][i]=(H[2][i]||0)+1}}}return T}
