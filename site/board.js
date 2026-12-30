@@ -15,7 +15,9 @@ export function maker(env){const{C}=env,G=C.Generations.get(0),K=new Map,DM=new 
   // Average damage of its best move, as a share of the target's full HP
   const best=(a,d,shown,F)=>{const L=[...new Set([...shown,...a.mv])],k=`${a.key}>${d.key}>${L}>${F.k}`;if(DM.has(k))return DM.get(k);let M=L.map(move).filter(Boolean);if(!M.length)M=a.types.map(t=>move(GEN[t]?.[a.ph?0:1]||'')).filter(Boolean);
     let x=0;for(const m of M){try{const[lo,hi]=C.calculate(G,a.p,d.p,m,F).range(),c=/^(fakeout|firstimpression|focuspunch)$/.test(idOf(m.name))?.4:1;x=Math.max(x,c*(lo+hi)/2/d.hp*(m.accuracy&&m.accuracy<100?m.accuracy/100:1))}catch{}}DM.set(k,x);return x};
-  return{mon,best,field}}
+  // One move's range, as shares of the target's full HP
+  const roll=(a,d,n,F)=>{const m=move(n);if(!m)return null;const k=`r${a.key}>${d.key}>${n}>${F.k}`;if(DM.has(k))return DM.get(k);let v=null;try{const[lo,hi]=C.calculate(G,a.p,d.p,m,F).range();v={lo:lo/d.hp,hi:hi/d.hp,pri:m.priority||0,type:m.type}}catch{}DM.set(k,v);return v};
+  return{mon,best,field,roll,move}}
 // Fitted on 3,654 public Reg M-D ladder games (December 2026), then checked on games it hadn't seen: right about 70% of the time overall, and its percentages held up at every level.
 // Things that decide little (who moves first, whether the Mega is used) were tried and left out. The second set grows as Pokemon faint.
 const W={hp:.509,alive:.649,ratio:.628,out:1.098,status:.873,boost:.108,tail:.431,slow:.822,press:.409,match:.187},LATE={press:-.11,match:1.725,slow:.197,boost:.257};
@@ -28,6 +30,7 @@ export function features(g,s,E){const side=k=>{const a=s[k],M=a.mons.map((m,i)=>
   const V={slp:1,frz:1,par:.5,brn:.4,tox:.4,psn:.25},stat=S=>S.up.reduce((q,m)=>q+(V[m.st]||0),0),bst=S=>S.act.reduce((q,m)=>q+Math.max(-3,Math.min(4,(m.c.ph?m.b.atk||0:m.b.spa||0)+.5*((m.b.def||0)+(m.b.spd||0))+.5*(m.b.spe||0))),0),avg=S=>S.up.reduce((q,m)=>q+(m.c?.spe||120),0)/(S.up.length||1);
   return{hp:A.hp-B.hp,alive:A.n-B.n,ratio:(A.hp-B.hp)/(A.hp+B.hp||1),out:A.act.length-B.act.length,status:stat(B)-stat(A),boost:bst(A)-bst(B),tail:(Math.min(3,A.a.tail)-Math.min(3,B.a.tail))/3,slow:s.tr?Math.max(-1,Math.min(1,(avg(B)-avg(A))/60)):0,press:press(A,B)-press(B,A),match:match(A,B)-match(B,A),left:A.n+B.n}}
 // p1's chance to win from here
-export function chance(g,s,E){const f=features(g,s,E),u=(8-f.left)/6;let z=0;for(const k in W)z+=W[k]*f[k];for(const k in LATE)z+=LATE[k]*f[k]*u;return 1/(1+Math.exp(-z))}
+// full: both sides get to send in a replacement, for boards we've changed by hand
+export function chance(g,s,E,full){const f=features(g,s,E),u=(8-f.left)/6;let z=0;if(full)f.out=Math.min(2,(f.left+f.alive)/2)-Math.min(2,(f.left-f.alive)/2);for(const k in W)z+=W[k]*f[k];for(const k in LATE)z+=LATE[k]*f[k]*u;return 1/(1+Math.exp(-z))}
 // Common sets by any form's name. A Mega uses its base form's nature, points and moves.
 export const setsFrom=sets=>n=>sets[idOf(n)]||sets[idOf(n.replace(/-Mega.*$/,''))]||null;
