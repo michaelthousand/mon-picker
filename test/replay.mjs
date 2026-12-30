@@ -1,5 +1,5 @@
 // node test/replay.mjs
-import{readFileSync as rd}from'fs';import assert from'assert';import{field,patterns,parse,fromForm,judge,linksIn,logFrom,slim,idOf}from'../site/replay.js';
+import{readFileSync as rd}from'fs';import assert from'assert';import{ladder,foresee,field,patterns,parse,fromForm,judge,linksIn,logFrom,slim,idOf}from'../site/replay.js';
 const at=p=>new URL(p,import.meta.url),D=JSON.parse(rd(at('../site/pokemon.json')));
 const no=n=>{for(let s=n;s;s=s.includes('-')?s.slice(0,s.lastIndexOf('-')):''){const o=D.find(o=>o.sid===idOf(s))||D.find(o=>idOf(o.species)===idOf(s));if(o)return o.dex}return n};
 const env={move:m=>({fakeout:'Fake Out',tailwind:'Tailwind',heatwave:'Heat Wave',closecombat:'Close Combat',swordsdance:'Swords Dance',earthquake:'Earthquake',icywind:'Icy Wind',sunnyday:'Sunny Day'})[m]||m,prio:m=>({fakeout:3,protect:4,detect:4,helpinghand:5})[m]||0};
@@ -93,3 +93,9 @@ is(judge({t:'dis',mv:'fakeout'},g,'p1',n('sneasler'),null,env),'yes');is(judge({
 q=luck(g,'p1',e2());assert.deepEqual(kinds(q).map(z=>z.slice(0,3)),[['acc','p1',false],['acc','p1',true],['flinch','p2',true],['par','p1',true]]);assert.equal(q.crit.p1.n,1);assert.equal(fromForm({...c,tt:0},no).hand,true);
 const W=patterns([{g,my:'p1'}]).mine.find(q=>q.no===n('garchomp'));assert.deepEqual([W.kos,W.dealt,W.fld.g],[2,205,1]);}
 console.log('luck and typed turns: all checks passed');
+
+// Predictor: chances add up, both sources move it, this team's games move it most, and nothing is counted twice
+{const L=[];for(let i=0;i<40;i++)L.push({m:i%4?['a','b','c','d','e','f']:['c','d','a','b','e','f'],s:4});const C=ladder(L),six=['a','b','c','d','e','f'],top=P=>P.leads[0].k.join(''),P=foresee(six,C),q=(P,k)=>P.mons.find(z=>z.k===k).lead,near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} ${b}`);
+near(P.leads.reduce((a,l)=>a+l.p,0),1);near(P.fours.reduce((a,l)=>a+l.p,0),1);near(P.mons.reduce((a,l)=>a+l.lead,0),2);assert.equal(top(P),'ab');assert.deepEqual(P.leads[0].back,['c','d']);assert.equal(P.mix.lad,1);
+const own=(n,team)=>Array.from({length:n},()=>({m:['e','f','a','b','c','d'],s:4,team})),e=(n,team,tw)=>q(foresee(six,C,own(n,team),tw),'e');assert.ok(e(5,false,1)>q(P,'e'));assert.ok(e(5,true,3)>e(5,false,3));assert.equal(top(foresee(six,C,own(20,true),3)),'ef');near(foresee(six,C,own(4,false),3).leads.find(l=>l.k.join('')==='ef').p,(4+12*P.leads.find(l=>l.k.join('')==='ef').p)/16);
+const g=foresee(six,C,own(4,true).concat(own(12,false)),3).mix;near(g.lad,1/3);near(g.team,1/3);assert.equal(foresee(['a','b','c','d'],C).leads.length,6);console.log('predictor: all checks passed')}

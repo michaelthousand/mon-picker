@@ -239,3 +239,27 @@ export function patterns(list){
     (early?[]:G||[]).forEach(q=>{const f=get(goals,q.key,()=>({key:q.key,name:q.name,yes:rec(),no:rec(),skip:0,ask:0}));if(q.st==='yes'||q.st==='no')add(f[q.st],res);else f[q.st]++})}
   const by=(o,f)=>Object.values(o).sort((a,b)=>f(b)-f(a));
   return{all,sets:sets.size,foes:by(foes,f=>f.seen.n*1000+f.brought.n),leads:by(leads,f=>f.n*1000+f.w),fours:by(fours,f=>f.n*1000+f.w),mine:by(mine,f=>f.brought.n),special:by(special,f=>f.n),goals:Object.values(goals)}}
+// ---- What a team is likely to lead and bring. A record is {m: six ids with the two leads first, s: how many came in}.
+// Step 1 uses only the ladder: how often each Pokemon leads, which pairs go together, and what the same or nearly the same six did.
+// The settings were picked by predicting ladder games it hadn't seen. Step 2 moves that toward your own games, counting each as w ladder-sized votes.
+const lo=p=>Math.log(p/(1-p)),cap=p=>Math.max(.01,Math.min(.99,p)),pk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+export function ladder(L){const M={},P={};for(const x of L){x.m.forEach((k,i)=>{const f=M[k]??={on:0,ld:0,kn:0,br:0};f.on++;if(i<2)f.ld++;if(x.s===4){f.kn++;if(i<4)f.br++}
+  for(let j=i+1;j<x.m.length;j++){const q=P[pk(k,x.m[j])]??={n:0,l:0};q.n++;if(i===0&&j===1)q.l++}})}return{L,M,P}}
+const norm=a=>{const t=a.reduce((x,y)=>x+y,0)||1;return a.map(x=>x/t)},NEAR={6:1,5:.5,4:.1};
+export function foresee(six,C,own=[],tw=1,K=12){const n=six.length,pairs=[],fours=[],f0={on:0,ld:0,kn:0,br:0};
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){pairs.push([a,b]);for(let c=b+1;c<n;c++)for(let d=c+1;d<n;d++)fours.push([a,b,c,d])}
+  const M=six.map(k=>C.M[k]||f0),pl=M.map(f=>(f.ld+1)/(f.on+3)),pb=M.map(f=>(f.br+8/3)/(f.kn+4)),ix=new Map(six.map((k,i)=>[k,i])),pi=(a,b)=>pairs.findIndex(p=>p[0]===Math.min(a,b)&&p[1]===Math.max(a,b)),fi=q=>{const s=[...q].sort((a,b)=>a-b).join();return fours.findIndex(f=>f.join()===s)};
+  let Z=norm(pairs.map(([a,b])=>{const e=pl[a]*pl[b]*.6,q=C.P[pk(six[a],six[b])]||{n:0,l:0};return Math.exp(lo(pl[a])+lo(pl[b]))*(q.l+20*e)/(q.n+20)/e}));
+  // Teams close to this one, as votes for a pair and for a four
+  const votes=(R,wt)=>{const p=pairs.map(()=>0),f=fours.map(()=>0),on=six.map(()=>0),br=six.map(()=>0);let W=0,F=0;for(const x of R){let c=0;for(const k of x.m)if(ix.has(k))c++;const u=(NEAR[c+6-n]||0)*wt(x);if(!u)continue;const q=x.m.map(k=>ix.get(k));
+      if(q[0]!==undefined&&q[1]!==undefined){p[pi(q[0],q[1])]+=u;W+=u}if(x.s===4){q.forEach((i,j)=>{if(i===undefined)return;on[i]+=u;if(j<4)br[i]+=u});if(q.slice(0,4).every(i=>i!==undefined)){f[fi(q.slice(0,4))]+=u;F+=u}}}return{p,f,W,F,on,br}},mix=(z,v,W,k)=>z.map((x,i)=>(v[i]+k*x)/(W+k));
+  const V=votes(C.L,()=>1);Z=mix(Z,V.p,V.W,8);const b1=pb.map((p,i)=>cap((V.br[i]+8*p)/(V.on[i]+8)));let Y=mix(norm(fours.map(q=>Math.exp(q.reduce((a,i)=>a+lo(b1[i]),0)))),V.f,V.F,8);
+  // Your games: first how each of these Pokemon was used against you, then any near-identical teams
+  const wt=x=>x.team?tw:1,A=six.map(()=>({a:0,t:0,on:0,ld:0,kn:0,br:0}));for(const x of own){const near=NEAR[x.m.filter(k=>ix.has(k)).length+6-n]||0;x.m.forEach((k,j)=>{const i=ix.get(k);if(i===undefined)return;const q=A[i];q[x.team?'t':'a']+=wt(x);
+    const u=wt(x)*(1-near);q.on+=u;if(j<2)q.ld+=u;if(x.s===4){q.kn+=u;if(j<4)q.br+=u}})}
+  if(own.length){const m=marg(Z,pairs,n),g=marg(Y,fours,n),sl=A.map((q,i)=>lo(cap((q.ld+K*m[i])/(q.on+K)))-lo(cap(m[i]))),sb=A.map((q,i)=>lo(cap((q.br+K*g[i])/(q.kn+K)))-lo(cap(g[i])));
+    Z=norm(Z.map((z,k)=>z*Math.exp(sl[pairs[k][0]]+sl[pairs[k][1]])));Y=norm(Y.map((z,k)=>z*Math.exp(fours[k].reduce((a,i)=>a+sb[i],0))));const v=votes(own,wt);Z=mix(Z,v.p,v.W,K);Y=mix(Y,v.f,v.F,K)}
+  const ml=marg(Z,pairs,n),mb=marg(Y,fours,n),a=A.reduce((s,q)=>s+q.a,0)/n,t=A.reduce((s,q)=>s+q.t,0)/n,by=f=>(x,y)=>f(y)-f(x);
+  return{leads:pairs.map((q,k)=>{const best=fours.map((f,i)=>({f,p:Y[i]})).filter(z=>q.every(i=>z.f.includes(i))).sort(by(z=>z.p))[0];return{k:q.map(i=>six[i]),p:Z[k],back:best?best.f.filter(i=>!q.includes(i)).map(i=>six[i]):null}}).sort(by(z=>z.p)),
+    fours:fours.map((q,k)=>({k:q.map(i=>six[i]),p:Y[k]})).sort(by(z=>z.p)),mons:six.map((k,i)=>({k,lead:ml[i],bring:Math.max(mb[i],ml[i])})).sort(by(z=>z.bring)),mix:{lad:K/(K+a+t),all:a/(K+a+t),team:t/(K+a+t)}}}
+const marg=(Z,S,n)=>{const o=Array(n).fill(0);S.forEach((q,k)=>q.forEach(i=>o[i]+=Z[k]));return o};
