@@ -8,7 +8,7 @@ const LIM=.05;
 // How often a move really KOed in 3,700 ladder games, by how far its lowest roll cleared the target's HP. Close calls fail too often to count.
 const sure=(over,known)=>known?over>=1.7?.97:over>=1.35?.92:over>=1.15?.86:0:over>=1.7?.93:0;
 // env: E their side's evaluator (common sets), M yours (your saved sets where there are any), moves(i) your moves by name or [], scarf(i), acc(move id) 0 to 1, sash(species) share running Focus Sash
-export function review(g,my,env){const{E,M}=env,S=timeline(g),foe=other(my),out=[],me=g.sides[my],them=g.sides[foe],my1=my==='p1',win=(s,full)=>{const p=chance(g,s,E,full);return my1?p:1-p};
+export function review(g,my,env){const{E,M}=env,S=timeline(g),foe=other(my),out=[],me=g.sides[my],them=g.sides[foe],my1=my==='p1',win=(s,full)=>{const p=chance(g,s,env.S||E,full);return my1?p:1-p};
   const V=S.map(s=>win(s)),nm=(k,i,s)=>s[k].mons[i].mega||g.sides[k].mons[i].species;
   const cp=s=>({...s,p1:{...s.p1,act:[...s.p1.act],mons:s.p1.mons.map(m=>({...m}))},p2:{...s.p2,act:[...s.p2.act],mons:s.p2.mons.map(m=>({...m}))}});
   for(let t=1;t<=g.turns&&t<S.length;t++){const s=S[t-1],T=g.events.filter(e=>e.t===t),end=S[t],now=win(end,true),last=t===g.turns&&(!me.mons.some((m,i)=>!end[my].mons[i].ko)||!T.length);if(!T.length)continue;

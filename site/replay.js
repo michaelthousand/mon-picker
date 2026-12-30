@@ -267,12 +267,12 @@ const marg=(Z,S,n)=>{const o=Array(n).fill(0);S.forEach((q,k)=>q.forEach(i=>o[i]
 // ---- The board as each turn begins. snaps[0] is the leads, snaps[t] is after turn t, once anyone who fainted has been replaced.
 // Each side: mons by index with hp, status, stat changes, whether it's out or fainted, plus turns left on Tailwind and screens.
 export function timeline(g){const S={p1:{on:{},m:{},tail:0,ref:0,ls:0,veil:0},p2:{on:{},m:{},tail:0,ref:0,ls:0,veil:0}},F={wx:'',ter:'',tr:0},out=[];
-  for(const k in S)g.sides[k].mons.forEach((m,i)=>S[k].m[i]={hp:100,st:'',b:{},seen:false,ko:false,mega:'',gone:false,first:0,mv:[]});
+  for(const k in S)g.sides[k].mons.forEach((m,i)=>S[k].m[i]={hp:100,st:'',b:{},seen:false,ko:false,mega:'',gone:false,first:0,gd:-1,mv:[]});
   const LEN={tailwind:['tail',4],reflect:['ref',5],lightscreen:['ls',5],auroraveil:['veil',5]},put=(e,hp)=>{const m=S[e.s]?.m[e.i];if(m&&hp!==null&&hp!==undefined)m.hp=hp};
   const shot=t=>{const left=e=>e?Math.max(1,e-t):0,one=k=>{const a=S[k],act=Object.values(a.on).filter(i=>i!==null&&!a.m[i].ko);return{act:act.slice(),mons:g.sides[k].mons.map((_,i)=>({...a.m[i],b:{...a.m[i].b},mv:[...a.m[i].mv]})),size:g.sides[k].size||4,tail:left(a.tail),ref:left(a.ref),ls:left(a.ls),veil:left(a.veil)}};out.push({t,wx:F.wx,ter:F.ter,tr:left(F.tr),p1:one('p1'),p2:one('p2')})};
   let t=0;for(const e of g.events){while(e.t>t){shot(t);t++}const m=e.i!==undefined&&S[e.s]?.m[e.i];
     if(e.k==='switch'){const a=S[e.s],was=a.on[e.slot];if(was!==undefined&&was!==null)a.m[was].b={};a.on[e.slot]=e.i;m.seen=true;m.b={};m.first=e.t+1;if(e.hp!==null)m.hp=e.hp}
-    else if(e.k==='move'){if(!e.copied&&e.name!=='Struggle'&&!m.mv.includes(e.name))m.mv.push(e.name);e.hits.forEach(h=>{if(h.n>0)put(h,h.to)})}else if(e.k==='chip'||e.k==='heal')put(e,e.to);
+    else if(e.k==='move'){if(!e.copied&&e.name!=='Struggle'&&!m.mv.includes(e.name))m.mv.push(e.name);if(/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct)$/.test(e.m)&&!e.fail)m.gd=e.t;e.hits.forEach(h=>{if(h.n>0)put(h,h.to)})}else if(e.k==='chip'||e.k==='heal')put(e,e.to);
     else if(e.k==='faint'){m.ko=true;m.hp=0;m.b={};const a=S[e.s];for(const s in a.on)if(a.on[s]===e.i)a.on[s]=null}
     else if(e.k==='status')m.st=e.v;else if(e.k==='cure')m.st='';else if(e.k==='boost')m.b[e.stat]=Math.max(-6,Math.min(6,(m.b[e.stat]||0)+e.n));else if(e.k==='setb')m.b[e.stat]=e.n;
     else if(e.k==='clear'){if(e.all)for(const k in S)Object.values(S[k].m).forEach(x=>x.b={});else if(m)m.b={}}
