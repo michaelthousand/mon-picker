@@ -4,9 +4,14 @@ import{idOf}from'./replay.js';
 const GEN={Normal:['Double-Edge','Hyper Voice'],Fire:['Flare Blitz','Flamethrower'],Water:['Liquidation','Surf'],Electric:['Wild Charge','Thunderbolt'],Grass:['Wood Hammer','Energy Ball'],Ice:['Icicle Crash','Ice Beam'],Fighting:['Close Combat','Aura Sphere'],Poison:['Poison Jab','Sludge Bomb'],Ground:['Earthquake','Earth Power'],Flying:['Brave Bird','Air Slash'],Psychic:['Zen Headbutt','Psychic'],Bug:['Leech Life','Bug Buzz'],Rock:['Rock Slide','Power Gem'],Ghost:['Shadow Claw','Shadow Ball'],Dragon:['Dragon Claw','Dragon Pulse'],Dark:['Crunch','Dark Pulse'],Steel:['Iron Head','Flash Cannon'],Fairy:['Play Rough','Moonblast']};
 const WX={sun:'Sun',rain:'Rain',sand:'Sand',snow:'Snow'},TER={electric:'Electric',grassy:'Grassy',psychic:'Psychic',misty:'Misty'},ST=['hp','atk','def','spa','spd','spe'],mult=n=>n>=0?(2+n)/2:2/(2-n);
 export function maker(env){const{C}=env,G=C.Generations.get(0),K=new Map,DM=new Map;
+  // Species with two Megas share one common set. When it turned into the rarer one, lean that set toward what that form does.
+  const SM=new Map,setOf=name=>{if(SM.has(name))return SM.get(name);let u=env.set(name);const form=name.match(/-Mega(?:-([XYZ]))?$/),st=form&&(u?.it||[]).filter(q=>/ite( [XYZ])?$/.test(q[0])&&q[0]!=='Eviolite'),end=n=>n.match(/ ([XYZ])$/)?.[1]||'',sp=form&&G.species.get(idOf(name));
+    if(st?.length&&sp&&end(st[0][0])!==(form[1]||'')){const ph=sp.baseStats.atk>=sp.baseStats.spa,i=ph?1:3,has=st.find(q=>end(q[0])===(form[1]||'')),sh=Math.max(.05,(has?.[1]||0)/100),want=ph?'Physical':'Special',
+      mv=(u.mv||[]).map(([n,v])=>{const m=move(n);return[n,!m||/^(fakeout|feint)$/.test(idOf(n))?v:Math.round(10*(m.category===want?Math.min(90,v/sh):v*.15))/10]}).sort((a,b)=>b[1]-a[1]),k=(u.spr||[]).find(q=>q[0][i]>=20&&!q[0][4-i]);
+      u={...u,n:ph?'Jolly':'Timid',sp:k?k[0]:ph?[2,32,0,0,0,32]:[2,0,0,32,0,32],it:has?[has]:u.it,mv}}SM.set(name,u);return u};
   // A Pokemon with its common set. Without one: full Speed and its better attacking stat, and plain moves of its own types.
   const mon=(name,item,b)=>{const key=`${env.tag||''}${name}|${item}|${ST.map(s=>b[s]||0)}`;if(K.has(key))return K.get(key);const sp=G.species.get(idOf(name));let v=null;
-    if(sp){const u=env.set(name),B=sp.baseStats,ph=B.atk>=B.spa,evs=u?Object.fromEntries(ST.map((s,i)=>[s,u.sp[i]])):{hp:2,[ph?'atk':'spa']:32,spe:32},it=item?(u?.it?.[0]?.[0]||''):'',mega=/-Mega/.test(sp.name);
+    if(sp){const u=setOf(name),B=sp.baseStats,ph=B.atk>=B.spa,evs=u?Object.fromEntries(ST.map((s,i)=>[s,u.sp[i]])):{hp:2,[ph?'atk':'spa']:32,spe:32},it=item?(u?.it?.[0]?.[0]||''):'',mega=/-Mega/.test(sp.name);
       const p=new C.Pokemon(G,sp.name,{level:50,nature:u?.n||(ph?'Jolly':'Timid'),evs,ability:mega?undefined:u?.ab||undefined,item:it&&G.items.get(idOf(it))&&!/ite( [XYZ])?$/.test(it)?it:undefined,boosts:{atk:b.atk||0,def:b.def||0,spa:b.spa||0,spd:b.spd||0}});
       v={p,key,hp:p.maxHP(),spe:p.rawStats.spe*mult(b.spe||0),types:sp.types,ph,mv:u?(u.mv||[]).filter(q=>q[1]>=30).map(q=>q[0]):(env.seen?.(name)||[]),sash:item?(u?.it?.find(q=>q[0]==='Focus Sash')?.[1]||0)/100:0,band:u?.it?.[0]?.[0]==='Choice Scarf'?1.5:1}}
     K.set(key,v);return v};
@@ -18,13 +23,13 @@ export function maker(env){const{C}=env,G=C.Generations.get(0),K=new Map,DM=new 
   // One move's range, as shares of the target's full HP
   const roll=(a,d,n,F)=>{const m=move(n);if(!m)return null;const k=`r${a.key}>${d.key}>${n}>${F.k}`;if(DM.has(k))return DM.get(k);let v=null;try{const[lo,hi]=C.calculate(G,a.p,d.p,m,F).range();v={lo:lo/d.hp,hi:hi/d.hp,pri:m.priority||0,type:m.type}}catch{}DM.set(k,v);return v};
   // What one Pokemon could do to each of the two across from it: its best move, its best priority move, its best spread move, and Fake Out if it's fresh
-  const acc=n=>env.acc?env.acc(idOf(n)):1,plans=(a,Y,shown,F,ter,fresh)=>{const L=[...new Set([...shown,...a.mv])].filter(move),N=L.length?L:a.types.map(t=>GEN[t]?.[a.ph?0:1]).filter(Boolean),out=[];
-    const val=(n,y)=>{const q=roll(a,y.c,n,F);return q?{...q,ac:acc(n)}:null},bestOf=(ns,y)=>{let b=null;for(const n of ns){const q=val(n,y);if(q&&q.hi>0&&(!b||(q.lo+q.hi)*q.ac>(b.lo+b.hi)*b.ac))b={...q,n}}return b};
+  const acc=(n,a,d,wx)=>{const id=idOf(n),x=a?.p.ability;if(x==='No Guard'||d?.p.ability==='No Guard'||/^(rain|Rain)$/.test(wx)&&/^(thunder|hurricane|bleakwindstorm|wildboltstorm|sandsearstorm)$/.test(id)||/^(snow|Snow)$/.test(wx)&&id==='blizzard')return 1;const v=env.acc?env.acc(id):1;return Math.min(1,v*(x==='Compound Eyes'?1.3:x==='Hustle'&&v<1&&move(n)?.category==='Physical'?.8:1))},plans=(a,Y,shown,F,ter,fresh)=>{const L=[...new Set([...shown,...a.mv])].filter(move),N=L.length?L:a.types.map(t=>GEN[t]?.[a.ph?0:1]).filter(Boolean),out=[];
+    const val=(n,y)=>{const q=roll(a,y.c,n,F);return q?{...q,ac:acc(n,a,y.c,F.weather)}:null},bestOf=(ns,y)=>{let b=null;for(const n of ns){const q=val(n,y);if(q&&q.hi>0&&(!b||(q.lo+q.hi)*q.ac>(b.lo+b.hi)*b.ac))b={...q,n}}return b};
     const pri=n=>move(n).priority+(idOf(n)==='grassyglide'&&ter==='grassy'?1:0)-(idOf(n)==='grassyglide'&&move(n).priority>0?1:0),plain=N.filter(n=>!/^(fakeout|firstimpression|focuspunch|futuresight|doomdesire)$/.test(idOf(n))),up=ter==='psychic'?[]:plain.filter(n=>pri(n)>0),wide=plain.filter(n=>/^allAdjacent/.test(move(n).target)&&!/^(explosion|selfdestruct|mistyexplosion)$/.test(idOf(n)));
     Y.forEach((y,j)=>{const b=bestOf(plain.filter(n=>pri(n)<=0),y),p=bestOf(up,y);if(b)out.push({pr:pri(b.n),h:[[j,b.lo,b.hi,b.ac]]});if(p)out.push({pr:pri(p.n),h:[[j,p.lo,p.hi,p.ac]],suck:/^(suckerpunch|thunderclap)$/.test(idOf(p.n))});
       if(fresh&&ter!=='psychic'&&N.some(n=>idOf(n)==='fakeout')&&!y.c.types.includes('Ghost')){const q=val('Fake Out',y);if(q)out.push({pr:3,h:[[j,q.lo,q.hi,1]],fl:true})}});
     if(Y.length>1){let b=null;for(const n of wide){const h=Y.map((y,j)=>{const q=val(n,y);return[j,q?.lo||0,q?.hi||0,q?.ac||1]}),v=h.reduce((x,q)=>x+Math.min(1,q[2])*q[3],0);if(!b||v>b.v)b={v,h,pr:pri(n)}}if(b)out.push(b)}return out.length?out:[{pr:0,h:[]}]};
-  return{mon,best,field,roll,move,plans}}
+  return{mon,best,field,roll,move,plans,setOf,acc}}
 // Fitted on 3,654 public Reg M-D ladder games (December 2026), then checked on games it hadn't seen: right about 70% of the time overall, and its percentages held up at every level.
 // th and tk come from tempo(): the HP and KOs the next turn should bring. The second set grows as Pokemon faint.
 const W={hp:.524,alive:.42,ratio:.149,out:.421,status:.818,boost:.099,tail:.261,slow:.697,match:.542,th:.106,tk:.061},LATE={match:.971,boost:.255,th:.226,tk:.503,alive:.787,hp:.308};
@@ -34,7 +39,7 @@ export function features(g,s,E0){const Ek=k=>E0.side?.[k]||E0,side=k=>{const E=E
   const hit=(x,y,X,Y)=>Math.min(1,X.E.best(x.c,y.c,x.mv,X.E.field(s,Y.a))*(x.st==='brn'&&x.c.ph?.5:1)/Math.max(.05,y.hp/100));
   const match=(X,Y)=>{let t=0,n=0;for(const x of X.up)for(const y of Y.up)if(x.c&&y.c){t+=hit(x,y,X,Y);n++}return n?t/n:.5};
   const V={slp:1,frz:1,par:.5,brn:.4,tox:.4,psn:.25},stat=S=>S.up.reduce((q,m)=>q+(V[m.st]||0),0),bst=S=>S.act.reduce((q,m)=>q+Math.max(-3,Math.min(4,(m.c.ph?m.b.atk||0:m.b.spa||0)+.5*((m.b.def||0)+(m.b.spd||0))+.5*(m.b.spe||0))),0),avg=S=>S.up.reduce((q,m)=>q+(m.c?.spe||120),0)/(S.up.length||1);
-  const[th,tk]=tempo(s,A,B,A.E,B.E);
+  const[th,tk]=E0.quick?[0,0]:tempo(s,A,B,A.E,B.E);
   return{th,tk,hp:A.hp-B.hp,alive:A.n-B.n,ratio:(A.hp-B.hp)/(A.hp+B.hp||1),out:A.act.length-B.act.length,status:stat(B)-stat(A),boost:bst(A)-bst(B),tail:(Math.min(3,A.a.tail)-Math.min(3,B.a.tail))/3,slow:s.tr?Math.max(-1,Math.min(1,(avg(B)-avg(A))/60)):0,match:match(A,B)-match(B,A),left:A.n+B.n}}
 // Plays out the next turn. Each side mixes its options (targets, priority, spread moves, Fake Out) as well as it can against the other's,
 // and anyone KOed first doesn't get to move. Letting both sides Protect as well was tried: it predicted winners slightly worse. Gives how much more HP and how many more KOs p1 can expect.
