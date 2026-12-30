@@ -168,3 +168,7 @@ A.data['games/d.json']=gm('d');B.data['games/e.json']=gm('e');G.hook=()=>B.run()
 // Browser storage wiped: it asks, and brings them back
 const C=dev(G,{},['back']);await C.run();for(const k of Object.keys(C.data))delete C.data[k];await C.run();assert.equal(C.asked[0][0],'gone');assert.equal(stable(C.data),stable(A.data));for(const k of Object.keys(C.data))delete C.data[k];assert.deepEqual(await C.run(),{stopped:true});await A.run();assert.ok(A.data['games/a.json']);
 await assert.rejects(()=>A.run(false,'bad'),e=>e.code==='token');G.off=true;A.data['games/z.json']=gm('z');await assert.rejects(()=>A.run(),e=>e.code==='offline');G.off=false;await A.run();await B.run();assert.ok(B.data['games/z.json']);console.log('sync: all checks passed')}
+
+// A Choice item locks its holder in until it switches, once the item is known
+{const{choiceLock}=await import('../site/plays.js'),g=parse(['|player|p1|A','|player|p2|B','|teamsize|p1|4','|teamsize|p2|4','|poke|p1|Regieleki|','|poke|p1|Garchomp|','|poke|p2|Kingambit|','|start','|switch|p1a: R|Regieleki|100/100','|switch|p2a: K|Kingambit|100/100','|turn|1','|move|p1a: R|Rising Voltage|p2a: K','|turn|2','|move|p1a: R|Rising Voltage|p2a: K','|turn|3','|switch|p1a: G|Garchomp|100/100','|turn|4','|switch|p1a: R|Regieleki|100/100','|turn|5','|win|A'].join('\n'),n=>n),h={holds:()=>'Choice Specs'};
+assert.deepEqual([1,2,3,5].map(t=>choiceLock(g,'p1',0,t,h)),['','risingvoltage','risingvoltage','']);assert.equal(choiceLock(g,'p1',0,3,{}),'');console.log('choice lock: all checks passed')}
