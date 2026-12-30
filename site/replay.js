@@ -73,40 +73,53 @@ export function parse(log,no){
   return g}
 // A game typed in by hand (Pokemon Champions). Gives the same record as parse, minus what can't be known: turns, hits and damage.
 // c: {date, res:'w'|'l'|'t', end:'ff' if someone forfeited, name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv,hits:[{m,p,to}]}} (p: percent of full HP, to: who it hit, if given), set:{id:{item,ability,moves,nature}}}
-export function fromForm(c,no){if(c.tt!==0&&c.turns?.some(t=>t.a.length))return fromTurns(c,no);
+export function fromForm(c,no){if(c.live||c.tt!==0&&c.turns?.some(t=>t.a.length))return fromTurns(c,no);
   const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],hits:x.hits||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
     return{name:name||'',rating:null,after:null,size:4,mons,special:i<0?[]:[{kind:'mega',i,t:0,to:q.mega}]}};
   const p1=side(c.me,'You'),p2=side(c.them,c.name);for(const[a,b]of[[p1,p2],[p2,p1]])a.mons.forEach(m=>m.hits=m.hits.map(h=>({m:h.m,p:h.p,to:b.mons.findIndex(q=>q.species===h.to)})));
   return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:c.end==='ff'?'forfeit':'',events:[],sides:{p1,p2}}}
 // The same game with its turns typed in. Each turn is {a:[...]}, in the order things happened:
 // {t:'mv',s,k,m,n,c,x,h:[{s,k,p,ko,cr,r,st,b,cf}],sb,e} a move (n: its name, c: 1 for a status move, x: it failed, b and sb: stat changes on the target and on itself like {spe:-1}, cf: confused, e: 1 once those could be entered; r: 'miss' | 'block' | 'immune'), {t:'sw',s,k,i,to} a switch (k null and i a slot when
-// filling a gap), {t:'no',s,k,why} couldn't move, {t:'ko',s,k} fainted some other way. s is 'me' or 'them', k a species id.
+// filling a gap), {t:'no',s,k,why} couldn't move, {t:'ko',s,k} fainted some other way, {t:'mg',s,k} Mega Evolved, {t:'hp',s,k,v} ended the turn at v%, {t:'st',s,k,v} got a status, {t:'fld',w,v} the weather (wx) or terrain (ter) is now v.
+// c.k, from live games: what each one's ability is, as {me:{id:{a: ability, m: Mega ability, f: Mega id, sp: Speed}}}. With it, weather, terrain and Intimidate happen by themselves. s is 'me' or 'them', k a species id.
 const PS={me:'p1',them:'p2'};
 export function walk(c,till=1/0){const W={sl:{},dead:{me:[],them:[]},st:{me:{},them:{}}};for(const s in PS)W.sl[s]=[c[s].four[0]||null,c[s].four[1]||null];(c.turns||[]).slice(0,till).forEach(t=>t.a.forEach(a=>step(W,a)));return W}
 function step(W,a){const gone=(s,k)=>{if(!W.dead[s].includes(k))W.dead[s].push(k);const i=W.sl[s].indexOf(k);if(i>=0)W.sl[s][i]=null};
   if(a.t==='sw'){const i=a.k?W.sl[a.s].indexOf(a.k):a.i;if(i>=0)W.sl[a.s][i]=a.to}else if(a.t==='ko')gone(a.s,a.k);
   else if(a.t==='mv'){if(/^(slp|frz)$/.test(W.st[a.s][a.k]))delete W.st[a.s][a.k];a.h.forEach(h=>{if(h.st&&!h.r)W.st[h.s][h.k]=h.st;if(h.ko)gone(h.s,h.k)})}}
+const BRINGS={Drought:['wx','sun'],Drizzle:['wx','rain'],'Sand Stream':['wx','sand'],'Snow Warning':['wx','snow'],'Electric Surge':['ter','electric'],'Grassy Surge':['ter','grassy'],'Psychic Surge':['ter','psychic'],'Misty Surge':['ter','misty']},WXS={sun:'sunnyday',rain:'raindance',sand:'sandstorm',snow:'snowscape'},FIRM=/^(Clear Body|Inner Focus|Oblivious|Own Tempo|Scrappy|Hyper Cutter|White Smoke|Good as Gold|Full Metal Body)$/;
 // Written out as a battle log and read back, so typed games get everything replays do
-function fromTurns(c,no){const L=['|player|p1|A','|player|p2|B','|teamsize|p1|4','|teamsize|p2|4'],W=walk({...c,turns:[]}),hp={},at=(s,k)=>`${PS[s]}${'ab'[W.sl[s].indexOf(k)]||''}: ${k}`,H=(s,k)=>hp[s+k]??100;let gaps=0;
+function fromTurns(c,no){const L=['|player|p1|A','|player|p2|B','|teamsize|p1|4','|teamsize|p2|4'],W=walk({...c,turns:[]}),hp={},at=(s,k)=>`${PS[s]}${'ab'[W.sl[s].indexOf(k)]||''}: ${k}`,H=(s,k)=>hp[s+k]??100;let gaps=0,tr=0;const SCR={reflect:5,lightscreen:5,auroraveil:5,tailwind:4},ends=[],used={},fresh={};
   for(const s in PS)c[s].six.forEach(k=>L.push(`|poke|${PS[s]}|${k}|`));L.push('|start');for(const s in PS)W.sl[s].forEach(k=>k&&L.push(`|switch|${at(s,k)}|${k}|100/100`));
+  const LEAD=['me','them'].flatMap(s=>W.sl[s].filter(Boolean).map(k=>({s,k})));
+  const F={wx:['',0],ter:['',0]},evo={},K=(s,k)=>c.k?.[s]?.[k],abOf=(s,k)=>evo[s]===k?K(s,k)?.m:K(s,k)?.a;let now=0,late=0; // late: replacing a KO, so it arrives after the turn has been counted
+
+  const field=(w,v,len=5)=>{if(w==='wx')L.push(`|-weather|${WXS[v]||'none'}`);else L.push(v?`|-fieldstart|move: ${v} Terrain`:`|-fieldend|move: ${F.ter[0]} Terrain`);F[w]=[v,v?Math.max(1,now)+late+len-1:0]};
+  const arrive=(s,k)=>{const ab=abOf(s,k),B=BRINGS[ab],o=s==='me'?'them':'me';if(B&&(F[B[0]][0]!==B[1]||late&&F[B[0]][1]===now))field(...B);seeds();if(ab==='Intimidate')for(const f of W.sl[o])if(f){const d=abOf(o,f)||'',x=at(o,f);if(d==='Guard Dog')L.push(`|-boost|${x}|atk|1`);else if(!FIRM.test(d)){L.push(`|-unboost|${x}|atk|1`);if(d==='Defiant')L.push(`|-boost|${x}|atk|2`);if(d==='Competitive')L.push(`|-boost|${x}|spa|2`)}}};
+  const item=(s,k)=>used[s+k]?'':K(s,k)?.i||'',seeds=()=>{const v=F.ter[0],n=v&&v[0].toUpperCase()+v.slice(1)+' Seed';for(const s in PS)for(const k of W.sl[s])if(k&&v&&item(s,k)===n){used[s+k]=1;L.push(`|-enditem|${at(s,k)}|${n}`,`|-boost|${at(s,k)}|${/^(electric|grassy)$/.test(v)?'def':'spd'}|1`)}};
+  const evolve=(s,k)=>{if(evo[s])return;evo[s]=k;L.push(`|detailschange|${at(s,k)}|${c[s].mega}`,`|-mega|${at(s,k)}|${k}`);if(c.k)arrive(s,k)};
+  // Typed games from before Mega timing was recorded: count it from the first turn it did something
+  const timed=c.turns.some(t=>t.a.some(a=>a.t==='mg'));
   const shift=(x,b)=>{for(const k in b||{})L.push(`|-${b[k]>0?'':'un'}boost|${x}|${k}|${Math.abs(b[k])}`)},die=(s,k,why)=>{L.push(`|-damage|${at(s,k)}|0 fnt${why||''}`,`|faint|${at(s,k)}`);hp[s+k]=0};
-  c.turns.forEach((t,n)=>{L.push(`|turn|${n+1}`);t.a.forEach(a=>{
-    if(a.t==='sw'){step(W,a);L.push('|',`|switch|${at(a.s,a.to)}|${a.to}|${H(a.s,a.to)}/100`);return}
+  if(c.k)LEAD.sort((a,b)=>(K(b.s,b.k)?.sp||0)-(K(a.s,a.k)?.sp||0)).forEach(q=>arrive(q.s,q.k));
+  c.turns.forEach((t,n)=>{now=n+1;L.push(`|turn|${n+1}`);if(!timed)for(const s in PS)if(c[s].mega&&!evo[s]){const a=t.a.find(a=>a.t==='mv'&&a.s===s&&no(a.k)===no(c[s].mega));if(a)evolve(s,a.k)}t.a.forEach(a=>{
+    if(a.t==='mg'){if(c[a.s].mega)evolve(a.s,a.k);return}if(a.t==='hp'){L.push('|',`|-sethp|${at(a.s,a.k)}|${a.v}/100`);hp[a.s+a.k]=a.v;return}if(a.t==='st'){L.push(`|-status|${at(a.s,a.k)}|${a.v}`);W.st[a.s][a.k]=a.v;return}if(a.t==='fld'){L.push('|');if(F[a.w][0]!==a.v)field(a.w,a.v);return}
+    if(a.t==='sw'){const out=!a.k||H(a.s,a.k)===0;step(W,a);L.push('|',`|switch|${at(a.s,a.to)}|${a.to}|${H(a.s,a.to)}/100`);if(c.k){fresh[a.s+a.to]=now;late=out?1:0;arrive(a.s,a.to);late=0}return}
     if(a.t==='no')L.push(`|cant|${at(a.s,a.k)}|${a.why}`);
     else if(a.t==='ko'){L.push('|');die(a.s,a.k,'|[from] other')}
     else{const me=at(a.s,a.k),st=W.st[a.s][a.k];if(st==='slp'||st==='frz')L.push(`|-curestatus|${me}|${st}|[msg]`);
       // A hit bigger than what we thought was left means it healed at some point. A KO means it had no more than the hit did.
       a.h.forEach(h=>{if(h.r||!h.p)return;const b=H(h.s,h.k),v=h.ko?h.p:h.p>=b?Math.min(100,h.p+1):b;if(v!==b){L.push(`|-sethp|${at(h.s,h.k)}|${v}/100`);hp[h.s+h.k]=v}});
       L.push(`|move|${me}|${a.n||a.m}|${a.h[0]?at(a.h[0].s,a.h[0].k):''}`);if(a.x)L.push(`|-fail|${me}`);
-      else if(a.m==='tailwind')L.push(`|-sidestart|${PS[a.s]}: A|move: Tailwind`);else if(a.m==='trickroom')L.push('|-fieldstart|move: Trick Room');else if(TER[a.m])L.push(`|-fieldstart|move: ${a.m}`);else if(WX[a.m])L.push(`|-weather|${a.m}`);
+      else if(SCR[a.m]){const side=`${PS[a.s]}: A|move: ${a.n||a.m}`;if(!ends.some(q=>q[1]===`|-sideend|${side}`&&q[0]>=now)){L.push(`|-sidestart|${side}`);ends.push([now+SCR[a.m]-1,`|-sideend|${side}`])}}else if(a.m==='trickroom'){const on=!(tr>now-1&&tr);tr=on?now+4:0;const q=ends.find(q=>/Trick Room/.test(q[1])&&q[0]>=now);if(q)ends.splice(ends.indexOf(q),1);if(on)ends.push([now+4,'|-fieldend|move: Trick Room']);L.push(`|-field${on?'start':'end'}|move: Trick Room`)}else if(TER[a.m]){field('ter',TER[a.m]);seeds()}else if(WX[a.m])field('wx',WX[a.m]);
       a.h.forEach(h=>{const x=at(h.s,h.k);if(h.r){L.push(h.r==='miss'?`|-miss|${me}|${x}`:h.r==='block'?`|-activate|${x}|move: Protect`:`|-immune|${x}`);return}
         L.push(`|-hitcount|${x}|1`);if(h.cr)L.push(`|-crit|${x}`);if(h.ko)die(h.s,h.k);else if(h.p){hp[h.s+h.k]=Math.max(1,H(h.s,h.k)-h.p);L.push(`|-damage|${x}|${hp[h.s+h.k]}/100`)}else if(!a.c)gaps++;
-        if(h.st&&!h.ko)L.push(`|-status|${x}|${h.st}`);if(!h.ko){if(h.cf)L.push(`|-start|${x}|confusion`);shift(x,h.b)}});if(!a.x)shift(me,a.sb)}
-    step(W,a)});L.push('|')});
+        if(h.st&&!h.ko)L.push(`|-status|${x}|${h.st}`);if(!h.ko){if(h.cf)L.push(`|-start|${x}|confusion`);shift(x,h.b)}});if(!a.x){const low=Object.values(a.sb||{}).some(v=>v<0);if(low&&item(a.s,a.k)==='White Herb'){used[a.s+a.k]=1;L.push(`|-enditem|${me}|White Herb`);shift(me,Object.fromEntries(Object.entries(a.sb).filter(q=>q[1]>0)))}else shift(me,a.sb)}}
+    step(W,a)});for(const w in F)if(F[w][0]&&F[w][1]===now){L.push('|');field(w,'')}ends.forEach(q=>q[0]===now&&L.push('|',q[1]));for(const s in PS)for(const k of W.sl[s])if(k&&abOf(s,k)==='Speed Boost'&&fresh[s+k]!==now)L.push('|',`|-boost|${at(s,k)}|spe|1`);L.push('|')});
   if(c.end==='ff')L.push('|-message|A forfeited.');const g=parse(L.join('\n'),no);
   Object.assign(g,{typed:true,noFx:!c.turns.some(t=>t.a.some(a=>a.e)),gaps,known:true,format:'Pokemon Champions',date:c.date||0,rated:true,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null});g.sides.p1.name='You';g.sides.p2.name=c.name||'';
   for(const s in PS){const S=g.sides[PS[s]];c[s].four.forEach(k=>{const m=k&&S.mons.find(m=>m.species===k);if(m&&m.order===null)m.order=S.mons.filter(q=>q.order!==null).length});S.mons.forEach(m=>{const q=c[s].set?.[m.species];if(q)m.sheet=q});
-    if(c[s].mega){const i=S.mons.findIndex(m=>m.no===no(c[s].mega)&&m.order!==null);if(i>=0)S.special.push({kind:'mega',i,t:0,to:c[s].mega})}}
+    if(c[s].mega&&!evo[s]&&!c.live){const i=S.mons.findIndex(m=>m.no===no(c[s].mega)&&m.order!==null);if(i>=0)S.special.push({kind:'mega',i,t:0,to:c[s].mega})}}
   return g}
 export const other=s=>s==='p1'?'p2':'p1';
 const landed=h=>!h.res;

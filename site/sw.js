@@ -1,6 +1,6 @@
 // Keeps the app working offline. The app's own files: network first, saved copy if offline.
 // Versioned data packages and icons never change at an address, so the saved copy is used first.
-const APP='app-v1',LIB='lib-v1',IMG='img-v1',SHELL=['./','pokemon.json','meta.json','calc.js','replay.js','board.js','seen.json','review.js','plays.js','leads.js','sync.js','manifest.webmanifest','icon-180.png'];
+const APP='app-v1',LIB='lib-v1',IMG='img-v1',SHELL=['./','pokemon.json','meta.json','calc.js','replay.js','board.js','seen.json','review.js','plays.js','leads.js','sync.js','live.js','manifest.webmanifest','icon-180.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(APP).then(c=>c.addAll(SHELL)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>![APP,LIB,IMG].includes(x)).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const saved=(name,req)=>caches.open(name).then(async c=>{const hit=await c.match(req);if(hit)return hit;const r=await fetch(req);if(r.ok||r.type==='opaque'&&name===LIB)c.put(req,r.clone());return r});

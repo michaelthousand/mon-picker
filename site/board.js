@@ -5,7 +5,7 @@ const GEN={Normal:['Double-Edge','Hyper Voice'],Fire:['Flare Blitz','Flamethrowe
 const WX={sun:'Sun',rain:'Rain',sand:'Sand',snow:'Snow'},TER={electric:'Electric',grassy:'Grassy',psychic:'Psychic',misty:'Misty'},ST=['hp','atk','def','spa','spd','spe'],mult=n=>n>=0?(2+n)/2:2/(2-n);
 export function maker(env){const{C}=env,G=C.Generations.get(0),K=new Map,DM=new Map;
   // Species with two Megas share one common set. When it turned into the rarer one, lean that set toward what that form does.
-  const SM=new Map,setOf=name=>{if(SM.has(name))return SM.get(name);let u=env.set(name);const form=name.match(/-Mega(?:-([XYZ]))?$/),st=form&&(u?.it||[]).filter(q=>/ite( [XYZ])?$/.test(q[0])&&q[0]!=='Eviolite'),end=n=>n.match(/ ([XYZ])$/)?.[1]||'',sp=form&&G.species.get(idOf(name));
+  const SM=new Map,setOf=nm=>{const name=G.species.get(idOf(nm))?.name||nm;if(SM.has(name))return SM.get(name);let u=env.set(name);const form=name.match(/-Mega(?:-([XYZ]))?$/),st=form&&(u?.it||[]).filter(q=>/ite( [XYZ])?$/.test(q[0])&&q[0]!=='Eviolite'),end=n=>n.match(/ ([XYZ])$/)?.[1]||'',sp=form&&G.species.get(idOf(name));
     if(st?.length&&sp&&end(st[0][0])!==(form[1]||'')){const ph=sp.baseStats.atk>=sp.baseStats.spa,i=ph?1:3,has=st.find(q=>end(q[0])===(form[1]||'')),sh=Math.max(.05,(has?.[1]||0)/100),want=ph?'Physical':'Special',
       mv=(u.mv||[]).map(([n,v])=>{const m=move(n);return[n,!m||/^(fakeout|feint)$/.test(idOf(n))?v:Math.round(10*(m.category===want?Math.min(90,v/sh):v*.15))/10]}).sort((a,b)=>b[1]-a[1]),k=(u.spr||[]).find(q=>q[0][i]>=20&&!q[0][4-i]);
       u={...u,n:ph?'Jolly':'Timid',sp:k?k[0]:ph?[2,32,0,0,0,32]:[2,0,0,32,0,32],it:has?[has]:u.it,mv}}SM.set(name,u);return u};

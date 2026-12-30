@@ -63,8 +63,8 @@ export function playOut(T,g,b0,acts,env){const out=[];
     if(o.t==='redir')return go(b,{...x,r:{...x.r,[k]:i}},1);
     if(o.t==='wide')return go(b,{...x,w:{...x.w,[k]:1}},1);
     if(o.t==='help'){const q=b[k].act.find(q=>q!==i);return go(b,q===undefined?x:{...x,h:{...x.h,[k+q]:1}},1)}
-    if(o.t==='tail'||o.t==='scr'){const c=copy(b);c[k][o.sc||'tail']=o.sc?5:4;return go(c,x,1)}
-    if(o.t==='tr'){const c=copy(b);c.tr=b.tr?0:5;return go(c,x,1)}
+    if(o.t==='tail'||o.t==='scr'){const c=copy(b);c[k][o.sc||'tail']=o.sc?6:5;return go(c,x,1)}
+    if(o.t==='tr'){const c=copy(b);c.tr=b.tr?0:6;return go(c,x,1)}
     if(o.t==='boost'){const c=copy(b);bump(c[k].mons[i],BOOST[o.id]);return go(c,x,1)}
     if(o.t==='oth')return go(b,x,1);
     // Attacks and status moves: find who's in that spot now
@@ -82,12 +82,14 @@ export function playOut(T,g,b0,acts,env){const out=[];
     if(any.length&&T.who(b,k,i)?.p.item==='Life Orb'&&!m.gone)Z.forEach(z=>{const w=z.c[k].mons[i];if(w.hp>10)w.hp-=10});
     for(const z of Z)go(z.c,z.y,z.q)};
   const spot=(b,x,f,at)=>{const was=x.slot[f][at];if(b[f].act.includes(was))return was;const sw=acts.find(a=>a.k===f&&a.i===was&&a.o.t==='sw');return sw&&b[f].act.includes(sw.o.to)?sw.o.to:undefined};
-  const finish=b0=>{const b=copy(b0);b.t++;b.tr=Math.max(0,b.tr-1);for(const k of['p1','p2']){const S=b[k];for(const q of['tail','ref','ls','veil'])S[q]=Math.max(0,S[q]-1);const want=Math.min(2,S.size-S.mons.filter(m=>m.ko).length);while(S.act.length<want){const j=S.mons.findIndex((m,j)=>m.seen&&!m.ko&&!S.act.includes(j));if(j<0)break;S.act.push(j);S.mons[j].first=b.t+1;S.mons[j].b={}}}return b};
+  // Same count as timeline(): Tailwind reads 4, 3, 2 after each turn, then it's gone.
+  const tick=n=>n>2?n-1:0;
+  const finish=b0=>{const b=copy(b0);b.t++;b.tr=tick(b.tr);for(const k of['p1','p2']){const S=b[k];for(const q of['tail','ref','ls','veil'])S[q]=tick(S[q]);const want=Math.min(2,S.size-S.mons.filter(m=>m.ko).length);while(S.act.length<want){const j=S.mons.findIndex((m,j)=>m.seen&&!m.ko&&!S.act.includes(j));if(j<0)break;S.act.push(j);S.mons[j].first=b.t+1;S.mons[j].b={}}}return b};
   step(b0,acts,{g:{},fl:{},r:{},w:{},h:{},slot:{p1:[...b0.p1.act],p2:[...b0.p2.act]}},1);const t=out.reduce((a,q)=>a+q.p,0)||1;out.forEach(q=>q.p/=t);return out}
 // A Choice item keeps its holder on the first move it used since it came in. holds(k, i): its item, when that's known for sure.
 export function choiceLock(g,k,i,t,env){const m=g.sides[k].mons[i];if(!/^Choice/.test(env.holds?.(k,i)||m.items.find(q=>/^Choice/.test(q))||''))return'';let id='';for(const e of g.events){if(e.t>=t)break;if(e.s!==k||e.i!==i)continue;if(e.k==='switch')id='';else if(e.k==='itemused')return'';else if(e.k==='move'&&!e.copied&&!id)id=e.m}return id==='struggle'?'':id}
 // Everything about one turn for one player. known(j): which of your own are in your four.
-export function study(g,S,my,t,env){const s=ready(g,S[t-1]),foe=other(my);s.known=g.sides[my].mons.map((_,j)=>env.brought(j));if(!s[my].act.length||!s[foe].act.length)return null;const T=table(g,s,{lock:(k,i)=>choiceLock(g,k,i,t,env),...env,mine:my}),me=s[my].act,you=s[foe].act;
+export function study(g,S,my,t,env){const s=ready(g,S[t-1]),foe=other(my);env.expect?.(s);s.known=g.sides[my].mons.map((_,j)=>env.brought(j));if(!s[my].act.length||!s[foe].act.length)return null;const T=table(g,s,{lock:(k,i)=>choiceLock(g,k,i,t,env),...env,mine:my}),me=s[my].act,you=s[foe].act;
   const memo=new Map,left=(b,k)=>b[k].size-b[k].mons.filter(m=>m.ko).length,val=(b,quick)=>{const a=left(b,my),c=left(b,foe);if(!c)return 1;if(!a)return 0;const key=quick+JSON.stringify([b.tr,b.ter,b.wx,['p1','p2'].map(k=>[b[k].tail,b[k].act,b[k].mons.map(m=>m.seen?[Math.round(m.hp/3),m.st,m.b,m.gone,m.gd===b.t-1]:0)])]);if(memo.has(key))return memo.get(key);const p=chance(g,b,quick?{...env.S,quick:true}:env.S,true),v=my==='p1'?p:1-p;memo.set(key,v);return v};
   const opt=me.map(i=>T.options(s,my,i)),likely=you.map(i=>T.likely(s,foe,i,LIKE).filter((q,j)=>j<9&&(q.p>=.03||j<3)));if(opt.some(o=>!o.length)||likely.some(l=>!l.length))return null;
   const cross=(A,ok)=>A.length>1?A[0].flatMap(a=>A[1].filter(b=>ok(a,b)).map(b=>[a,b])):A[0].map(a=>[a]),two=(a,b)=>!(a.t==='sw'&&b.t==='sw'&&a.to===b.to);
