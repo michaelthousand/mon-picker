@@ -40,7 +40,7 @@ export function parse(log,no){
       if(m.order===null){m.order=side(s).mons.filter(q=>q.order!==null).length;m.lead=turn===0}hp[key(x)]=num(a[2]);if(c!=='replace')ev('switch',{...x,slot,hp:hp[key(x)],by:c==='drag'?'dragged':plain(from)});mv=null}
     else if(c==='move'){if(!who)continue;const m=a[1],t=at(a[2]);if(!/lockedmove|ability: Dancer|Magic Bounce/i.test(from))learn(who,'moves',m);mv=ev('move',{...who,m:idOf(m),name:m,aim:t,hits:[],fail:has('notarget')||has('still')&&!a[2]?'nothing to hit':'',copied:/ability|Magic Bounce/i.test(from)});
       const sp=tag('spread');if(sp)sp.split(',').forEach(q=>{const foe=/^(p[12])([a-c])$/.exec(q);if(!foe)return});if(t&&!same(t,who))hit(t);if(has('miss')&&t)hit(t).res='missed';if(mv.m==='fakeout')lastFake=mv}
-    else if(c==='-damage'||c==='-heal'||c==='-sethp'){if(!who)continue;const b=hp[key(who)]??100,n=num(a[1]);hp[key(who)]=n;if(c==='-damage'){if(mv&&!from){const h=hit(who);if(!h.n)h.from=b;h.to=n;h.n++}else{ev('chip',{...who,from:b,to:n,by:plain(from)});chip={...who,by:of&&of.s!==who.s?of:/^(psn|tox|brn)$/.test(from)?sick[key(who)]:null,via:({psn:'poison',tox:'poison',brn:'burn'})[from]||plain(from)}}}else ev('heal',{...who,from:b,to:n,by:plain(from)||mv?.name||''})}
+    else if(c==='-damage'||c==='-heal'||c==='-sethp'){if(!who)continue;const b=hp[key(who)]??100,n=num(a[1]);hp[key(who)]=n;if(c==='-damage'){if(mv&&!from){const h=hit(who);if(!h.n)h.from=b;h.to=n;h.n++}else{const src=of&&of.s!==who.s?of:/^(psn|tox|brn)$/.test(from)?sick[key(who)]||null:null;ev('chip',{...who,from:b,to:n,by:plain(from),src});chip={...who,by:src,via:({psn:'poison',tox:'poison',brn:'burn'})[from]||plain(from)}}}else ev('heal',{...who,from:b,to:n,by:plain(from)||mv?.name||''})}
     else if(c==='faint'){if(who){mon(who).fainted=turn;const by=mv?.hits.some(h=>same(h,who)&&h.to===0)?{s:mv.s,i:mv.i,via:mv.name}:same(chip,who)&&chip.by?{...chip.by,via:chip.via}:null;if(by&&by.s!==who.s)mon(by).kos.push({i:who.i,t:turn,via:by.via});ev('faint',{...who,by})}}
     else if(c==='-miss'){const t=at(a[1]);if(t&&mv)hit(t).res='missed';else if(mv)mv.fail='missed'}
     else if(c==='-immune'){if(mv&&who&&!same(who,mv))hit(who).res='immune'}
@@ -127,17 +127,30 @@ function judged(goal,g,my,mine,foe,env){
     return{st:'skip',txt:bad?`They never moved in the same turn at normal speed${goal.x?' with only your Tailwind up':''}.`:'They never moved in the same turn.'}}
   return{st:'ask',txt:''}}
 
+// Who had the upper hand while each Pokemon was out, like Corsi in hockey: all the damage its side dealt and took while it was on the field,
+// by anyone, and the same for the rest of the game. Only counts damage one side did to the other, so recoil and hitting your partner are out.
+// Gives {p1:[...], p2:[...]}, one per Pokemon: {on:{f,a,t}, off:{f,a,t}} with f dealt, a taken, t turns; null if it never came in.
+export function field(g){const R={},at={p1:{},p2:{}},seen={p1:{},p2:{}},all={p1:0,p2:0};
+  for(const k of['p1','p2'])R[k]=g.sides[k].mons.map(m=>m.order===null?null:{on:{f:0,a:0,t:0},off:{f:0,a:0,t:0}});
+  const out=k=>[...new Set(Object.values(at[k]))],mark=t=>{if(t)for(const k in at)out(k).forEach(i=>(seen[k][i]??=new Set).add(t))};
+  const hurt=(k,n)=>{if(!(n>0))return;const o=other(k);all[k]+=n;out(k).forEach(i=>R[k][i]&&(R[k][i].on.a+=n));out(o).forEach(i=>R[o][i]&&(R[o][i].on.f+=n))};
+  for(const e of g.events){if(e.k==='switch')at[e.s][e.slot]=e.i;mark(e.t);
+    if(e.k==='move')e.hits.forEach(h=>{if(h.s!==e.s&&h.n>0&&!h.res)hurt(h.s,h.from-h.to)});
+    else if(e.k==='chip'&&e.src&&e.src.s!==e.s)hurt(e.s,e.from-e.to);
+    else if(e.k==='faint')for(const z in at[e.s])if(at[e.s][z]===e.i)delete at[e.s][z]}
+  for(const k of['p1','p2'])R[k].forEach((r,i)=>{if(!r)return;r.on.t=seen[k][i]?.size||0;r.off={f:all[other(k)]-r.on.f,a:all[k]-r.on.a,t:Math.max(0,g.turns-r.on.t)}});return R}
 // Adds up a list of games. Each is {g, my, early, goals:[{key, name, st}]}. An early forfeit only counts for who was brought and the result; the caller decides which games belong together.
 export function patterns(list){
   const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0});let sets=new Set;
   for(const{g,my,goals:G,early}of list){const me=g.sides[my],them=g.sides[other(my)],res=g.winner===my?'w':g.winner===other(my)?'l':'';add(all,res);if(g.set)sets.add(g.set.id);
     const known=s=>!s.size||s.mons.filter(m=>m.order!==null).length>=s.size,all4=known(them);
     them.mons.forEach((m,i)=>{const f=get(foes,m.no,()=>({no:m.no,species:m.species,seen:rec(),brought:rec(),led:0,unsure:0,kos:0,how:{},moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0}));add(f.seen,res);if(m.order!==null){add(f.brought,res);if(m.lead)f.led++;if(!early)f.kos+=m.kos.length;them.special.filter(q=>q.i===i).forEach(q=>f.how[q.kind]=(f.how[q.kind]||0)+1)}else if(!all4)f.unsure++});
+    const FL=g.hand||early?null:field(g);
     for(const[S,k,M]of[[me,my,mine],[them,other(my),foes]])S.mons.forEach((m,i)=>{if(m.order===null)return;const f=get(M,m.no,()=>M===mine?fresh(m):0);const seen=new Set;if(early)return;
       if(!g.hand||g.known)f.kn++;if(g.hand){if(m.mv.length)f.mk++;m.mv.forEach(id=>{(f.moves[id]??={id,name:'',used:0,games:0,hits:0,dmg:0,kos:0,stopped:0}).games++});
         // A side's damage counts for a game once any of its hits were entered. Damage taken needs to know who each hit landed on.
         const O=(S===me?them:me).mons.flatMap(q=>q.hits);if(S.mons.some(q=>q.hits.length)){f.dk++;m.hits.forEach(h=>{const q=f.moves[h.m];f.dealt+=h.p;if(q){q.hits++;q.dmg+=h.p}})}
-        if(O.length&&O.every(h=>h.to>=0)){f.tk++;O.forEach(h=>{if(h.to===i)f.taken+=h.p})}return}f.dk++;f.tk++;f.mk++;
+        if(O.length&&O.every(h=>h.to>=0)){f.tk++;O.forEach(h=>{if(h.to===i)f.taken+=h.p})}return}f.dk++;f.tk++;f.mk++;const z=FL[k][i],w=f.fld??={g:0,on:{f:0,a:0,t:0},off:{f:0,a:0,t:0}};w.g++;for(const q of['on','off'])for(const v of['f','a','t'])w[q][v]+=z[q][v];
       for(const e of g.events){
         if(e.k==='move'){if(e.s===k&&e.i===i&&!e.copied){const q=f.moves[e.m]??={id:e.m,name:e.name,used:0,games:0,hits:0,dmg:0,kos:0,stopped:0};q.name||=e.name;q.used++;if(!seen.has(e.m)){seen.add(e.m);q.games++}
             const H=e.hits.filter(h=>h.s!==k);H.forEach(h=>{if(h.n>0&&!h.res){q.hits++;q.dmg+=h.from-h.to;f.dealt+=h.from-h.to}});if(e.fail||H.length&&H.every(h=>h.res))q.stopped++}
