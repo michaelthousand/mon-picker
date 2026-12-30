@@ -73,7 +73,9 @@ export function parse(log,no){
   return g}
 // A game typed in by hand (Pokemon Champions). Gives the same record as parse, minus what can't be known: turns, hits and damage.
 // c: {date, res:'w'|'l'|'t', end:'ff' if someone forfeited, name, me, them}, each side {six:[species ids], four:[lead, lead, back, back] with null for unseen, mega, d:{id:{ko,out,mv,hits:[{m,p,to}]}} (p: percent of full HP, to: who it hit, if given), set:{id:{item,ability,moves,nature}}}
-export function fromForm(c,no){if(c.live||c.tt!==0&&c.turns?.some(t=>t.a.length))return fromTurns(c,no);
+// tier and r0, r1: your level and rating before and after, if you entered them
+export function fromForm(c,no){const g=formGame(c,no);Object.assign(g.sides.p1,{rating:c.r0||null,after:c.r1||null});g.tier=c.tier||'';return g}
+function formGame(c,no){if(c.live||c.tt!==0&&c.turns?.some(t=>t.a.length))return fromTurns(c,no);
   const side=(q,name)=>{const four=(q.four||[]).slice(0,4),d=q.d||{},mons=q.six.map(k=>{const i=four.indexOf(k),x=i<0?{}:d[k]||{},s=q.set?.[k];return{species:k,no:no(k),order:i<0?null:i,lead:i===0||i===1,items:[],abilities:[],moves:[],mv:x.mv||[],hits:x.hits||[],fainted:x.out?0:null,kos:Array.from({length:x.ko||0},()=>({i:-1,t:0,via:''})),...(s?{sheet:s}:{})}}),z=q.mega?no(q.mega):null,i=mons.findIndex(m=>m.no===z&&m.order!==null);
     return{name:name||'',rating:null,after:null,size:4,mons,special:i<0?[]:[{kind:'mega',i,t:0,to:q.mega}]}};
   const p1=side(c.me,'You'),p2=side(c.them,c.name);for(const[a,b]of[[p1,p2],[p2,p1]])a.mons.forEach(m=>m.hits=m.hits.map(h=>({m:h.m,p:h.p,to:b.mons.findIndex(q=>q.species===h.to)})));
@@ -283,7 +285,7 @@ export function foresee(six,C,own=[],tw=1,K=12,H={}){const{pk0=80,pw=.75,pf=.65}
       if(q[0]!==undefined&&q[1]!==undefined){p[pi(q[0],q[1])]+=u;W+=u}if(x.s===4){q.forEach((i,j)=>{if(i===undefined)return;on[i]+=u;if(j<4)br[i]+=u});if(q.slice(0,4).every(i=>i!==undefined)){f[fi(q.slice(0,4))]+=u;F+=u}}}return{p,f,W,F,on,br}},mix=(z,v,W,k)=>z.map((x,i)=>(v[i]+k*x)/(W+k));
   const V=votes(C.L,()=>1);Z=norm(mix(Z,V.p,V.W,8).map(z=>z**pw));const b1=pb.map((p,i)=>cap((V.br[i]+8*p)/(V.on[i]+8)));let Y=mix(norm(fours.map(q=>Math.exp(q.reduce((a,i)=>a+lo(b1[i]),0)))),V.f,V.F,8).map(z=>z**pf);Y=norm(Y);
   // Your games: first how each of these Pokemon was used against you, then any near-identical teams
-  const wt=x=>x.team?tw:1,A=six.map(()=>({a:0,t:0,on:0,ld:0,kn:0,br:0}));for(const x of own){const near=NEAR[x.m.filter(k=>ix.has(k)).length+6-n]||0;x.m.forEach((k,j)=>{const i=ix.get(k);if(i===undefined)return;const q=A[i];q[x.team?'t':'a']+=wt(x);
+  const wt=x=>(x.team?tw:1)*(x.w??1),A=six.map(()=>({a:0,t:0,on:0,ld:0,kn:0,br:0}));for(const x of own){const near=NEAR[x.m.filter(k=>ix.has(k)).length+6-n]||0;x.m.forEach((k,j)=>{const i=ix.get(k);if(i===undefined)return;const q=A[i];q[x.team?'t':'a']+=wt(x);
     const u=wt(x)*(1-near);q.on+=u;if(j<2)q.ld+=u;if(x.s===4){q.kn+=u;if(j<4)q.br+=u}})}
   if(own.length){const m=marg(Z,pairs,n),g=marg(Y,fours,n),sl=A.map((q,i)=>lo(cap((q.ld+K*m[i])/(q.on+K)))-lo(cap(m[i]))),sb=A.map((q,i)=>lo(cap((q.br+K*g[i])/(q.kn+K)))-lo(cap(g[i])));
     Z=norm(Z.map((z,k)=>z*Math.exp(sl[pairs[k][0]]+sl[pairs[k][1]])));Y=norm(Y.map((z,k)=>z*Math.exp(fours[k].reduce((a,i)=>a+sb[i],0))));const v=votes(own,wt);Z=mix(Z,v.p,v.W,K);Y=mix(Y,v.f,v.F,K)}
