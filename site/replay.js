@@ -79,7 +79,7 @@ export function fromForm(c,no){if(c.tt!==0&&c.turns?.some(t=>t.a.length))return 
   const p1=side(c.me,'You'),p2=side(c.them,c.name);for(const[a,b]of[[p1,p2],[p2,p1]])a.mons.forEach(m=>m.hits=m.hits.map(h=>({m:h.m,p:h.p,to:b.mons.findIndex(q=>q.species===h.to)})));
   return{v:VERSION,hand:true,known:[...p1.mons,...p2.mons].some(m=>m.kos.length||m.fainted!==null),format:'Pokemon Champions',gen:0,date:c.date||0,rated:true,set:null,turns:0,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null,end:c.end==='ff'?'forfeit':'',events:[],sides:{p1,p2}}}
 // The same game with its turns typed in. Each turn is {a:[...]}, in the order things happened:
-// {t:'mv',s,k,m,n,c,x,h:[{s,k,p,ko,cr,r,st}]} a move (n: its name, c: 1 for a status move, x: it failed; r: 'miss' | 'block' | 'immune'), {t:'sw',s,k,i,to} a switch (k null and i a slot when
+// {t:'mv',s,k,m,n,c,x,h:[{s,k,p,ko,cr,r,st,b,cf}],sb,e} a move (n: its name, c: 1 for a status move, x: it failed, b and sb: stat changes on the target and on itself like {spe:-1}, cf: confused, e: 1 once those could be entered; r: 'miss' | 'block' | 'immune'), {t:'sw',s,k,i,to} a switch (k null and i a slot when
 // filling a gap), {t:'no',s,k,why} couldn't move, {t:'ko',s,k} fainted some other way. s is 'me' or 'them', k a species id.
 const PS={me:'p1',them:'p2'};
 export function walk(c,till=1/0){const W={sl:{},dead:{me:[],them:[]},st:{me:{},them:{}}};for(const s in PS)W.sl[s]=[c[s].four[0]||null,c[s].four[1]||null];(c.turns||[]).slice(0,till).forEach(t=>t.a.forEach(a=>step(W,a)));return W}
@@ -89,7 +89,7 @@ function step(W,a){const gone=(s,k)=>{if(!W.dead[s].includes(k))W.dead[s].push(k
 // Written out as a battle log and read back, so typed games get everything replays do
 function fromTurns(c,no){const L=['|player|p1|A','|player|p2|B','|teamsize|p1|4','|teamsize|p2|4'],W=walk({...c,turns:[]}),hp={},at=(s,k)=>`${PS[s]}${'ab'[W.sl[s].indexOf(k)]||''}: ${k}`,H=(s,k)=>hp[s+k]??100;let gaps=0;
   for(const s in PS)c[s].six.forEach(k=>L.push(`|poke|${PS[s]}|${k}|`));L.push('|start');for(const s in PS)W.sl[s].forEach(k=>k&&L.push(`|switch|${at(s,k)}|${k}|100/100`));
-  const die=(s,k,why)=>{L.push(`|-damage|${at(s,k)}|0 fnt${why||''}`,`|faint|${at(s,k)}`);hp[s+k]=0};
+  const shift=(x,b)=>{for(const k in b||{})L.push(`|-${b[k]>0?'':'un'}boost|${x}|${k}|${Math.abs(b[k])}`)},die=(s,k,why)=>{L.push(`|-damage|${at(s,k)}|0 fnt${why||''}`,`|faint|${at(s,k)}`);hp[s+k]=0};
   c.turns.forEach((t,n)=>{L.push(`|turn|${n+1}`);t.a.forEach(a=>{
     if(a.t==='sw'){step(W,a);L.push('|',`|switch|${at(a.s,a.to)}|${a.to}|${H(a.s,a.to)}/100`);return}
     if(a.t==='no')L.push(`|cant|${at(a.s,a.k)}|${a.why}`);
@@ -101,10 +101,10 @@ function fromTurns(c,no){const L=['|player|p1|A','|player|p2|B','|teamsize|p1|4'
       else if(a.m==='tailwind')L.push(`|-sidestart|${PS[a.s]}: A|move: Tailwind`);else if(a.m==='trickroom')L.push('|-fieldstart|move: Trick Room');else if(TER[a.m])L.push(`|-fieldstart|move: ${a.m}`);else if(WX[a.m])L.push(`|-weather|${a.m}`);
       a.h.forEach(h=>{const x=at(h.s,h.k);if(h.r){L.push(h.r==='miss'?`|-miss|${me}|${x}`:h.r==='block'?`|-activate|${x}|move: Protect`:`|-immune|${x}`);return}
         L.push(`|-hitcount|${x}|1`);if(h.cr)L.push(`|-crit|${x}`);if(h.ko)die(h.s,h.k);else if(h.p){hp[h.s+h.k]=Math.max(1,H(h.s,h.k)-h.p);L.push(`|-damage|${x}|${hp[h.s+h.k]}/100`)}else if(!a.c)gaps++;
-        if(h.st&&!h.ko)L.push(`|-status|${x}|${h.st}`)})}
+        if(h.st&&!h.ko)L.push(`|-status|${x}|${h.st}`);if(!h.ko){if(h.cf)L.push(`|-start|${x}|confusion`);shift(x,h.b)}});if(!a.x)shift(me,a.sb)}
     step(W,a)});L.push('|')});
   if(c.end==='ff')L.push('|-message|A forfeited.');const g=parse(L.join('\n'),no);
-  Object.assign(g,{typed:true,gaps,known:true,format:'Pokemon Champions',date:c.date||0,rated:true,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null});g.sides.p1.name='You';g.sides.p2.name=c.name||'';
+  Object.assign(g,{typed:true,noFx:!c.turns.some(t=>t.a.some(a=>a.e)),gaps,known:true,format:'Pokemon Champions',date:c.date||0,rated:true,winner:({w:'p1',l:'p2',t:'tie'})[c.res]||null});g.sides.p1.name='You';g.sides.p2.name=c.name||'';
   for(const s in PS){const S=g.sides[PS[s]];c[s].four.forEach(k=>{const m=k&&S.mons.find(m=>m.species===k);if(m&&m.order===null)m.order=S.mons.filter(q=>q.order!==null).length});S.mons.forEach(m=>{const q=c[s].set?.[m.species];if(q)m.sheet=q});
     if(c[s].mega){const i=S.mons.findIndex(m=>m.no===no(c[s].mega)&&m.order!==null);if(i>=0)S.special.push({kind:'mega',i,t:0,to:c[s].mega})}}
   return g}
@@ -174,7 +174,7 @@ export function field(g){const R={},at={p1:{},p2:{}},seen={p1:{},p2:{}},all={p1:
     else if(e.k==='faint')for(const z in at[e.s])if(at[e.s][z]===e.i)delete at[e.s][z]}
   for(const k of['p1','p2'])R[k].forEach((r,i)=>{if(!r)return;r.on.t=seen[k][i]?.size||0;r.off={f:all[other(k)]-r.on.f,a:all[k]-r.on.a,t:Math.max(0,g.turns-r.on.t)}});return R}
 // ---- Luck: what chance did against what it does on average. Only counts things that win or lose somebody an action: misses, paralysis, sleep,
-// freezing, flinches and confusion. One action is 1. Crits and added effects are tallied but kept apart, since neither is worth a fixed amount.
+// freezing, flinches and confusion. One action is 1. Crits, added statuses and random stat changes count for part of a move each (see WORTH).
 // Champions rules: paralysis stops 1 action in 8. Sleep always costs the first action it would have taken, then wakes 1 time in 3 on the second and always by the third.
 // Freezing thaws 1 time in 4 on each of the first two actions and always by the third.
 // env: mv(id) -> {name,acc,phys,crit,sec:[{c,flinch,st}],multi,thaw}, known(side,mon,mega) -> {ab,types,lens (chance it holds Wide Lens),item}
@@ -183,15 +183,17 @@ function chance(m,a,d,f){let p=m.acc;if(p===true||p===undefined||a.ab==='No Guar
   if(['thunder','hurricane'].includes(id)){if(f.wx==='rain')return null;if(f.wx==='sun')p=50}if(id==='blizzard'&&f.wx==='snow'||id==='toxic'&&a.types.includes('Poison'))return null;
   p=p/100*(a.ab==='Compound Eyes'?1.3:a.ab==='Victory Star'?1.1:a.ab==='Hustle'&&m.phys?.8:1)*(d.ab==='Sand Veil'&&f.wx==='sand'||d.ab==='Snow Cloak'&&f.wx==='snow'?.8:1)*(d.item==='Bright Powder'?.9:1)*(f.grav?5/3:1);
   const n=Math.max(-6,Math.min(6,f.acc-f.eva));p*=n>=0?(3+n)/3:3/(3-n);return p>=1?null:{p0:p,p1:Math.min(1,p*1.1)}}
-export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},rolls={};let wx='',grav=false,turn=-1,acted=new Set,pend={};
+// How much each extra is worth next to losing a move, from which side won 3,654 ladder games when they landed more or less often than they should (December 2026).
+const WORTH={crit:.4,st:.5,stat:.2};
+export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},stat={p1:{n:0,x:0},p2:{n:0,x:0}},ex=[],rolls={};let wx='',grav=false,turn=-1,acted=new Set,pend={};
   const q=e=>Q[e.s][e.i]??={st:'',miss:0,rest:false,acc:0,eva:0,inv:false,conf:false,mega:side(e.s).special.find(z=>z.i===e.i&&z.kind==='mega'&&!z.t)?.to||''},key=e=>e.s+e.i,kn=e=>env.known(e.s,side(e.s).mons[e.i],q(e).mega);
   const add=(e,kind,p,ok,m='')=>X.push({s:e.s,i:e.i,t:e.t,kind,p,ok,w:1,m});
   const next=(k,e)=>{for(let j=k+1;j<E.length&&E[j].t===e.t;j++)if(key(E[j])===key(e)&&['move','cant','chip'].includes(E[j].k))return E[j];return null};
   E.forEach((e,k)=>{if(e.t!==turn){turn=e.t;acted=new Set;pend={}}const z=e.s&&e.i!==undefined?q(e):null;
     // A flinch chance is settled when its target gets to its action
-    if((e.k==='move'&&!e.copied||e.k==='cant')&&!acted.has(key(e))&&pend[key(e)]){const c=pend[key(e)];if(e.k==='move'||e.why==='flinch'||e.why==='par')add(e,'flinch',1-c.c,e.why!=='flinch',c.m)}
+    if((e.k==='move'&&!e.copied||e.k==='cant')&&!acted.has(key(e))&&pend[key(e)]){const c=pend[key(e)];if(!c.sure&&(e.k==='move'||e.why==='flinch'||e.why==='par'))add(e,'flinch',1-c.c,e.why!=='flinch',c.m)}
     if(z?.conf&&['move','cant','chip'].includes(e.k)){z.conf=false;add(e,'conf',2/3,!(e.k==='chip'&&e.by==='confusion'))}
-    if(e.k==='switch'){z.acc=z.eva=0;z.inv=z.conf=false}
+    if(e.k==='switch'){z.acc=z.eva=0;z.inv=z.conf=z.cf=false}
     else if(e.k==='special'){if(e.kind==='mega')z.mega=e.to}
     else if(e.k==='field'){if(e.what==='wx')wx=e.on?e.v:'';else if(e.what==='gravity')grav=e.on}
     else if(e.k==='boost'){if(e.stat==='accuracy')z.acc+=e.n;else if(e.stat==='evasion')z.eva+=e.n}
@@ -201,20 +203,26 @@ export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.s
       if(own&&e.v==='slp'&&z.st==='slp'&&!z.rest&&z.miss===1)add(e,'slp',1/3,true);if(own&&e.v==='frz'&&z.st==='frz'&&z.miss<2&&!(n.k==='move'&&env.mv(n.m).thaw))add(e,'frz',1/4,true);z.st=''}
     else if(e.k==='cant'){if(e.why==='par')add(e,'par',7/8,false);else if(e.why==='slp'){if(!z.rest&&z.miss===1)add(e,'slp',1/3,false);z.miss++}else if(e.why==='frz'){if(z.miss<2)add(e,'frz',1/4,false);z.miss++}acted.add(key(e))}
     else if(e.k==='move'&&!e.copied){if(z.st==='par')add(e,'par',7/8,true);const m={...env.mv(e.m),id:e.m},a=kn(e),T=e.hits.filter(h=>key(h)!==key(e)&&(!h.res||h.res==='missed'));z.inv=false;
+      const plus=(kind,r,ok,h,more)=>{const w=kind==='crit'?crit:kind==='stat'?stat:fx;w[e.s].x+=r;if(ok)w[e.s].n++;ex.push({s:e.s,i:e.i,t:e.t,kind,p:r,ok,got:ok?1:0,w:WORTH[kind],m:e.name,to:h,...more,d:WORTH[kind]*((ok?1:0)-r)*(e.s===my?1:-1)})};
+      const soon=f=>{for(let j=k+1;j<E.length&&!['move','switch','cant'].includes(E[j].k);j++)if(f(E[j]))return E[j];return null},moved=(s,i,b)=>soon(x=>x.k==='boost'&&x.s===s&&x.i===i&&b[x.stat]);
       T.forEach(h=>{const hz=q(h),d=kn(h),ok=!h.res,c=hz.inv?null:chance(m,a,d,{wx,grav,acc:z.acc,eva:hz.eva});
         if(c){const x={s:e.s,i:e.i,t:e.t,kind:'acc',c,ok,w:1/T.length,m:e.name,to:h,n:ok?m.multi?Math.min(m.multi,h.cnt||h.n||1):1:0,multi:m.multi||0};X.push(x);if(a.lens>0&&a.lens<1)(rolls[key(e)]??=[]).push(x);else x.p=a.lens?c.p1:c.p0}
         if(!ok||h.s===e.s)return;const hits=h.cnt||h.n||0;
-        if(h.n>0&&m.crit>0&&m.crit<4&&!['Shell Armor','Battle Armor'].includes(d.ab)){const r=CRIT[Math.min(4,m.crit+(a.ab==='Super Luck'?1:0)+(['Scope Lens','Razor Claw'].includes(a.item)?1:0))];if(r<1){crit[e.s].x+=1-(1-r)**hits;if(h.crit)crit[e.s].n++}}
+        if(h.n>0&&m.crit>0&&m.crit<4&&!['Shell Armor','Battle Armor'].includes(d.ab)){const r=CRIT[Math.min(4,m.crit+(a.ab==='Super Luck'?1:0)+(['Scope Lens','Razor Claw'].includes(a.item)?1:0))];if(r<1)plus('crit',1-(1-r)**hits,!!h.crit,h)}
         if(h.to===0||a.ab==='Sheer Force'||d.ab==='Shield Dust'||d.item==='Covert Cloak')return;const up=a.ab==='Serene Grace'?2:1;
-        m.sec?.forEach(v=>{const r=Math.min(1,v.c*up);if(r>=1)return;if(v.flinch){if(!acted.has(key(h))&&d.ab!=='Inner Focus'){const w=pend[key(h)];pend[key(h)]={c:w?1-(1-w.c)*(1-r):r,m:e.name}}return}
-          if(v.st&&!hz.st&&!SAFE[v.st]?.some(y=>d.types.includes(y))){fx[e.s].x+=r;for(let j=k+1;j<E.length&&!['move','switch'].includes(E[j].k);j++)if(E[j].k==='status'&&key(E[j])===key(h)&&E[j].v===v.st){fx[e.s].n++;break}}})});
+        m.sec?.forEach(v=>{const r=Math.min(1,v.c*up);if(v.self)return;if(v.flinch){if(!acted.has(key(h))&&d.ab!=='Inner Focus'){const w=pend[key(h)];pend[key(h)]=r>=1||w?.sure?{sure:true}:{c:w?1-(1-w.c)*(1-r):r,m:e.name}}return}
+          if(r>=1)return;if(v.st||v.any){if(!hz.st&&!(v.st&&SAFE[v.st]?.some(y=>d.types.includes(y)))){const q=soon(x=>x.k==='status'&&key(x)===key(h));plus('st',r,!!q,h,{v:q?.v})}return}
+          if(g.noFx)return;if(v.v){if(d.ab!=='Own Tempo'&&!hz.cf){const q=soon(x=>x.k==='start'&&/^confusion/i.test(x.v)&&key(x)===key(h));if(q)hz.cf=true;plus('st',r,!!q,h,{v:'conf'})}return}
+          if(v.b&&!/^(Clear Body|White Smoke|Full Metal Body|Mirror Armor)$/.test(d.ab)&&d.item!=='Clear Amulet'){const q=moved(h.s,h.i,v.b);plus('stat',r,!!q,h,{b:q?{[q.stat]:q.n}:v.b,on:h})}})});
+      // A chance to raise its own stats is rolled once, however many it hit
+      if(!g.noFx&&a.ab!=='Sheer Force'&&T.some(h=>!h.res&&h.s!==e.s))m.sec?.forEach(v=>{const c=Math.min(1,v.c*(a.ab==='Serene Grace'?2:1));if(!v.self||c>=1)return;const q=moved(e.s,e.i,v.b);plus('stat',c,!!q,null,{b:q?{[q.stat]:q.n}:v.b,on:{s:e.s,i:e.i}})});
       acted.add(key(e))}});
   // An unseen Wide Lens: start from how many run it, then weigh how well both stories fit every roll it made this game
   const lens=[];for(const k in rolls){const R=rolls[k],x=R[0],u=kn(x).lens,fit=v=>R.reduce((a,r)=>{const p=r.c[v];return a*(r.multi&&r.ok?p**r.n*(r.n<r.multi?1-p:1):r.ok?p:1-p)},1),A=u*fit('p1'),B=(1-u)*fit('p0'),w=A+B?A/(A+B):u;R.forEach(r=>{r.v=w});lens.push({s:x.s,i:x.i,was:u,now:w})}
   const mean=(p,n)=>{let e=0;for(let j=1;j<=n;j++)e+=p**j;return e/n};
   for(const x of X){if(x.kind==='acc'){const f=v=>x.multi?mean(v,x.multi):v;x.odds=x.v===undefined?x.p:x.v*x.c.p1+(1-x.v)*x.c.p0;x.p=x.v===undefined?f(x.p):x.v*f(x.c.p1)+(1-x.v)*f(x.c.p0);x.got=x.multi?x.n/x.multi:x.ok?1:0}else x.got=x.ok?1:0;x.d=x.w*(x.got-x.p)*(x.s===my?1:-1)}
-  const net=X.reduce((a,x)=>a+x.d,0),sd=Math.sqrt(X.reduce((a,x)=>a+x.w*x.w*x.p*(1-x.p),0));
-  return{net,sd,list:X,crit,fx,lens}}
+  const base=X.reduce((a,x)=>a+x.d,0),net=base+ex.reduce((a,x)=>a+x.d,0),sd=Math.sqrt([...X,...ex].reduce((a,x)=>a+x.w*x.w*x.p*(1-x.p),0));
+  return{net,base,sd,list:X,ex,all:[...X,...ex],crit,fx,stat,lens}}
 // Adds up a list of games. Each is {g, my, early, goals:[{key, name, st}]}. An early forfeit only counts for who was brought and the result; the caller decides which games belong together.
 export function patterns(list){
   const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0});let sets=new Set;
