@@ -23,22 +23,26 @@ export function review(g,my,env){const{E,M}=env,S=timeline(g),foe=other(my),out=
     const undo=(b,k,i)=>{for(const e of T)if(e.k==='move'&&e.s===k&&e.i===i)for(const h of e.hits)if(h.s!==k&&h.n>0)heal(b,h.s,h.i,h.from-h.to);if(T.some(e=>e.k==='side'&&e.on&&e.v==='tailwind'&&e.src?.s===k&&e.src.i===i))b[k].tail=0;if(T.some(e=>e.k==='field'&&e.what==='tr'&&e.s===k&&e.i===i))b.tr=s.tr>1?s.tr-1:0};
     // Someone fresh on their side who likely has Fake Out could have stopped any slower plan
     const flinch=(x,pr)=>s.ter!=='psychic'&&pr<3&&!x.c.types.includes('Ghost')&&B.some(z=>z.m.first===t&&[...z.m.mv,...z.c.mv].some(n=>idOf(n)==='fakeout')),swap=T.some(e=>e.k==='move'&&e.s===foe&&(e.m==='allyswitch'||REDIR.test(e.m)));
+    // The board if your attacks had done what you'd expect: a Protect or a miss you couldn't have known about doesn't make the choice wrong. skip leaves one of yours out.
+    const fair=skip=>{const b=cp(end);for(const x of A){if(x.i===skip)continue;const e=mv(my,x.i);if(e)for(const h of e.hits){if(h.s!==foe||!(h.res==='missed'||/^blocked/.test(h.res||'')))continue;const y=B.find(q=>q.i===h.i),z=b[foe].mons[h.i],q=y&&M.roll(x.c,y.c,e.name,Fm);if(!q||z.ko)continue;const d=(q.lo+q.hi)/2*brn(x)*100*env.acc(e.m);z.hp=Math.max(0,z.hp-d);if(z.hp<=0){z.ko=true;z.b={};b[foe].act=b[foe].act.filter(i=>i!==h.i)}}}return b};
     const add=o=>out.push({t,...o});
     for(const x of A){const e=mv(my,x.i),gone=left(my,x.i),can=env.moves(x.i),did=e?.m||'';
       // 1. A KO that was there. It had to be likely to land: moving first or not about to be KOed itself.
       if((e||gone)&&!lockedOut(g,my,x.i,t)&&!last){const koed=e&&e.hits.some(h=>h.s===foe&&h.to===0&&h.n>0);
-        if(!koed)for(const y of B){if(GUARD.test(did)&&B.some(z=>z.i!==y.i&&fear(z,x)>=x.m.hp/100*.95))continue;if(died(foe,y.i)||left(foe,y.i)||GUARD.test(used(foe,y.i))||swap)continue;const hp=y.m.hp/100;if(hp<=0)continue;
+        // Going for a likely KO, or for the one threatening you, was a fair target even if it then Protected
+        const z=e&&e.aim?.s===foe&&B.find(q=>q.i===e.aim.i),zq=z&&M.roll(x.c,z.c,e.name,Fm),fairAim=z&&(zq&&sure(zq.lo*brn(x)/(z.m.hp/100),env.known(nm(foe,z.i,s)))*env.acc(did)>=.8||/^blocked/.test(e.hits.find(h=>h.i===z.i&&h.s===foe)?.res||'')&&A.some(q=>fear(z,q)>=q.m.hp/100*.75));
+        if(!koed&&!fairAim)for(const y of B){if(GUARD.test(did)&&B.some(z=>z.i!==y.i&&fear(z,x)>=x.m.hp/100*.95))continue;if(died(foe,y.i)||left(foe,y.i)||GUARD.test(used(foe,y.i))||swap)continue;const hp=y.m.hp/100;if(hp<=0)continue;
           if(hp===1&&!y.m.gone&&env.sash(nm(foe,y.i,s))>=.25)continue;let bestM=null;
           for(const n of can){const id=idOf(n);if(SHAKY.test(id)||FULLHP.test(id)&&x.m.hp<100||env.choice(x.i)&&x.m.mv.length&&lockMove(g,my,x.i,t)&&lockMove(g,my,x.i,t)!==id)continue;const q=M.roll(x.c,y.c,n,Fm),ac=env.acc(id),ko=q?sure(q.lo*brn(x)/hp,env.known(nm(foe,y.i,s))):0;if(!ko||ac<.8)continue;const pr=q.pri+(id==='grassyglide'&&s.ter==='grassy'?1:0);if(s.ter==='psychic'&&pr>0||flinch(x,pr))continue;
-            if(B.some(z=>fear(z,x)>=x.m.hp/100*.95&&!first(x,z,pr)))continue;const v=ac*ko;if(!bestM||v>bestM.v)bestM={n,v,ac,q,pr}}
+            if(B.reduce((a,z)=>a+(first(x,z,pr)?0:fear(z,x)),0)>=x.m.hp/100*.92)continue;const v=ac*ko;if(!bestM||v>bestM.v)bestM={n,v,ac,q,pr}}
           if(!bestM||bestM.n&&idOf(bestM.n)===did&&(!e.aim||e.aim.s!==foe||e.aim.i===y.i))continue;
-          const b=cp(end);undo(b,my,x.i);if(first(x,y,bestM.pr))undo(b,foe,y.i);const z=b[foe].mons[y.i];z.hp=0;z.ko=true;z.b={};b[foe].act=b[foe].act.filter(i=>i!==y.i);
+          const b=fair(x.i);undo(b,my,x.i);if(first(x,y,bestM.pr))undo(b,foe,y.i);const z=b[foe].mons[y.i];z.hp=0;z.ko=true;z.b={};b[foe].act=b[foe].act.filter(i=>i!==y.i);
           if(gone){b[my].act=b[my].act.filter(i=>i!==gone.i);const q=b[my].mons[x.i];if(!q.ko&&!b[my].act.includes(x.i)&&b[my].act.length<2)b[my].act.push(x.i)}
-          const c=(win(b,true)-now)*bestM.v;if(c>=LIM)add({k:'ko',i:x.i,j:y.i,m:bestM.n,ac:bestM.ac,p:bestM.v,cost:c,did:gone?'switch':e.name,at:e&&e.aim&&e.aim.s===foe?e.aim.i:-1,hp:y.m.hp})}}
+          const c=(win(b,true)-win(fair(),true))*bestM.v;if(c>=LIM)add({k:'ko',i:x.i,j:y.i,m:bestM.n,ac:bestM.ac,p:bestM.v,cost:c,did:gone?'switch':e.name,at:e&&e.aim&&e.aim.s===foe?e.aim.i:-1,hp:y.m.hp})}}
       // 2 and 3. Fainted to a threat you could see, with Protect ready, or caught by both of them before it could move
       const f=died(my,x.i);if(f&&!last){const hits=T.filter(q=>q.k==='move'&&q.s===foe&&q.hits.some(h=>h.s===my&&h.i===x.i&&h.n>0)&&idx(q)<idx(f)),both=new Set(hits.map(q=>q.i)).size>1,acted=e&&idx(e)<idx(f),val=acted?e.hits.reduce((a,h)=>a+(h.s===foe&&h.n>0?h.to===0?100:h.from-h.to:0),0):0,setup=acted&&T.some(q=>(q.k==='side'&&q.on||q.k==='field'&&q.on)&&(q.src?.s===my&&q.src.i===x.i||q.s===my&&q.i===x.i));
         const seen=B.reduce((a,y)=>a+fear(y,x),0),solo=Math.max(0,...B.map(y=>fear(y,x))),pro=can.find(n=>GUARD.test(idOf(n))),twice=GUARD.test(lastMove(g,my,x.i,t-1));
-        if(hits.length&&val<40&&!setup&&!GUARD.test(did)&&(both?seen:solo)>=x.m.hp/100*.95){
+        if(hits.length&&s[foe].size-s[foe].mons.filter(m=>m.ko).length>1&&val<40&&!setup&&!GUARD.test(did)&&(both?seen:solo)>=x.m.hp/100*.95){
           if(pro&&!twice&&!lockedOut(g,my,x.i,t)){const b=cp(end);undo(b,my,x.i);const q=b[my].mons[x.i];q.ko=true;q.hp=0;heal(b,my,x.i,x.m.hp);const c=win(b,true)-now;if(c>=LIM)add({k:'guard',i:x.i,m:pro,both,cost:c,by:hits.map(h=>h.i),acted})}
           else if(both&&!acted&&s[my].mons.some((m,i)=>m.seen&&!m.ko&&!s[my].act.includes(i)))add({k:'two',i:x.i,cost:0,by:hits.map(h=>h.i)})}}
       if(e){// 4. Aimed at something it could never hit
