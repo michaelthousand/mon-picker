@@ -332,3 +332,12 @@ export function timeline(g){const S={p1:{on:{},m:{},tail:0,ref:0,ls:0,veil:0},p2
     else if(e.k==='field'){if(e.what==='tr')F.tr=e.on?e.t+5:0;else if(e.what==='wx')F.wx=e.on?e.v:'';else if(e.what==='ter')F.ter=e.on?e.v:e.v===F.ter||!e.v?'':F.ter}
     else if(e.k==='side'&&LEN[e.v]){const[k,n]=LEN[e.v];S[e.s][k]=e.on?e.t+n:0}}
   while(t<=g.turns){shot(t);t++}return out}
+const slotAt=(g,k,i,t)=>{let s='';for(const e of g.events){if(e.t>=t)break;if(e.k==='switch'&&e.s===k&&e.i===i)s=e.slot}return s};
+// What someone actually did on a turn: a move and its target, a switch, or null when it never got to act
+export function acted(g,k,i,t){const T=g.events.filter(e=>e.t===t),f=T.findIndex(e=>e.k==='move'),sl=slotAt(g,k,i,t),sw=T.find((e,j)=>e.k==='switch'&&e.s===k&&e.slot===sl&&(f<0||j<f));if(sw)return{t:'sw',to:sw.i,n:'switch',id:'switch'};const m=T.find(e=>e.k==='move'&&e.s===k&&e.i===i&&!e.copied);return m?{t:'mv',id:m.m,n:m.name,aim:m.aim?.s===other(k)?m.aim.i:-1}:null}
+// Turn 1 against a game plan. A: {species number: {m: move id, at: their species number, to: who comes in}}, a switch has to and no m.
+// Each one is ok, off, or none when it never got to act. Following means nobody went off plan; a different target is only noted.
+export function planCheck(g,k,A){const S=g.sides,L=[];for(const[no,a]of Object.entries(A)){const i=S[k].mons.findIndex(m=>m.no===+no&&m.lead);if(i<0)continue;const v=acted(g,k,i,1),num=j=>S[k].mons[j].no;let st='none',did=null,aim=0;
+    if(v){did=v.t==='sw'?{to:num(v.to)}:{m:v.id};st=(a.m?v.id===a.m&&v.t==='mv':v.t==='sw'&&did.to===a.to)?'ok':'off';if(v.t==='mv'&&v.aim>=0){did.at=S[other(k)].mons[v.aim].no;const e=g.events.find(e=>e.t===1&&e.k==='move'&&e.s===k&&e.i===i&&!e.copied);aim=st==='ok'&&a.at&&did.at!==a.at&&!(e.hits||[]).some(h=>h.s!==k&&S[h.s].mons[h.i].no===a.at)?1:0}}
+    L.push({no:+no,a,did,st,aim})}
+  return{L,ok:L.some(q=>q.st!=='none')?!L.some(q=>q.st==='off'):null}}

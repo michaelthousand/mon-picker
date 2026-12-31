@@ -1,6 +1,6 @@
 // Safest plays: lays out what each side could do on a turn, plays every pairing out, and scores the boards that come out of it.
 // Their likely choices come from a model of what ladder players really did in the same kind of spot (see LIKE).
-import{idOf,other}from'./replay.js';import{chance,pierces,wear}from'./board.js';
+import{idOf,other,acted}from'./replay.js';export{acted};import{chance,pierces,wear}from'./board.js';
 export const GUARD=/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct)$/;
 const SKIP=/^(focuspunch|futuresight|doomdesire|meteorbeam|skyattack|fly|dig|dive|bounce|phantomforce|shadowforce|counter|mirrorcoat|metalburst|comeuppance|finalgambit|lastresort|belch|dreameater|steelroller|fling)$/;
 const BOOST={swordsdance:{atk:2},nastyplot:{spa:2},dragondance:{atk:1,spe:1},calmmind:{spa:1,spd:1},bulkup:{atk:1,def:1},quiverdance:{spa:1,spd:1,spe:1},irondefense:{def:2},amnesia:{spd:2},agility:{spe:2},cosmicpower:{def:1,spd:1}};
@@ -45,9 +45,6 @@ export const LIKE={"use":1.576,"k_tr":1.106,"k_help":1.506,"dmg":1.771,"ko":-0.1
 const copy=s=>({...s,p1:{...s.p1,act:[...s.p1.act],mons:s.p1.mons.map(m=>({...m,b:{...m.b}}))},p2:{...s.p2,act:[...s.p2.act],mons:s.p2.mons.map(m=>({...m,b:{...m.b}}))}});
 // The board as the moves are about to happen: Megas and the weather or terrain they bring are in, since both players expect them
 export function ready(g,s){const b=copy(s),T=g.events.filter(e=>e.t===s.t+1),first=T.findIndex(e=>e.k==='move');T.forEach((e,j)=>{if(e.k==='special'&&e.kind==='mega')b[e.s].mons[e.i].mega=e.to;if(e.k==='field'&&e.on&&(first<0||j<first)){if(e.what==='wx')b.wx=e.v;if(e.what==='ter')b.ter=e.v}});return b}
-const slotAt=(g,k,i,t)=>{let s='';for(const e of g.events){if(e.t>=t)break;if(e.k==='switch'&&e.s===k&&e.i===i)s=e.slot}return s};
-// What someone actually did on a turn: a move and its target, a switch, or null when it never got to act
-export function acted(g,k,i,t){const T=g.events.filter(e=>e.t===t),f=T.findIndex(e=>e.k==='move'),sl=slotAt(g,k,i,t),sw=T.find((e,j)=>e.k==='switch'&&e.s===k&&e.slot===sl&&(f<0||j<f));if(sw)return{t:'sw',to:sw.i,n:'switch',id:'switch'};const m=T.find(e=>e.k==='move'&&e.s===k&&e.i===i&&!e.copied);return m?{t:'mv',id:m.m,n:m.name,aim:m.aim?.s===other(k)?m.aim.i:-1}:null}
 // Which of the listed options that was
 export const matchOf=(a,O,foes)=>!a?-1:a.t==='sw'?(j=>j>=0?j:O.findIndex(o=>o.unk))(O.findIndex(o=>o.t==='sw'&&!o.unk&&o.to===a.to)):(L=>L.length>1?L.find(j=>foes[O[j].at]===a.aim)??-1:L[0]??-1)(O.map((o,j)=>o.id===a.id?j:-1).filter(j=>j>=0));
 
@@ -87,22 +84,20 @@ export function playOut(T,g,b0,acts,env){const out=[];
   const spot=(b,x,f,at)=>{const was=x.slot[f][at];if(b[f].act.includes(was))return was;const sw=acts.find(a=>a.k===f&&a.i===was&&a.o.t==='sw');return sw&&b[f].act.includes(sw.o.to)?sw.o.to:undefined};
   // Same count as timeline(): Tailwind reads 4, 3, 2 after each turn, then it's gone.
   const tick=n=>n>2?n-1:0;
-  const finish=b0=>{const b=copy(b0);b.t++;b.tr=tick(b.tr);for(const k of['p1','p2']){const S=b[k];for(const q of['tail','ref','ls','veil'])S[q]=tick(S[q]);const want=Math.min(2,S.size-S.mons.filter(m=>m.ko).length);while(S.act.length<want){const j=env.fill?env.fill(b,k):S.mons.findIndex((m,j)=>m.seen&&!m.ko&&!S.act.includes(j));if(j<0)break;S.act.push(j);S.mons[j].first=b.t+1;S.mons[j].b={};S.mons[j].sub=0;if(env.fill)S.mons[j].seen=true}}return b};
+  const finish=b0=>{const b=copy(b0);b.t++;b.tr=tick(b.tr);for(const k of['p1','p2']){const S=b[k];for(const q of['tail','ref','ls','veil'])S[q]=tick(S[q]);const want=Math.min(2,S.size-S.mons.filter(m=>m.ko).length);while(S.act.length<want){const j=S.mons.findIndex((m,j)=>m.seen&&!m.ko&&!S.act.includes(j));if(j<0)break;S.act.push(j);S.mons[j].first=b.t+1;S.mons[j].b={};S.mons[j].sub=0}}return b};
   step(b0,acts,{g:{},fl:{},r:{},w:{},h:{},slot:{p1:[...b0.p1.act],p2:[...b0.p2.act]}},1);const t=out.reduce((a,q)=>a+q.p,0)||1;out.forEach(q=>q.p/=t);return out}
 // A Choice item keeps its holder on the first move it used since it came in. holds(k, i): its item, when that's known for sure.
 export function choiceLock(g,k,i,t,env){const m=g.sides[k].mons[i];if(!/^Choice/.test(env.holds?.(k,i)||m.items.find(q=>/^Choice/.test(q))||''))return'';let id='';for(const e of g.events){if(e.t>=t)break;if(e.s!==k||e.i!==i)continue;if(e.k==='switch')id='';else if(e.k==='itemused')return'';else if(e.k==='move'&&!e.copied&&!id)id=e.m}return id==='struggle'?'':id}
 // Everything about one turn for one player. known(j): which of your own are in your four.
-export function study(g,S,my,t,env){const s=ready(g,S[t-1]),foe=other(my);env.expect?.(s);wear(g,s,env.side);s.known=g.sides[my].mons.map((_,j)=>env.brought(j));return look(g,s,my,{lock:(k,i)=>choiceLock(g,k,i,t,env),...env},{t})}
-// The same for any board. raw: stop after the quick pass over every play (used by game plans, see plan.js)
-export function look(g,s,my,env,{t=0,raw=false}={}){const foe=other(my);if(!s[my].act.length||!s[foe].act.length)return null;const T=table(g,s,{...env,mine:my}),me=s[my].act,you=s[foe].act;
+export function study(g,S,my,t,env){const s=ready(g,S[t-1]),foe=other(my);env.expect?.(s);wear(g,s,env.side);s.known=g.sides[my].mons.map((_,j)=>env.brought(j));if(!s[my].act.length||!s[foe].act.length)return null;const T=table(g,s,{lock:(k,i)=>choiceLock(g,k,i,t,env),...env,mine:my}),me=s[my].act,you=s[foe].act;
   const memo=new Map,left=(b,k)=>b[k].size-b[k].mons.filter(m=>m.ko).length,val=(b,quick)=>{const a=left(b,my),c=left(b,foe);if(!c)return 1;if(!a)return 0;const key=quick+JSON.stringify([b.tr,b.ter,b.wx,['p1','p2'].map(k=>[b[k].tail,b[k].act,b[k].mons.map(m=>m.seen?[Math.round(m.hp/3),m.st,m.b,m.gone,m.gd===b.t-1,m.sub||0]:0)])]);if(memo.has(key))return memo.get(key);const p=chance(g,b,quick?{...env.S,quick:true}:env.S,true),v=my==='p1'?p:1-p;memo.set(key,v);return v};
   const opt=me.map(i=>T.options(s,my,i)),likely=you.map(i=>T.likely(s,foe,i,LIKE).filter((q,j)=>j<9&&(q.p>=.03||j<3)));if(opt.some(o=>!o.length)||likely.some(l=>!l.length))return null;
   const cross=(A,ok)=>A.length>1?A[0].flatMap(a=>A[1].filter(b=>ok(a,b)).map(b=>[a,b])):A[0].map(a=>[a]),two=(a,b)=>!(a.t==='sw'&&b.t==='sw'&&a.to===b.to);
   let Q=cross(likely,(a,b)=>two(a.o,b.o)).map(r=>({r:r.map(q=>q.o),p:r.reduce((a,q)=>a*q.p,1)})).sort((a,b)=>b.p-a.p).slice(0,20);const tot=Q.reduce((a,q)=>a+q.p,0);Q.forEach(q=>q.p/=tot);
-  const P=cross(opt,two),did=raw?[]:me.map((i,j)=>{const a=acted(g,my,i,t),m=matchOf(a,opt[j],you);return m<0?null:opt[j][m]}),acts=(a,r)=>[...a.map((o,j)=>({k:my,i:me[j],o})),...r.map((o,j)=>({k:foe,i:you[j],o}))];
+  const P=cross(opt,two),did=me.map((i,j)=>{const a=acted(g,my,i,t),m=matchOf(a,opt[j],you);return m<0?null:opt[j][m]}),acts=(a,r)=>[...a.map((o,j)=>({k:my,i:me[j],o})),...r.map((o,j)=>({k:foe,i:you[j],o}))];
   const ev=(a,L,quick)=>L.map(q=>playOut(T,g,s,acts(a,q.r),env).reduce((v,z)=>v+z.p*val(z.b,quick),0));
   const sum=(V,L)=>{const w=L.reduce((a,q)=>a+q.p,0),mean=V.reduce((a,v,j)=>a+v*L[j].p,0)/w;let m=0,x=0;for(const j of V.map((_,j)=>j).sort((a,b)=>V[a]-V[b])){const q=Math.min(L[j].p/w,.25-m);if(q<=0)break;x+=q*V[j];m+=q}return{mean,bad:x/m}},same=(a,b)=>a.every((o,j)=>o===b[j]);
-  const Lq=Q.slice(0,7);let C=P.map(a=>{const V=ev(a,Lq,true);return{a,V,...sum(V,Lq)}}).sort((x,y)=>y.mean+y.bad-x.mean-x.bad);if(raw)return{T,me,you,C,Q,Lq,likely,val,now:val(s,true),play:(a,r,e)=>playOut(T,g,s,acts(a,r),e||env)};let keep=C.slice(0,12);C.slice().sort((x,y)=>y.mean-x.mean).slice(0,4).forEach(q=>keep.includes(q)||keep.push(q));const all=did.every(Boolean);if(all&&!keep.some(q=>same(q.a,did))){const q=C.find(q=>same(q.a,did));if(q)keep.push(q)}
+  const Lq=Q.slice(0,7);let C=P.map(a=>({a,...sum(ev(a,Lq,true),Lq)})).sort((x,y)=>y.mean+y.bad-x.mean-x.bad),keep=C.slice(0,12);C.slice().sort((x,y)=>y.mean-x.mean).slice(0,4).forEach(q=>keep.includes(q)||keep.push(q));const all=did.every(Boolean);if(all&&!keep.some(q=>same(q.a,did))){const q=C.find(q=>same(q.a,did));if(q)keep.push(q)}
   const R=keep.map(q=>{const V=ev(q.a,Q,false);return{a:q.a,V,...sum(V,Q)}});R.forEach(q=>q.safe=(q.mean+q.bad)/2);const by=k=>[...R].sort((a,b)=>b[k]-a[k]);
   const D=all?R.find(q=>same(q.a,did))||null:null,safest=by('safe')[0],best=by('mean')[0];
   // What they really did, when everyone on their side got to act: how your play and the others did against exactly that
