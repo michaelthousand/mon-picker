@@ -55,8 +55,11 @@ export function playOut(T,g,b0,acts,env){const out=[];
   const enter=(b,k,i,j)=>{const S=b[k],a=S.act.indexOf(i);S.mons[i].b={};S.mons[i].sub=0;S.act[a]=j;const m=S.mons[j];m.seen=true;m.b={};m.first=b.t+2;const c=T.who(b,k,j);if(c?.p.ability==='Intimidate')for(const y of b[other(k)].act){if(b[other(k)].mons[y].sub>0)continue;const d=T.who(b,other(k),y),ab=d?.p.ability;if(ab==='Defiant')bump(b[other(k)].mons[y],{atk:1});else if(ab==='Competitive')bump(b[other(k)].mons[y],{spa:2,atk:-1});else if(!clearsInt.test(ab||''))bump(b[other(k)].mons[y],{atk:-1})}};
   const step=(b,left,x,p)=>{if(!left.length){out.push({p,b:finish(b)});return}
     let n=0;for(let q=1;q<left.length;q++){const A=left[q],B=left[n],d=A.o.pr-B.o.pr;if(d>0||d===0&&(sp=>b.tr>0&&A.o.t!=='sw'?sp<0:sp>0)(T.speed(b,A.k,A.i)-T.speed(b,B.k,B.i)))n=q}
+    // Right after a Round, a partner's Round goes next whatever its Speed, at double power
+    const nx=x.rd?left.findIndex(q=>q.k===x.rd&&q.o.id==='round'):-1;if(nx>=0)n=nx;
     const a=left[n],rest=left.filter((_,q)=>q!==n),{k,i,o}=a,f=other(k),m=b[k].mons[i],go=(c,y,q)=>step(c,rest,y,p*q);
     if(m.ko||!b[k].act.includes(i)||x.fl[k+i]||m.st==='slp')return go(b,x,1);
+    const twin=o.id==='round'&&x.rd===k?2:1;if(o.id==='round')x={...x,rd:k};
     if(o.t==='sw'){const c=copy(b);enter(c,k,i,o.to);return go(c,x,1)}
     if(o.t==='guard')return go(b,{...x,g:{...x.g,[k+i]:1}},1);
     if(o.t==='redir')return go(b,{...x,r:{...x.r,[k]:i}},1);
@@ -74,7 +77,7 @@ export function playOut(T,g,b0,acts,env){const out=[];
     if(o.sk&&!left.some(q=>q.k===f&&q.i===L[0]&&q.o.t==='atk'))return go(b,x,1);
     if(o.pr>0&&b.ter==='psychic')return go(b,x,1);
     let Z=[{c:b,q:1,y:x}];const any=[],brk=/^(feint|hyperspacefury|hyperspacehole)$/.test(o.id); // these hit through Protect and break it for everyone after
-    for(const y of L){if(x.g[f+y]&&!brk)continue;const h=T.hitOf(b,k,i,o.n,y);if(!h||h.hi<=0)continue;any.push(y);const up=x.h[k+i]?1.5:1,lo=h.lo*up,hi=h.hi*up,N=[];
+    for(const y of L){if(x.g[f+y]&&!brk)continue;const h=T.hitOf(b,k,i,o.n,y);if(!h||h.hi<=0)continue;any.push(y);const up=(x.h[k+i]?1.5:1)*twin,lo=h.lo*up,hi=h.hi*up,N=[];
       for(const z of Z){const t=z.c[f].mons[y];if(t.sub>0&&T.held(z.c,k,i,o.n,y)){const av=o.ac,c=copy(z.c);c[f].mons[y].sub=Math.max(0,t.sub-Math.round(50*(lo+hi)));const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}N.push({c,q:z.q*av,y:v});if(av<1)N.push({c:copy(z.c),q:z.q*(1-av),y:{...z.y}});continue}const hp=t.hp/100,d=T.who(z.c,f,y),ko=hi<=hp?0:lo>=hp?1:(hi-hp)/(hi-lo),sash=t.hp===100&&!t.gone?d?.sash||0:0,put=(q,to,ko,gone)=>{if(q<.04)return;const c=copy(z.c),w=c[f].mons[y];w.hp=to;if(gone)w.gone=true;if(ko){w.ko=true;w.b={};w.sub=0;c[f].act=c[f].act.filter(j=>j!==y)}else{if(SLOW.test(o.id))bump(w,{spe:-1})}const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}if(o.id==='fakeout'&&!ko)v.fl={...v.fl,[f+y]:1};N.push({c,q:z.q*q,y:v})};
         const w=t.st==='slp'&&o.id==='wakeupslap'?1:1;put(o.ac*ko*(1-sash)*w,0,true);put(o.ac*ko*sash,1,false,true);put(o.ac*(1-ko),Math.max(1,Math.round(100*(hp-Math.min(hp-.01,(lo+Math.min(hi,hp))/2)))),false);if(o.ac<1)put(1-o.ac,t.hp,false)}
       const s=N.reduce((a,q)=>a+q.q,0)||1,was=Z.reduce((a,q)=>a+q.q,0);N.forEach(q=>q.q*=was/s);Z=N}

@@ -8,7 +8,7 @@ const LIM=.05;
 // How often a move really KOed in 3,700 ladder games, by how far its lowest roll cleared the target's HP. Close calls fail too often to count.
 const sure=(over,known)=>known?over>=1.7?.97:over>=1.35?.92:over>=1.15?.86:0:over>=1.7?.93:0;
 // Damage that says little about the target's bulk: power that changes, or a fixed amount
-const ODD=/^(lastrespects|ragefist|superfang|naturesmadness|ruination|seismictoss|nightshade|counter|mirrorcoat|metalburst|comeuppance|finalgambit|endeavor|knockoff|storedpower|powertrip|electroball|gyroball|reversal|flail|eruption|waterspout|dragonenergy|hardpress|facade|acrobatics|assurance|avalanche|revenge|payback|fishiousrend|boltbeak|hex|infernalparade|barbbarrage|weatherball|terrainpulse)$/;
+const ODD=/^(lastrespects|ragefist|superfang|naturesmadness|ruination|seismictoss|nightshade|counter|mirrorcoat|metalburst|comeuppance|finalgambit|endeavor|knockoff|storedpower|powertrip|electroball|gyroball|reversal|flail|eruption|waterspout|dragonenergy|hardpress|facade|acrobatics|assurance|avalanche|revenge|payback|fishiousrend|boltbeak|hex|infernalparade|barbbarrage|weatherball|terrainpulse|round)$/;
 // env: E their side's evaluator (common sets), M yours (your saved sets where there are any), moves(i) your moves by name or [], scarf(i), acc(move id) 0 to 1, sash(species) share running Focus Sash
 export function review(g,my,env){const{E,M}=env,S=timeline(g),foe=other(my),out=[],me=g.sides[my],them=g.sides[foe],my1=my==='p1',win=(s,full)=>{const p=chance(g,s,env.S||E,full);return my1?p:1-p};
   const V=S.map(s=>win(s)),nm=(k,i,s)=>s[k].mons[i].mega||g.sides[k].mons[i].species;
