@@ -1,6 +1,6 @@
 // Best lead: how each of your pairs stands against everything their six might lead, weighted by how likely each lead is.
 import{idOf}from'./replay.js';import{chance}from'./board.js';
-const SETS={Drought:['wx','sun'],Drizzle:['wx','rain'],'Sand Stream':['wx','sand'],'Snow Warning':['wx','snow'],'Electric Surge':['ter','electric'],'Grassy Surge':['ter','grassy'],'Psychic Surge':['ter','psychic'],'Misty Surge':['ter','misty']},HOLD=/^(Clear Body|Inner Focus|Oblivious|Own Tempo|Scrappy|Guard Dog|Hyper Cutter|White Smoke|Good as Gold|Full Metal Body)$/;
+export const SETS={Drought:['wx','sun'],Drizzle:['wx','rain'],'Sand Stream':['wx','sand'],'Snow Warning':['wx','snow'],'Electric Surge':['ter','electric'],'Grassy Surge':['ter','grassy'],'Psychic Surge':['ter','psychic'],'Misty Surge':['ter','misty']},HOLD=/^(Clear Body|Inner Focus|Oblivious|Own Tempo|Scrappy|Guard Dog|Hyper Cutter|White Smoke|Good as Gold|Full Metal Body)$/;
 const SKIP=/^(fakeout|firstimpression|focuspunch|futuresight|doomdesire|lastresort|explosion|selfdestruct|mistyexplosion|dreameater|steelroller|belch)$/;
 // The form its usual stone turns it into, when at least half of them carry one
 export const formOf=(C,set,n)=>{const S=C.Generations.get(0).species,it=set(n)?.it?.[0];if(!it||it[1]<50||it[0]==='Eviolite'||!/ite( [XYZ])?$/.test(it[0]))return'';const e=it[0].match(/ ([XYZ])$/)?.[1];return S.get(idOf(n+'-Mega'+(e?'-'+e:'')))?.name||''};
