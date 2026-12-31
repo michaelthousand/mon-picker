@@ -30,7 +30,7 @@ await step('sets',async()=>{
     for(const q of p.matchAll(/\/ai\/pokedex\/championstournaments\/([^)\s]+-Mega[^)\s]*)/g)){const s=id(decodeURIComponent(q[1])),m=s==='floetteeternalmega'?'floettemega':s==='meowsticmega'?'meowsticmmega':s;if(out.mega.includes(m)){links.set(m,q[1]);links.set(k,q[1].replace(/-Mega.*$/,''))}}
     const l=/\*\*Top on ladder\*\*: (\w+) nature \(([\d.]+)%\), (.+?) SP spread \(([\d.]+)%\)/.exec(p);
     if(l){x.n=l[1];x.np=+l[2];x.spp=+l[4];x.sp=['HP','Atk','Def','SpA','SpD','Spe'].map(s=>+(new RegExp(`(\\d+) ${s}\\b`).exec(l[3])?.[1]||0));if(x.sp.some(v=>v>32)||x.sp.reduce((a,b)=>a+b,0)>66)throw Error('odd spread '+l[3])}
-    x.ab=part('Abilities',1)[0]?.[0];x.it=part('Items',10);x.mv=part('Moves',10);if(!x.ab||!x.mv.length)throw Error('no moves or ability');
+    x.abs=part('Abilities',4);x.ab=x.abs[0]?.[0];x.it=part('Items',10);x.mv=part('Moves',10);if(!x.ab||!x.mv.length)throw Error('no moves or ability');
     if(old.sets?.[k]?.spr){const{n,np,sp,spp,spr,na}=old.sets[k];Object.assign(x,{n,np,sp,spp,spr,na})}sets[k]=x;n++}catch(e){console.log('   ',k,'-',e.message)}
     await new Promise(r=>setTimeout(r,250))}
   if(n<want.size*.6)throw Error(`only ${n} of ${want.size}`);

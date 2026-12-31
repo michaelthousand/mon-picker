@@ -196,7 +196,7 @@ export function field(g){const R={},at={p1:{},p2:{}},seen={p1:{},p2:{}},all={p1:
 // freezing, flinches and confusion. One action is 1. Crits, added statuses and random stat changes count for part of a move each (see WORTH).
 // Champions rules: paralysis stops 1 action in 8. Sleep always costs the first action it would have taken, then wakes 1 time in 3 on the second and always by the third.
 // Freezing thaws 1 time in 4 on each of the first two actions and always by the third.
-// env: mv(id) -> {name,acc,phys,crit,sec:[{c,flinch,st}],multi,thaw}, known(side,mon,mega) -> {ab,types,lens (chance it holds Wide Lens),item}
+// env: mv(id) -> {name,acc,phys,crit,sec:[{c,flinch,st}],multi,thaw}, share(side,mon,mega,ability) -> how likely it has that ability, known(side,mon,mega) -> {ab,types,lens (chance it holds Wide Lens),item}
 const CRIT=[0,1/24,1/8,1/2,1],POX=['Poison','Steel'],SAFE={par:['Electric'],brn:['Fire'],frz:['Ice'],psn:POX,tox:POX};
 function chance(m,a,d,f){let p=m.acc;if(p===true||p===undefined||a.ab==='No Guard'||d.ab==='No Guard')return null;const id=m.id;
   if(['thunder','hurricane'].includes(id)){if(f.wx==='rain')return null;if(f.wx==='sun')p=50}if(id==='blizzard'&&f.wx==='snow'||id==='toxic'&&a.types.includes('Poison'))return null;
@@ -204,7 +204,10 @@ function chance(m,a,d,f){let p=m.acc;if(p===true||p===undefined||a.ab==='No Guar
   const n=Math.max(-6,Math.min(6,f.acc-f.eva));p*=n>=0?(3+n)/3:3/(3-n);return p>=1?null:{p0:p,p1:Math.min(1,p*1.1)}}
 // How much each extra is worth next to losing a move, from which side won 3,654 ladder games when they landed more or less often than they should (December 2026).
 const WORTH={crit:.4,st:.5,stat:.2};
-export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},stat={p1:{n:0,x:0},p2:{n:0,x:0}},ex=[],rolls={};let wx='',grav=false,turn=-1,acted=new Set,pend={};
+// Abilities that go off 30% of the time. foe: it sits on the one being hit, and lands on the attacker. ct: only on contact.
+// Checked on ladder games (December 2026): Flame Body went off 34 times in 123, Cursed Body 12 in 40.
+export const MAYBE={'Flame Body':{st:'brn',foe:1,ct:1},Static:{st:'par',foe:1,ct:1},'Poison Point':{st:'psn',foe:1,ct:1},'Effect Spore':{any:1,foe:1,ct:1},'Cursed Body':{dis:1,foe:1},'Poison Touch':{st:'psn',ct:1},'Toxic Chain':{st:'tox'}};
+export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},stat={p1:{n:0,x:0},p2:{n:0,x:0}},ex=[],rolls={};let wx='',ter='',grav=false,turn=-1,acted=new Set,pend={};
   const q=e=>Q[e.s][e.i]??={st:'',miss:0,rest:false,acc:0,eva:0,inv:false,conf:false,mega:side(e.s).special.find(z=>z.i===e.i&&z.kind==='mega'&&!z.t)?.to||''},key=e=>e.s+e.i,kn=e=>env.known(e.s,side(e.s).mons[e.i],q(e).mega);
   const add=(e,kind,p,ok,m='')=>X.push({s:e.s,i:e.i,t:e.t,kind,p,ok,w:1,m});
   const next=(k,e)=>{for(let j=k+1;j<E.length&&E[j].t===e.t;j++)if(key(E[j])===key(e)&&['move','cant','chip'].includes(E[j].k))return E[j];return null};
@@ -212,9 +215,9 @@ export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.s
     // A flinch chance is settled when its target gets to its action
     if((e.k==='move'&&!e.copied||e.k==='cant')&&!acted.has(key(e))&&pend[key(e)]){const c=pend[key(e)];if(!c.sure&&(e.k==='move'||e.why==='flinch'||e.why==='par'))add(e,'flinch',1-c.c,e.why!=='flinch',c.m)}
     if(z?.conf&&['move','cant','chip'].includes(e.k)){z.conf=false;add(e,'conf',2/3,!(e.k==='chip'&&e.by==='confusion'))}
-    if(e.k==='switch'){z.acc=z.eva=0;z.inv=z.conf=z.cf=false}
+    if(e.k==='start'&&z&&e.v==='Disable')z.dis=e.t+4;if(e.k==='switch'){z.dis=0;z.acc=z.eva=0;z.inv=z.conf=z.cf=false}
     else if(e.k==='special'){if(e.kind==='mega')z.mega=e.to}
-    else if(e.k==='field'){if(e.what==='wx')wx=e.on?e.v:'';else if(e.what==='gravity')grav=e.on}
+    else if(e.k==='field'){if(e.what==='wx')wx=e.on?e.v:'';else if(e.what==='ter')ter=e.on?e.v:'';else if(e.what==='gravity')grav=e.on}
     else if(e.k==='boost'){if(e.stat==='accuracy')z.acc+=e.n;else if(e.stat==='evasion')z.eva+=e.n}
     else if(e.k==='prep')z.inv=true;else if(e.k==='conf')z.conf=true;
     else if(e.k==='status'){z.st=e.v;z.miss=0;z.rest=!!e.src&&e.src.s===e.s&&e.src.i===e.i}
@@ -228,6 +231,11 @@ export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.s
         if(c){const x={s:e.s,i:e.i,t:e.t,kind:'acc',c,ok,w:1/T.length,m:e.name,to:h,n:ok?m.multi?Math.min(m.multi,h.cnt||h.n||1):1:0,multi:m.multi||0};X.push(x);if(a.lens>0&&a.lens<1)(rolls[key(e)]??=[]).push(x);else x.p=a.lens?c.p1:c.p0}
         if(!ok||h.s===e.s)return;const hits=h.cnt||h.n||0;
         if(h.n>0&&m.crit>0&&m.crit<4&&!['Shell Armor','Battle Armor'].includes(d.ab)){const r=CRIT[Math.min(4,m.crit+(a.ab==='Super Luck'?1:0)+(['Scope Lens','Razor Claw'].includes(a.item)?1:0))];if(r<1)plus('crit',1-(1-r)**hits,!!h.crit,h)}
+        // An ability that might go off. While nobody has seen it, the odds follow how likely it is to have that ability, less each time it didn't.
+        if(h.n>0&&!g.noFx&&env.share)for(const nm in MAYBE){const A=MAYBE[nm],hold=A.foe?h:e,vic=A.foe?e:h,vz=q(vic),v=A.foe?a:d;if(A.ct&&(!m.contact||a.item==='Protective Pads'||a.ab==='Long Reach')||!A.foe&&(h.to===0||['Shield Dust'].includes(d.ab)||d.item==='Covert Cloak'||m.sec?.some(s=>s.st||s.any)))continue;
+          if(A.dis?vz.dis>=e.t:vz.st||ter==='misty'||A.st&&SAFE[A.st]?.some(y=>v.types.includes(y))||A.any&&(v.types.includes('Grass')||v.ab==='Overcoat'||v.item==='Safety Goggles'))continue;
+          const hz2=q(hold),sh=(hz2.sh??={})[nm]??=env.share(hold.s,side(hold.s).mons[hold.i],hz2.mega,nm);if(!sh)continue;const one=1-.7**(A.foe||!hits?Math.max(1,hits):hits),p=sh*one,got=soon(x=>key(x)===key(vic)&&(A.dis?x.k==='start'&&x.v==='Disable':x.k==='status'&&(A.any||x.v===A.st)));
+          hz2.sh[nm]=got?1:sh*(1-one)/(1-p);fx[hold.s].x+=p;if(got)fx[hold.s].n++;ex.push({s:hold.s,i:hold.i,t:e.t,kind:'st',p,one,ok:!!got,got:got?1:0,w:WORTH.st,m:nm,to:{s:vic.s,i:vic.i},v:A.dis?'dis':got?.v,d:WORTH.st*((got?1:0)-p)*(hold.s===my?1:-1)})}
         if(h.to===0||a.ab==='Sheer Force'||d.ab==='Shield Dust'||d.item==='Covert Cloak')return;const up=a.ab==='Serene Grace'?2:1;
         m.sec?.forEach(v=>{const r=Math.min(1,v.c*up);if(v.self)return;if(v.flinch){if(!acted.has(key(h))&&d.ab!=='Inner Focus'){const w=pend[key(h)];pend[key(h)]=r>=1||w?.sure?{sure:true}:{c:w?1-(1-w.c)*(1-r):r,m:e.name}}return}
           if(r>=1)return;if(v.st||v.any){if(!hz.st&&!(v.st&&SAFE[v.st]?.some(y=>d.types.includes(y)))){const q=soon(x=>x.k==='status'&&key(x)===key(h));plus('st',r,!!q,h,{v:q?.v})}return}
