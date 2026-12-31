@@ -279,6 +279,19 @@ export function patterns(list){
 // Step 1 uses only the ladder: how often each Pokemon leads, which pairs go together, and what the same or nearly the same six did.
 // The settings were picked by predicting ladder games it hadn't seen. Step 2 moves that toward your own games, counting each as w ladder-sized votes.
 const lo=p=>Math.log(p/(1-p)),cap=p=>Math.max(.01,Math.min(.99,p)),pk=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+// Groups of four that keep turning up on the same teams. L: ladder teams, all: the wider pool usage is judged on, need: a Pokemon each group must have.
+// Popular Pokemon land together by luck, so a group has to beat that by a lot (lift). Each pick is the one that explains the most teams not already
+// covered, and never shares three with an earlier pick, since one team holds 15 different fours.
+export function cores(L,{all=L,need='',most=10,lift=12,least=.01}={}){const U=new Map,use={};for(const x of all)for(const k of x.m)use[k]=(use[k]||0)+1;
+  for(const x of L){const m=[...x.m].sort(),k=m.join(),u=U.get(k)||{m,n:0};u.n++;U.set(k,u)}
+  const T=[...U.values()],F=new Map,floor=Math.max(6,least*L.length),out=[];
+  T.forEach((u,t)=>{const m=u.m;for(let a=0;a<m.length;a++)for(let b=a+1;b<m.length;b++)for(let c=b+1;c<m.length;c++)for(let d=c+1;d<m.length;d++){const q=[m[a],m[b],m[c],m[d]];if(need&&!q.includes(need))continue;const k=q.join(),f=F.get(k)||{k:q,n:0,t:[]};f.n+=u.n;f.t.push(t);F.set(k,f)}});
+  // How often luck alone would put these four on one team, going by how common each is
+  const luck=q=>L.length*q.reduce((a,k)=>k===need?a:a*use[k]/all.length,need?60/125:360/1296);
+  let C=[...F.values()].filter(f=>f.n>=floor&&f.n>=lift*luck(f.k));const got=new Set;
+  while(out.length<most&&C.length){let top=null,v=0;for(const f of C){const w=f.t.reduce((a,t)=>a+(got.has(t)?0:T[t].n),0);if(w>v||w===v&&top&&f.n>top.n){top=f;v=w}}if(!top||v<floor/2)break;
+    top.t.forEach(t=>got.add(t));out.push({k:top.k,n:top.n,x:top.n/luck(top.k)});C=C.filter(f=>f.k.filter(k=>top.k.includes(k)).length<3)}
+  return{list:out.sort((a,b)=>b.n-a.n),cover:[...got].reduce((a,t)=>a+T[t].n,0)/(L.length||1)}}
 export function ladder(L){const M={},P={};for(const x of L){x.m.forEach((k,i)=>{const f=M[k]??={on:0,ld:0,kn:0,br:0};f.on++;if(i<2)f.ld++;if(x.s===4){f.kn++;if(i<4)f.br++}
   for(let j=i+1;j<x.m.length;j++){const q=P[pk(k,x.m[j])]??={n:0,l:0};q.n++;if(i===0&&j===1)q.l++}})}return{L,M,P}}
 const norm=a=>{const t=a.reduce((x,y)=>x+y,0)||1;return a.map(x=>x/t)},NEAR={6:1,5:.1,4:.05};

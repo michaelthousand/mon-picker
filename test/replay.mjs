@@ -218,3 +218,9 @@ const R=l=>review(parse([...H,...l,'|turn|9','|move|p1b: M|Protect|p1b: M'].join
 const low=['|turn|1',ME,'|move|p2b: A|Bulk Up|p2b: A','|-damage|p2b: A|30/100|[from] psn'],wide=['|move|p1a: S|Hyper Voice|p2a: T|[spread] p2a,p2b','|-damage|p2a: T|89/100','|-damage|p2b: A|5/100'],pass=['|move|p1a: S|Tailwind|p1a: S'];
 assert.deepEqual(R([...low,'|turn|2',...wide]),[]);assert.deepEqual(R([...low,'|turn|2',...pass]),[[2,1,'Hyper Voice']]);
 assert.deepEqual(R(['|turn|1',ME,'|move|p1a: S|Hyper Voice|p2b: A|[spread] p2a,p2b','|-damage|p2a: T|89/100','|-damage|p2b: A|70/100','|-damage|p2b: A|40/100|[from] psn','|turn|2',...pass]),[]);console.log('missed chances: all checks passed')}
+
+// Common cores: a real group is found once, not as every four inside its team, and popular Pokemon landing together don't count.
+{const{cores}=await import('../site/replay.js');let z=7;const rnd=k=>(z=z*16807%2147483647)%k,pool=[...'abcdefghijklmnopqrstuvwxyz'],T=[];const pick=(got,L)=>{const m=[...got];while(m.length<6){const k=L[rnd(L.length)];if(!m.includes(k))m.push(k)}return{m}};
+for(let i=0;i<900;i++)T.push(pick([],[...pool,...'aaaaaabbbbbbccccccdddddd']));for(let i=0;i<60;i++)T.push({m:['1','2','3','4','5','6']});for(let i=0;i<50;i++)T.push(pick(['7','8','9','0'],pool));
+const R=cores(T);assert.equal(R.list.length,2);assert(R.list[0].k.every(k=>'123456'.includes(k)));assert.deepEqual(R.list[1].k,['0','7','8','9']);assert.equal(R.list[1].n,50);assert.equal(R.cover.toFixed(3),(110/1010).toFixed(3));
+const N=cores(T.filter(x=>x.m.includes('7')),{all:T,need:'7'});assert.deepEqual(N.list.map(q=>q.k.join('')),['0789']);assert.deepEqual(cores([]).list,[]);console.log('common cores: all checks passed')}
