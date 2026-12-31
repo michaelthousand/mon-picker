@@ -335,9 +335,15 @@ export function timeline(g){const S={p1:{on:{},m:{},tail:0,ref:0,ls:0,veil:0},p2
 const slotAt=(g,k,i,t)=>{let s='';for(const e of g.events){if(e.t>=t)break;if(e.k==='switch'&&e.s===k&&e.i===i)s=e.slot}return s};
 // What someone actually did on a turn: a move and its target, a switch, or null when it never got to act
 export function acted(g,k,i,t){const T=g.events.filter(e=>e.t===t),f=T.findIndex(e=>e.k==='move'),sl=slotAt(g,k,i,t),sw=T.find((e,j)=>e.k==='switch'&&e.s===k&&e.slot===sl&&(f<0||j<f));if(sw)return{t:'sw',to:sw.i,n:'switch',id:'switch'};const m=T.find(e=>e.k==='move'&&e.s===k&&e.i===i&&!e.copied);return m?{t:'mv',id:m.m,n:m.name,aim:m.aim?.s===other(k)?m.aim.i:-1}:null}
-// Turn 1 against a game plan. A: {species number: {m: move id, at: their species number, to: who comes in}}, a switch has to and no m.
-// Each one is ok, off, or none when it never got to act. Following means nobody went off plan; a different target is only noted.
-export function planCheck(g,k,A){const S=g.sides,L=[];for(const[no,a]of Object.entries(A)){const i=S[k].mons.findIndex(m=>m.no===+no&&m.lead);if(i<0)continue;const v=acted(g,k,i,1),num=j=>S[k].mons[j].no;let st='none',did=null,aim=0;
-    if(v){did=v.t==='sw'?{to:num(v.to)}:{m:v.id};st=(a.m?v.id===a.m&&v.t==='mv':v.t==='sw'&&did.to===a.to)?'ok':'off';if(v.t==='mv'&&v.aim>=0){did.at=S[other(k)].mons[v.aim].no;const e=g.events.find(e=>e.t===1&&e.k==='move'&&e.s===k&&e.i===i&&!e.copied);aim=st==='ok'&&a.at&&did.at!==a.at&&!(e.hits||[]).some(h=>h.s!==k&&S[h.s].mons[h.i].no===a.at)?1:0}}
+// Who a side has out as a turn starts
+export const outOn=(g,k,t)=>{const s={};for(const e of g.events){if(e.t>=t)break;if(e.k==='switch'&&e.s===k)s[e.slot]=e.i}return Object.values(s)};
+const didOf=(g,k,i,t)=>{const v=acted(g,k,i,t);return v?v.t==='sw'?{to:g.sides[k].mons[v.to].no}:{m:v.id,...(v.aim>=0?{at:g.sides[other(k)].mons[v.aim].no}:{})}:null};
+// What both of a side's Pokemon did on a turn, by species number. did is null for one that never got to act.
+export const turnDid=(g,k,t)=>outOn(g,k,t).map(i=>({no:g.sides[k].mons[i].no,did:didOf(g,k,i,t)}));
+// A turn against a game plan. A: {species number: {m: move id, at: their species number, to: who comes in}}, a switch has to and no m.
+// Each one is ok, off, none when it never got to act, or out when it wasn't there to follow the plan. A different target is only noted.
+// ok overall: true when everyone followed, false when someone did something else, null when it can't be said.
+export function planCheck(g,k,A,t=1){const S=g.sides,on=outOn(g,k,t),L=[];for(const[no,a]of Object.entries(A)){const i=on.find(i=>S[k].mons[i].no===+no);if(i===undefined){L.push({no:+no,a,did:null,st:'out',aim:0});continue}const did=didOf(g,k,i,t);let st='none',aim=0;
+    if(did){st=(a.m?did.m===a.m:!did.m&&did.to===a.to)?'ok':'off';if(st==='ok'&&a.at&&did.at&&did.at!==a.at){const e=g.events.find(e=>e.t===t&&e.k==='move'&&e.s===k&&e.i===i&&!e.copied);aim=(e.hits||[]).some(h=>h.s!==k&&S[h.s].mons[h.i].no===a.at)?0:1}}
     L.push({no:+no,a,did,st,aim})}
-  return{L,ok:L.some(q=>q.st!=='none')?!L.some(q=>q.st==='off'):null}}
+  return{L,ok:!L.length||L.some(q=>q.st==='off')?L.length?false:null:L.every(q=>q.st==='ok')?true:null}}
