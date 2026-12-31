@@ -20,7 +20,7 @@ export function maker(env){const{C}=env,G=C.Generations.get(0),K=new Map,DM=new 
       const p=new C.Pokemon(G,sp.name,{level:50,nature:u?.n||(ph?'Jolly':'Timid'),evs,ability:mega?undefined:u?.ab||undefined,item:it&&G.items.get(idOf(it))&&!/ite( [XYZ])?$/.test(it)?it:undefined,boosts:{atk:b.atk||0,def:b.def||0,spa:b.spa||0,spd:b.spd||0}});
       v={p,key,hp:p.maxHP(),spe:p.rawStats.spe*mult(b.spe||0),types:sp.types,ph,mv:u?(u.mv||[]).filter(q=>q[1]>=30).map(q=>q[0]):(env.seen?.(name)||[]),sash:item?(u?.it?.find(q=>q[0]==='Focus Sash')?.[1]||0)/100:0,band:u?.it?.[0]?.[0]==='Choice Scarf'?1.5:1}}
     K.set(key,v);return v};
-  const move=n=>{const k='m:'+n;if(!K.has(k)){const m=G.moves.get(idOf(n));K.set(k,m&&m.category!=='Status'&&(m.basePower>0||m.bp>0||m.basePower===undefined)?new C.Move(G,m.name):null)}return K.get(k)};
+  const move=n=>{const k='m:'+n;if(!K.has(k)){const m=G.moves.get(idOf(n));K.set(k,m&&idOf(n)==='beatup'?new C.Move(G,m.name,{hits:4,overrides:{basePower:15,multihit:4}}):m&&m.category!=='Status'&&(m.basePower>0||m.bp>0||m.basePower===undefined)?new C.Move(G,m.name):null)}return K.get(k)};
   const fields=new Map,field=(f,ds)=>{const k=[f.wx,f.ter,ds?.ref>0,ds?.ls>0,ds?.veil>0].join();if(!fields.has(k))fields.set(k,Object.assign(new C.Field({gameType:'Doubles',weather:WX[f.wx],terrain:TER[f.ter],defenderSide:{isReflect:ds?.ref>0,isLightScreen:ds?.ls>0,isAuroraVeil:ds?.veil>0}}),{k}));return fields.get(k)};
   // Average damage of its best move, as a share of the target's full HP
   const best=(a,d,shown,F)=>{const L=[...new Set([...shown,...a.mv])],k=`${a.key}>${d.key}>${L}>${F.k}`;if(DM.has(k))return DM.get(k);let M=L.map(move).filter(Boolean);if(!M.length)M=a.types.map(t=>move(GEN[t]?.[a.ph?0:1]||'')).filter(Boolean);
