@@ -20,9 +20,11 @@ jobs:
         with:
           node-version: 22
       - name: Get the newest data package
+        if: github.event_name != 'push' # data refreshes once a day, not every time the app is published
         run: npm install --no-save --no-package-lock --ignore-scripts @pkmn/dex@latest @pkmn/mods@latest
         continue-on-error: true
       - name: Get the newest damage engine
+        if: github.event_name != 'push' # data refreshes once a day, not every time the app is published
         continue-on-error: true
         run: |
           npm install --no-save --no-package-lock --ignore-scripts esbuild@0.25 @pkmn/dex@latest @pkmn/mods@latest
@@ -31,16 +33,20 @@ jobs:
           node calc/check.mjs "$RUNNER_TEMP/calc.mjs"
           cp "$RUNNER_TEMP/calc.mjs" site/calc.js
       - name: Refresh usage
+        if: github.event_name != 'push' # data refreshes once a day, not every time the app is published
         run: node update.mjs
       - name: Count leads and brings from public replays
+        if: github.event_name != 'push' # data refreshes once a day, not every time the app is published
         run: node brings.mjs
         continue-on-error: true
         timeout-minutes: 14
       - name: Collect tournament top threes
+        if: github.event_name != 'push' # data refreshes once a day, not every time the app is published
         run: node events.mjs
         continue-on-error: true
         timeout-minutes: 8
       - name: Save changes
+        if: github.event_name != 'push' # data refreshes once a day, not every time the app is published
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
