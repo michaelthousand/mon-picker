@@ -101,6 +101,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 <h2 class="vh">Who beats what</h2>
 <div id="cxa" class="pn"><div id="cx"><div class="two" style="margin:0"><label>Weather<select id="cwx"></select></label><label>Terrain<select id="cter"></select></label></div>
 <div class="tg tri"><button data-cg="tw">Your Tailwind</button><button data-cg="otw">Their Tailwind</button><button data-cg="tr">Trick Room</button></div>
+<button class="usb" data-cg="unb" style="margin-top:6px">Unburden active<small>Everyone with it has used their item</small></button>
 <details id="cd"><summary><b>More conditions</b> <span id="cw"></span></summary><div class="cx2">
 <div><p class="hint">On your side</p><div class="tg"><button data-c="int">Intimidated</button><button data-c="hh">Helping Hand</button><button data-c="irf">Reflect</button><button data-c="ils">Light Screen</button><button data-c="ifg">Friend Guard</button></div></div>
 <div><p class="hint">On their side</p><div class="tg"><button data-c="iint">Intimidated</button><button data-c="ihh">Helping Hand</button><button data-c="rf">Reflect</button><button data-c="ls">Light Screen</button><button data-c="fg">Friend Guard</button></div></div></div>
@@ -241,6 +242,7 @@ dialog::backdrop{background:#000a}
 .stw .pin th,.stw .pin td{position:sticky;top:45px;z-index:2;background:#2a2417;border-bottom:2px solid var(--act)}.stw .pin th{z-index:3}
 #mue{scroll-margin-top:84px}#mue .lh h2{margin:0}.mea,.mes label{display:grid;gap:4px;font-size:14px;color:var(--dim);margin:0;min-width:0}#mue select{width:100%;min-width:0;min-height:48px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}.mes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
 .meo{display:flex;gap:14px;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--line)}.meo p{margin:0}.meo small{display:block;font-size:14px;color:var(--dim);font-weight:400}.meb{font:700 20px var(--mono);white-space:nowrap}.meb.okk{color:#5cc481}.meb.noo{color:#f0605c}.mew{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.mew>span{flex:1 1 180px}.mew small{display:block;font-size:14px;color:var(--dim);line-height:1.35}.mew button{min-height:44px;padding:4px 14px;border:1px solid var(--act);background:var(--bg);color:var(--ink)}.mec{display:flex;flex-wrap:wrap;gap:8px}.mel{float:right;color:var(--act)}#mue details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.usb{width:100%;min-height:46px;padding:6px 12px;text-align:left;border:1px solid var(--line);background:var(--bg)}.usb small{display:block;color:var(--dim);font-size:14px;font-weight:400}.usb[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}.usb[aria-pressed=true] small{color:var(--on)}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{padding:8px 14px;border:1px solid var(--line);font-weight:500}
 .opt [aria-pressed=true]{border-color:var(--act);background:var(--soft);font-weight:600}
@@ -658,7 +660,7 @@ ${bad?`<p class="hint">The ${behind?'best way back':'safest play'} does worst if
 ${x.team?'':'<p class="hint">This is guessing some of your moves. Tie the game to your saved team, under Goals, to use your real ones.</p>'}<p class="hint tip">Percentages are your chance to win after the turn. "If they answer it well" is the average over the worst quarter of what they might do. Safest balances the two. Their choices are weighted by what ladder players did in similar spots, so a rare read barely counts. It looks one turn ahead and doesn't know long-term plans, so treat it as a second opinion.</p>`)}
 // Safest plays over every game. Each turn takes a moment, so games are worked through one turn at a time while Patterns is open, and kept on this device.
 // LAD: how often 6,400 turns of ladder players did the same things, measured the same way.
-const LAD={ok:.35,a:.41,e:.25,b:.42,read:.12,atkG:.44,gAtk:.07,stay:.6,left:.08,aim:.15},HABT={atkG:'Attacked when Protect was safer',gAtk:'Protected when attacking was safer',stay:'Stayed in when switching was safer',left:'Switched when staying in was safer',aim:'Attacked the other target'},HKEY='mon-picker-plays',HVER=6;
+const LAD={ok:.35,a:.41,e:.25,b:.42,read:.12,atkG:.44,gAtk:.07,stay:.6,left:.08,aim:.15},HABT={atkG:'Attacked when Protect was safer',gAtk:'Protected when attacking was safer',stay:'Stayed in when switching was safer',left:'Switched when staying in was safer',aim:'Attacked the other target'},HKEY='mon-picker-plays',HVER=7;
 let habM=null,habOn=false;const habSig=x=>{let h=HVER;for(const c of x.my+ownOf(x).sig)h=(h*31+c.charCodeAt(0))|0;return h},habGet=()=>{if(!habM)try{habM=JSON.parse(localStorage.getItem(HKEY))||{}}catch{habM={}}return habM},habHad=x=>(h=>h?.s===habSig(x)?h.L:null)(habGet()[x.id]);
 async function habRun(L){if(habOn)return;habOn=true;const n0=L.length;let n=0;try{for(const x of L){const g=readG(x),c=chancesOf(x),sig=habSig(x),out=[];if(!c||c==='wait')continue;for(let t=1;t<=c.T;t++){await new Promise(y=>setTimeout(y,0));if(S.gp!=='pat'||$('games').hidden||document.hidden)return;const was=plC.get(g)?.R[t],R=was===undefined?studyOf(x,t):was;if(was===undefined)delete plC.get(g).R[t];const q=R&&PLY.grade(R,c.V[t-1]);if(q)out.push({...q,m:q.m.map(([i,...z])=>[g.sides[x.my].mons[i].species,...z])})}
       habGet()[x.id]={s:sig,L:out};n++;const el=$('habp');if(el)el.textContent=`Working through your games: ${n} of ${n0} done.`}}
@@ -1126,7 +1128,7 @@ function games(){factFill();syLine();$('lvb').hidden=!S.lv||S.gp==='rep'||S.gp==
   document.querySelectorAll('.gd textarea').forEach(grow)}
 const hasWork=()=>S.team.some(Boolean)||!!S.notes||!!S.plans?.length;
 const snap=()=>({all:{...Object.fromEntries(PARTS.map(k=>[k,S[k]])),at:S.at,saved:[...(S.saved||[])]}});
-const FRESH=['st','fst','pw','fpw','base','pt']; // what-ifs that start clean each visit
+const FRESH=['us','fus','st','fst','pw','fpw','base','pt']; // what-ifs that start clean each visit
 const blank=()=>({team:[null,null,null,null,null,null],notes:'',fine:[],plans:[],gs:{}});
 function swap(to,at){delete S.sl;Object.assign(S,to,{at,mega:null});for(const k of FRESH)delete S.calc[k];draft={}}
 const autoName=()=>and(S.team.filter(Boolean).slice(0,2).map(s=>name(by[s.id])))||'New team';
@@ -1213,18 +1215,29 @@ function list(){
   document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',S.types.includes(b.dataset.t)));
 }
 const all=()=>{tray();list();views();save()};
+// ---- Items that get used up. A seed goes off by itself in its terrain. Anything else here waits for you to say it's been used.
+const SEEDS={'Grassy Seed':['grassy','def'],'Electric Seed':['electric','def'],'Psychic Seed':['psychic','spd'],'Misty Seed':['misty','spd']},
+  GIVES={'Weakness Policy':{atk:2,spa:2},'Throat Spray':{spa:1},'Absorb Bulb':{spa:1},'Cell Battery':{atk:1},'Luminous Moss':{spd:1},Snowball:{atk:1},'Room Service':{spe:-1},'Adrenaline Orb':{spe:1},'Liechi Berry':{atk:1},'Ganlon Berry':{def:1},'Petaya Berry':{spa:1},'Apicot Berry':{spd:1},'Salac Berry':{spe:1},...Object.fromEntries(Object.entries(SEEDS).map(([k,v])=>[k,{[v[1]]:1}]))},
+  ONEUSE=i=>!!GIVES[i]||/ (Berry|Gem)$/.test(i)||['White Herb','Mental Herb','Power Herb','Mirror Herb','Focus Sash','Air Balloon','Red Card','Eject Button','Eject Pack','Blunder Policy'].includes(i),
+  mineU=id=>!!S.calc.us?.[id],foeU=id=>!!S.calc.fus?.[id];
+// null while it still has its item. Otherwise b: the boosts that gave, unb: Unburden is on, auto: it happens by itself here. int: it's being Intimidated
+function spentOf({o,ab,item},flag,ter,int){if(o.mega)return null;const seed=SEEDS[item]?.[0]===ter&&!!ter,herb=item==='White Herb'&&int&&!NODROP.includes(ab)&&!['Defiant','Competitive','Contrary','Guard Dog'].includes(ab),auto=seed||herb,unb=ab==='Unburden';
+  if(!auto&&!(flag&&(unb||ONEUSE(item)))&&!(S.spd.unb&&unb))return null;const x=ab==='Contrary'?-1:1;return{item,auto:seed?'seed':herb?'herb':'',unb,ter,b:Object.fromEntries(Object.entries(GIVES[item]||{}).map(([k,n])=>[k,n*x]))}}
+const spentDoes=u=>[stages(u.b),u.unb&&'double Speed from Unburden'].filter(Boolean),spentSay=(who,u)=>`${who}'s ${u.auto==='seed'?`${u.item} goes off in ${LBL[u.ter]}`:u.auto?'White Herb undoes Intimidate':ONEUSE(u.item)?`${u.item} is used up`:u.item?`${u.item} is gone`:'item is gone'}${(d=>d.length?`: ${and(d)}`:'')(spentDoes(u))}.`;
+// The switch in a matchup. One that goes off by itself only says so
+function usedBtn(side,id,{o,ab,item},u){if(o.mega||u?.auto||!(item&&(ONEUSE(item)||ab==='Unburden')))return'';const all=S.spd.unb&&ab==='Unburden',on=all||S.calc[side]?.[id],z=spentOf({o,ab,item},true,'',false);return`<div><h3>${side==='us'?'Your item':'Its item'}</h3><button class="usb" data-us="${side}" data-who="${esc(id)}" aria-pressed="${!!on}"${all?' disabled':''}>${esc(item)} ${ONEUSE(item)?'used up':'gone'}<small>${esc((spentDoes(z).join(', ')||'No more item').replace(/^\w/,q=>q.toUpperCase()))}</small></button>${all?'<small class="hint">On for everyone with Unburden, from the conditions above.</small>':''}</div>`}
 const WXA={sun:'Chlorophyll',rain:'Swift Swim',sand:'Sand Rush',snow:'Slush Rush'};
 // Final in-battle Speed: stat, then item, ability and Tailwind multipliers together, rounding halves down.
-function fast(st,ab,item,tail,at,n){const g=at||S.spd,F=at||upNow(),tags=[];if(n){st=staged(st,n);tags.push(`${n>0?'+':'−'}${Math.abs(n)} Speed`)}let m=1;
+function fast(st,ab,item,tail,at,n,unb){const g=at||S.spd,F=at||upNow(),tags=[];if(n){st=staged(st,n);tags.push(`${n>0?'+':'−'}${Math.abs(n)} Speed`)}let m=1;
   if(item==='Choice Scarf'){m*=1.5;tags.push('Choice Scarf')}if(item==='Iron Ball'){m*=.5;tags.push('Iron Ball')}
-  const a=[].concat(ab).find(x=>x===WXA[F.wx]||F.ter==='electric'&&x==='Surge Surfer'||g.unb&&x==='Unburden');if(a){m*=2;tags.push(a)}
+  const a=[].concat(ab).find(x=>x===WXA[F.wx]||F.ter==='electric'&&x==='Surge Surfer'||(g.unb||unb)&&x==='Unburden');if(a){m*=2;tags.push(a)}
   if(tail){m*=2;tags.push('Tailwind')}return{v:Math.ceil(st*m-.5),tags}}
 function mySpeeds(){const r=[];S.team.forEach((s,i)=>{if(!s)return;const o=by[s.id],b=baseOf(s),t=S.spd.tw;
-  const row=(f,ab,tag)=>{const x=fast(stat('spe',dex.species.get(f.sid).baseStats,s),ab,o.mega?null:s.item,t,null,mineB(s.id)?.spe);r.push({i,me:1,o:f,v:x.v,tags:[tag,...x.tags].filter(Boolean)})};
+  const row=(f,ab,tag)=>{const u=spentOf({o,ab,item:s.item},mineU(s.id),upNow().ter,S.calc.int),x=fast(stat('spe',dex.species.get(f.sid).baseStats,s),ab,o.mega||u?null:s.item,t,null,(mineB(s.id)?.spe||0)+(u?.b.spe||0),u?.unb);r.push({i,me:1,o:f,v:x.v,tags:[tag,...x.tags].filter(Boolean)})};
   if(o.mega){row(b,s.pre,'Before Mega');row(o,s.ability,'')}else row(o,s.ability,'')});return r}
 function foes(){const g=S.spd,as=g.as||'com',p={max:[32,110],neu:[32,100],none:[0,100],min:[0,90]}[as],bs={},r=[];D.forEach(o=>bs[o.sid]=o);
   if(as==='com'){for(const q of popular()){const k=q.its.find(z=>z[0]===S.calc.itm?.[q.o.id]),it=q.o.mega?null:k?k[0]:q.item,N=natOf(q)[0],sp=chosen(q)[0],z=dex.natures.get(N),st=stat('spe',dex.species.get(q.o.sid).baseStats,{nature:N,sp:asSp(sp)});
-      const add=i=>{const x=fast(st,q.ab,i,g.otw,null,foeB(q.o.id)?.spe);r.push({o:q.o,v:x.v,tags:[q.spr.length?`${z?.plus==='spe'||z?.minus==='spe'?`${N}, `:''}${sp[5]} Spe`:'No spread data',...x.tags]})};add(it);if(g.scarf&&!q.o.mega&&it!=='Choice Scarf')add('Choice Scarf')}return r}
+      const add=i=>{const u=spentOf({o:q.o,ab:q.ab,item:i},foeU(q.o.id),upNow().ter,S.calc.iint),x=fast(st,q.ab,u?null:i,g.otw,null,(foeB(q.o.id)?.spe||0)+(u?.b.spe||0),u?.unb);r.push({o:q.o,v:x.v,tags:[q.spr.length?`${z?.plus==='spe'||z?.minus==='spe'?`${N}, `:''}${sp[5]} Spe`:'No spread data',...x.tags]})};add(it);if(g.scarf&&!q.o.mega&&it!=='Choice Scarf')add('Choice Scarf')}return r}
   [...meta.base.map(x=>x[0]),...meta.mega].forEach(k=>{const o=bs[k];if(!o)return;const st=Math.floor((dex.species.get(k).baseStats.spe+p[0]+20)*p[1]/100);
     const add=it=>{const x=fast(st,o.abilities,it,g.otw,null,foeB(o.id)?.spe);r.push({o,v:x.v,tags:x.tags,scarf:!!it})};add(null);if(g.scarf&&!o.mega)add('Choice Scarf')});return r}
 function views(){const G=S.area==='games';['plan','cov','mu','speed'].forEach(v=>$(v).hidden=S.view!==v||G);
@@ -1329,24 +1342,26 @@ const asSp=q=>Object.fromEntries(ST.map(([k],i)=>[k,q[i]]));
 // The two sides of the field, once for your attacks and once for theirs
 const sides=(wx,ter)=>{const c=S.calc,at={gameType:'Doubles',weather:cap(wx),terrain:cap(ter)};return[new engine.Field({...at,attackerSide:{isHelpingHand:!!c.hh},defenderSide:{isReflect:!!c.rf,isLightScreen:!!c.ls,isFriendGuard:!!c.fg}}),new engine.Field({...at,attackerSide:{isHelpingHand:!!c.ihh},defenderSide:{isReflect:!!c.irf,isLightScreen:!!c.ils,isFriendGuard:!!c.ifg}})]};
 let mMemo={};
-const boardOf=T=>{const c=S.calc,key=JSON.stringify([T,S.field,S.spd.tw,S.spd.otw,S.spd.tr,{...c,f:0,fi:0},meta.date,meta.spreadDate,D.length]);return mMemo.key===key?mMemo.r:(mMemo={key,r:clash(T,foesNow())}).r};
+const boardOf=T=>{const c=S.calc,key=JSON.stringify([T,S.field,S.spd.tw,S.spd.otw,S.spd.tr,S.spd.unb,{...c,f:0,fi:0},meta.date,meta.spreadDate,D.length]);return mMemo.key===key?mMemo.r:(mMemo={key,r:clash(T,foesNow())}).r};
 // Every one of yours against each of theirs: both sides' damage, who's faster and who wins
 function clash(T,F){const c=S.calc,P=squad(T),mons={},fields={},arms={};
-  const spe=(o,ab,item,s,tw,wx,ter,n)=>fast(stat('spe',dex.species.get(o.sid).baseStats,s),ab,o.mega?null:item,tw,{wx,ter},n).v;
-  return F.map(f=>{const N=natOf(f)[0],Q=chosen(f)[0],fa={o:f.o,ab:f.ab,pt:ptOf(f.o.id,f.ab),item:f.item,air:airy(ptOf(f.o.id,f.ab)?{types:[ptOf(f.o.id,f.ab)]}:f.o,f.ab,f.item)},picked=picks(f).length,fb=foeB(f.o.id);
-    const fT=ptOf(f.o.id,f.ab),mk=(boosts,atk,pt=fT)=>mon(f.o.sid,{...fell(f.ab,foeK(f.o.id)),nature:N,evs:evOf(Q),item:f.item,ability:f.ab,boosts,pt},atk),fdef=mk(addB(fb)),fatk=mk(addB(dent(c.iint,fa),fb),1);
+  const spe=(o,ab,item,s,tw,wx,ter,n,unb)=>fast(stat('spe',dex.species.get(o.sid).baseStats,s),ab,o.mega?null:item,tw,{wx,ter},n,unb).v;
+  return F.map(f0=>{const f=f0,N=natOf(f)[0],Q=chosen(f)[0],fa0={o:f.o,ab:f.ab,pt:ptOf(f.o.id,f.ab),item:f.item,air:airy(ptOf(f.o.id,f.ab)?{types:[ptOf(f.o.id,f.ab)]}:f.o,f.ab,f.item)},picked=picks(f).length,fb=foeB(f.o.id);
+    const fT=ptOf(f.o.id,f.ab),mk=(boosts,atk,pt=fT,item=f.item)=>mon(f.o.sid,{...fell(f.ab,foeK(f.o.id)),nature:N,evs:evOf(Q),item,ability:f.ab,boosts,pt},atk),FV={},
+      // Theirs with its item, and once that's used up
+      fv=u=>FV[u?u.auto||'u':0]??=(it=>{const a=addB(dent(c.iint,u&&u.auto!=='herb'?{...fa0,item:''}:fa0),fb,u?.b),d=addB(fb,u?.b);return{a,d,it,fdef:mk(d,0,fT,it),fatk:mk(a,1,fT,it)}})(u?'':f.item);
     // Other common ways to run it that change its Speed
     const alt=picked?[]:[...f.spr.filter((q,i)=>i&&q[1]>=5).map(q=>({nature:N,sp:asSp(q[0])})),...f.na.filter((q,i)=>i&&q[1]>=10).map(q=>({nature:q[0],sp:asSp(Q)}))],scarf=!picked&&f.item!=='Choice Scarf'&&(f.its.find(q=>q[0]==='Choice Scarf')?.[1]||0)>=10;
-    return{f,by:P.map((p,i)=>{
-      const base=(o,s)=>stat('spe',dex.species.get(o.sid).baseStats,s),pw=SETS[p.ab],fw=SETS[f.ab],both=pw&&fw&&pw[0]===fw[0],slow=both&&base(p.o,p.s)<base(f.o,{nature:N,sp:asSp(Q)});
-      const env=upNow(),from={};for(const[z,who]of both?[slow?[pw,p.o]:[fw,f.o]]:[[pw,p.o],[fw,f.o]])if(z&&!S.field[z[0]]){env[z[0]]=z[1];from[z[0]]=who}const{wx,ter}=env,fk=wx+'/'+ter;
-      const[fo,fi]=fields[fk]??=sides(wx,ter),mb=mineB(p.s.id),pT=ptOf(p.s.id,p.ab),set={...fell(p.ab,mineK(p.s.id)),nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,pt:pT},M=mons[i]??={def:mon(p.o.sid,{...set,boosts:addB(mb)}),atk:mon(p.o.sid,{...set,boosts:addB(dent(c.int,p),mb)},1)},mK=mineK(p.s.id),fK=foeK(f.o.id);
-      const ho=(arms[i+fk]??=p.atk.map(m=>arm(p,m,wx,ter,mK))).map(x=>grown(p,x,M.atk,fdef,fo,wx,ter,mK)),hi=(arms[f.o.id+fk]??=f.mv.map(([m,use])=>({...arm(fa,m,wx,ter,fK),use}))).map(x=>grown(fa,x,fatk,M.def,fi,wx,ter,fK));
+    return{f,by:P.map((p0,i)=>{
+      const base=(o,s)=>stat('spe',dex.species.get(o.sid).baseStats,s),pw=SETS[p0.ab],fw=SETS[f0.ab],both=pw&&fw&&pw[0]===fw[0],slow=both&&base(p0.o,p0.s)<base(f0.o,{nature:N,sp:asSp(Q)});
+      const env=upNow(),from={};for(const[z,who]of both?[slow?[pw,p0.o]:[fw,f0.o]]:[[pw,p0.o],[fw,f0.o]])if(z&&!S.field[z[0]]){env[z[0]]=z[1];from[z[0]]=who}const{wx,ter}=env,pu=spentOf(p0,mineU(p0.s.id),ter,c.int),fu=spentOf(f0,foeU(f0.o.id),ter,c.iint),bare=(q,u)=>u?{...q,item:'',was:q.item,air:airy(q.pt?{types:[q.pt]}:q.o,q.ab,'')}:q,p=bare(p0,pu),f=bare(f0,fu),fa=bare(fa0,fu),{fdef,fatk,a:fA,d:fD}=fv(fu),pk=i+(pu?pu.auto||'u':''),fk=wx+'/'+ter;
+      const[fo,fi]=fields[fk]??=sides(wx,ter),mb=mineB(p.s.id),pT=ptOf(p.s.id,p.ab),set={...fell(p.ab,mineK(p.s.id)),nature:p.s.nature,evs:{...p.s.sp},item:p.item,ability:p.ab,pt:pT},pA=addB(dent(c.int,pu?.auto==='herb'?p0:p),mb,pu?.b),pD=addB(mb,pu?.b),M=mons[pk]??={def:mon(p.o.sid,{...set,boosts:pD}),atk:mon(p.o.sid,{...set,boosts:pA},1)},mK=mineK(p.s.id),fK=foeK(f.o.id);
+      const ho=(arms[pk+'|'+fk]??=p.atk.map(m=>arm(p,m,wx,ter,mK))).map(x=>grown(p,x,M.atk,fdef,fo,wx,ter,mK)),hi=(arms[f.o.id+(fu?'u':'')+fk]??=f.mv.map(([m,use])=>({...arm(fa,m,wx,ter,fK),use}))).map(x=>grown(fa,x,fatk,M.def,fi,wx,ter,fK));
       // What everything does once a Protean user has taken each type its attacks could give it
-      if(shifts(p.ab)&&!pT)for(const t of new Set(ho.map(x=>x.n.t))){const[a2,d2]=M['t'+t]??=[mon(p.o.sid,{...set,pt:t,boosts:addB(dent(c.int,p),mb)},1),mon(p.o.sid,{...set,pt:t,boosts:addB(mb)})];ho.forEach(x=>(x.own??={})[t]=strike(x,a2,fdef,fo));hi.forEach(x=>(x.into??={})[t]=strike(x,fatk,d2,fi))}
-      if(shifts(f.ab)&&!fT)for(const t of new Set(hi.map(x=>x.n.t))){const a2=mk(addB(dent(c.iint,fa),fb),1,t),d2=mk(addB(fb),0,t);hi.forEach(x=>(x.own??={})[t]=strike(x,a2,M.def,fi));ho.forEach(x=>(x.into??={})[t]=strike(x,M.atk,d2,fo))}
+      if(shifts(p.ab)&&!pT)for(const t of new Set(ho.map(x=>x.n.t))){const[a2,d2]=M['t'+t]??=[mon(p.o.sid,{...set,pt:t,boosts:pA},1),mon(p.o.sid,{...set,pt:t,boosts:pD})];ho.forEach(x=>(x.own??={})[t]=strike(x,a2,fdef,fo));hi.forEach(x=>(x.into??={})[t]=strike(x,fatk,d2,fi))}
+      if(shifts(f.ab)&&!fT)for(const t of new Set(hi.map(x=>x.n.t))){const a2=mk(fA,1,t,f.item),d2=mk(fD,0,t,f.item);hi.forEach(x=>(x.own??={})[t]=strike(x,a2,M.def,fi));ho.forEach(x=>(x.into??={})[t]=strike(x,M.atk,d2,fo))}
       const A=side(ho,p.ab,p.item,ter,p.air,f.ab,f.item,!pT,fdef.maxHP()/M.def.maxHP()),all=side(hi,f.ab,f.item,ter,fa.air,p.ab,p.item,!fT,M.def.maxHP()/fdef.maxHP()),usual=all.mv.filter(x=>x.use>=30),B={...all,mv:usual.length?usual:[...all.mv].sort((a,b)=>b.use-a.use).slice(0,2)};
-      const run=(tw,otw,tr,fs,item,who=B,us=A)=>{const me=spe(p.o,p.ab,p.item,p.s,tw,wx,ter,mb?.spe),it=spe(f.o,f.ab,item||f.item,fs||{nature:N,sp:asSp(Q)},otw,wx,ter,fb?.spe),d=Math.sign(me-it)*(tr?-1:1);return{me,it,v:verdict(us,who,d||-1,d||1)}};
+      const run=(tw,otw,tr,fs,item,who=B,us=A)=>{const me=spe(p.o,p.ab,p.item,p.s,tw,wx,ter,(mb?.spe||0)+(pu?.b.spe||0),pu?.unb),it=spe(f.o,f.ab,item||f.item,fs||{nature:N,sp:asSp(Q)},otw,wx,ter,(fb?.spe||0)+(fu?.b.spe||0),fu?.unb),d=Math.sign(me-it)*(tr?-1:1);return{me,it,v:verdict(us,who,d||-1,d||1)}};
       const later=M=>({...M,mv:M.mv.filter(x=>!x.once)}),opener=M=>M.mv.find(x=>x.once)?.x.m.name,guard=p.s.moves.map(i=>i&&dex.moves.get(i)).find(m=>/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct)$/.test(m?.id))?.name;
       const full=z=>{const now=run(z.tw,z.otw,z.tr);let v=now.v,why='';
       if(!p.atk.length&&v!=='lose')v='none';
@@ -1356,12 +1371,12 @@ function clash(T,F){const c=S.calc,P=squad(T),mons={},fields={},arms={};
       else if(v==='win'||v==='lose'||v==='even'){
         const rare=v==='lose'?[]:all.mv.filter(x=>x.use<30&&!B.mv.includes(x)).filter(x=>{const q=run(z.tw,z.otw,z.tr,null,null,{...B,mv:[...B.mv,x]}).v;return v==='win'?q!=='win':q==='lose'});
         if(rare.length){why=`Usually ${v==='win'?'wins':'a standoff'}, but not if it runs ${rare.slice(0,3).map(x=>`${x.x.m.name} (${Math.round(x.use)}%)`).join(' or ')}.`;v='shaky'}
-        else if(v!=='even'){const other=[...alt.map(q=>[q,null]),...(scarf?[[null,'Choice Scarf']]:[])].find(([q,it])=>run(z.tw,z.otw,z.tr,q,it).v!==v);if(other){why=other[1]?`Usually ${v==='win'?'wins':'loses'}, but Choice Scarf would change who moves first.`:`Some run ${other[0].nature}${other[0].nature===N?` with ${spread(ST.map(([k])=>other[0].sp[k]))||'no points'}`:''}, which changes who moves first.`;v='shaky'}}}
+        else if(v!=='even'){const other=[...alt.map(q=>[q,null]),...(scarf&&!fu?[[null,'Choice Scarf']]:[])].find(([q,it])=>run(z.tw,z.otw,z.tr,q,it).v!==v);if(other){why=other[1]?`Usually ${v==='win'?'wins':'loses'}, but Choice Scarf would change who moves first.`:`Some run ${other[0].nature}${other[0].nature===N?` with ${spread(ST.map(([k])=>other[0].sp[k]))||'no points'}`:''}, which changes who moves first.`;v='shaky'}}}
       return{v,why,me:now.me,it:now.it}},z={tw:!!S.spd.tw,otw:!!S.spd.otw,tr:!!S.spd.tr},{v,why,me,it}=full(z);
       const flip=[];if(v!=='win'&&v!=='none'){if(!z.tw&&!z.tr&&full({...z,tw:true}).v==='win')flip.push('TW');if(!z.tr&&full({...z,tr:true}).v==='win')flip.push('TR')}
-      return{p,v,why,flip,me,it,ho,hi,mine:best(ho),theirs:best(hi.filter(x=>B.mv.some(y=>y.id===x.m.id))),pa:A,pb:B,env,from,
+      return{p,v,why,flip,me,it,ho,hi,mine:best(ho),theirs:best(hi.filter(x=>B.mv.some(y=>y.id===x.m.id))),pa:A,pb:B,env,from,pu,fu,
         // What one of its attacks would do to you with a different set
-        probe:(x,q)=>strike(x,fatk,mon(p.o.sid,{...set,nature:q.nature,evs:{...q.sp},item:q.item,boosts:addB(mb)}),fi)}})}})}
+        probe:(x,q)=>{const z=spentOf({o:p.o,ab:p.ab,item:q.item},q.item===p0.item&&mineU(p0.s.id),ter,c.int);return strike(x,fatk,mon(p.o.sid,{...set,nature:q.nature,evs:{...q.sp},item:z?'':q.item,boosts:addB(mb,z?.b)}),fi)}}})}})}
 const VL={win:'W',shaky:'?',lose:'L',even:'–',none:'–'},VW={win:'Win',shaky:'Shaky',lose:'Lose',even:'Even',none:'–'};
 const VN={TW:'your Tailwind',TR:'Trick Room'};
 function tell(f,y,mode=S.spd.tr?'tr':''){const n=name(y.p.o),t=name(f.o),q=[],tie=y.me===y.it,sp=`${Math.max(y.me,y.it)} Speed to ${Math.min(y.me,y.it)}`;
@@ -1380,21 +1395,21 @@ function notYet(T){if(!dex||!meta)return WAIT();if(!T.length)return'Add Pokémon
   if(!engine){if(engineState==='error')return'The damage engine didn\'t load. Check your connection. <button class="lnk" data-eng="1">Try again</button>';needEngine();return'Loading matchups…'}return''}
 // What you've changed about one of theirs, compared with its common set. Picking the common option again doesn't count.
 const common=id=>popular().find(q=>q.o.id===id),picks=f=>{const c=S.calc,id=f.o.id,q=common(id)||f,p=q.spr.find(z=>z[0].join('/')===c.pick?.[id]),n=c.nat?.[id],i=c.itm?.[id];return[p&&p!==q.spr[0]&&(spread(p[0])||'no points'),q.na.some(z=>z[0]===n)&&n!==q.na[0][0]&&n,q.its.some(z=>z[0]===i)&&i!==q.item&&i].filter(Boolean)},
-  changes=id=>{const f=common(id);if(!f)return[];const n=foeK(id),m=n&&stackOf(f.mv.map(q=>q[0]),f.o);return[...picks(f),shifts(f.ab)&&S.calc.pt?.[id]&&`${S.calc.pt[id]} type`,m&&(m===OVER?`Supreme Overlord with ${OVER.say(n)}`:STACK[m.id].say(n)),stages(foeB(id))].filter(Boolean)},edited=id=>changes(id).length>0;
+  changes=id=>{const f=common(id);if(!f)return[];const n=foeK(id),m=n&&stackOf(f.mv.map(q=>q[0]),f.o);return[...picks(f),shifts(f.ab)&&S.calc.pt?.[id]&&`${S.calc.pt[id]} type`,foeU(id)&&'item used',m&&(m===OVER?`Supreme Overlord with ${OVER.say(n)}`:STACK[m.id].say(n)),stages(foeB(id))].filter(Boolean)},edited=id=>changes(id).length>0;
 const FLAGS={int:'You\'re Intimidated',hh:'your Helping Hand',irf:'your Reflect',ils:'your Light Screen',ifg:'your Friend Guard',iint:'they\'re Intimidated',ihh:'their Helping Hand',rf:'their Reflect',ls:'their Light Screen',fg:'their Friend Guard'};
 // The conditions panel. It's one panel that moves to whichever tab is open.
 function conds(){if(!['cov','mu'].includes(S.view))return;const c=S.calc,mu=S.view==='mu',at=$(mu?'muc':'cxa');if($('cx').parentElement!==at)at.append($('cx'));$('bd').hidden=mu;
   document.querySelectorAll('#cx [data-c]').forEach(b=>b.setAttribute('aria-pressed',!!c[b.dataset.c]));document.querySelectorAll('#cx [data-cg]').forEach(b=>b.setAttribute('aria-pressed',!!S.spd[b.dataset.cg]));$('cwx').value=S.field.wx;$('cter').value=S.field.ter;
-  const T=S.team.filter(Boolean),tv=T.filter(s=>S.calc.pt?.[s.id]).map(s=>`${name(by[s.id])} is ${S.calc.pt[s.id]}`),P=dex?squad(T).map(p=>({p,q:stackOf(p.atk,p.o,p.ab||'none')})).filter(z=>z.q):[],on=[...Object.keys(FLAGS).filter(k=>c[k]).map(k=>FLAGS[k]),...T.filter(s=>stages(mineB(s.id))).map(s=>`${name(by[s.id])} ${stages(mineB(s.id))}`),...T.filter(s=>mineK(s.id)).map(s=>{const m=dex&&stackIn(s.moves.filter(Boolean).map(i=>dex.moves.get(i)));return m?`${name(by[s.id])}'s ${m.name} at ${pwL(m.id,Math.min(mineK(s.id),STACK[m.id].max))}`:P.some(z=>z.p.s===s&&z.q===OVER)?`${name(by[s.id])} with ${OVER.say(mineK(s.id))}`:''}).filter(Boolean),...tv];
+  const T=S.team.filter(Boolean),tv=T.filter(s=>S.calc.pt?.[s.id]).map(s=>`${name(by[s.id])} is ${S.calc.pt[s.id]}`),P=dex?squad(T).map(p=>({p,q:stackOf(p.atk,p.o,p.ab||'none')})).filter(z=>z.q):[],on=[...Object.keys(FLAGS).filter(k=>c[k]).map(k=>FLAGS[k]),...T.filter(s=>stages(mineB(s.id))).map(s=>`${name(by[s.id])} ${stages(mineB(s.id))}`),...T.filter(s=>mineU(s.id)).map(s=>`${name(by[s.id])}'s item used`),...T.filter(s=>mineK(s.id)).map(s=>{const m=dex&&stackIn(s.moves.filter(Boolean).map(i=>dex.moves.get(i)));return m?`${name(by[s.id])}'s ${m.name} at ${pwL(m.id,Math.min(mineK(s.id),STACK[m.id].max))}`:P.some(z=>z.p.s===s&&z.q===OVER)?`${name(by[s.id])} with ${OVER.say(mineK(s.id))}`:''}).filter(Boolean),...tv];
   $('cw').textContent=on.length?`${on.length} on`:mu?'Intimidate, screens':['Intimidate','boosts',P[0]?.q.name||'screens'].join(', ');
   $('kb').innerHTML=mu?'':P.map(({p,q})=>q===OVER?overBox('pw',p.s.id,mineK(p.s.id),p.ab,disc(p.o)):stackBox('pw',p.s.id,q,mineK(p.s.id),disc(p.o))).join('');
-  const top=[S.field.wx&&(S.field.wx==='none'?'no weather':LBL[S.field.wx]),S.field.ter&&(S.field.ter==='none'?'no terrain':LBL[S.field.ter]),S.spd.tw&&'your Tailwind',S.spd.otw&&'their Tailwind',S.spd.tr&&'Trick Room',...on].filter(Boolean),s=top.join(', ');
+  const top=[S.field.wx&&(S.field.wx==='none'?'no weather':LBL[S.field.wx]),S.field.ter&&(S.field.ter==='none'?'no terrain':LBL[S.field.ter]),S.spd.tw&&'your Tailwind',S.spd.otw&&'their Tailwind',S.spd.tr&&'Trick Room',S.spd.unb&&'Unburden',...on].filter(Boolean),s=top.join(', ');
   $('cxo').hidden=!s;$('cxo').innerHTML=s?`On: ${esc(s)}. <button class="lnk" data-cxz="1">Clear all</button>`:'';
   if(!mu)$('bs').innerHTML=dex&&T.length?stageBox(squad(T)):'<p class="hint">Add Pokémon to your team first.</p>'}
 let allNo=false;
 function board(T){const V=S.vs||={},say=h=>{$('ms').innerHTML=h;['mi','mn','mh','mb'].forEach(i=>$(i).innerHTML='');$('mk').hidden=true},show=V.f||='all';$('mf').value=show;
   const no=notYet(T);if(no)return say(no);if(!T.some(s=>s.moves.some(q=>q&&dex.moves.get(q).category!=='Status')))return say('Choose some attacking moves to see how they do.');
-  const R=boardOf(T),n6=T.length,P=R[0].by.map(y=>y.p),star=p=>stages(mineB(p.s.id))?'*':'';$('mk').hidden=false;$('mh').style.setProperty('--n',n6);
+  const R=boardOf(T),n6=T.length,P=R[0].by.map(y=>y.p),star=p=>stages(mineB(p.s.id))||mineU(p.s.id)?'*':'';$('mk').hidden=false;$('mh').style.setProperty('--n',n6);
   const Z=R.map(x=>({...x,w:x.by.filter(y=>y.v==='win').length,sh:x.by.some(y=>y.v==='shaky'),fl:[...new Set(x.by.flatMap(y=>y.flip))]})),none=Z.filter(x=>!x.w),thin=T.filter(s=>s.moves.filter(Boolean).length<4).length;
   $('ms').textContent=none.length?`Someone on your team beats ${Z.length-none.length} of the ${Z.length} most used head-on. No clear answer to ${none.length===1?'this one':`these ${none.length}${none.length>8?', most used first':''}`}:`:`Someone on your team beats every one of the ${Z.length} most used head-on.`;
   $('mi').textContent=thin?`${thin} of your sets ${thin===1?'has':'have'} fewer than four moves.`:'';
@@ -1425,7 +1440,7 @@ function waysTo(y,x,s){const key=JSON.stringify([S.mu.f,x.m.id,s.id,s.nature,s.i
 // Fits the points a way needs into the 66 you have: spare ones first, then out of the stats named in cut
 function fitPts(s,b,cut){const sp={...s.sp,hp:b.h,[b.k]:b.v},o=b.k==='def'?'spd':'def';let over=spSum(sp)-66;for(const c of cut||[]){const t=Math.min(Math.max(0,over),sp[c]);sp[c]-=t;over-=t}return{sp,over,o}}
 function meWatch(y){const L=[...y.hi].filter(x=>!x.fail&&x.hi>0).sort((a,b)=>b.hi-a.hi);return{L,x:L.find(x=>x.m.id===S.mu.w)||L.find(x=>x.m.id===y.theirs?.m.id)||L[0]}}
-function meOut(y,s,t){const{x}=meWatch(y);if(!x)return`<p>${esc(t)} has no common attack that hurts it.</p>`;const w=y.probe(x,meE.s),rg=z=>`${Math.floor(z.lo)}–${Math.floor(z.hi)}%`,sv=saver(s.item,y.p.ab),one=x.hi>=100,say=!one?'Survives it':sv&&!mhit(x)?`${sv} saves it from full HP`:x.lo>=100?'Always KOed':'Can be KOed';
+function meOut(y,s,t){const{x}=meWatch(y);if(!x)return`<p>${esc(t)} has no common attack that hurts it.</p>`;const w=y.probe(x,meE.s),rg=z=>`${Math.floor(z.lo)}–${Math.floor(z.hi)}%`,sv=saver(y.pu?'':s.item,y.p.ab),one=x.hi>=100,say=!one?'Survives it':sv&&!mhit(x)?`${sv} saves it from full HP`:x.lo>=100?'Always KOed':'Can be KOed';
   return`<b class="meb ${!one||say.includes('saves')?'okk':'noo'}">${rg(x)}</b><span><b>${say}</b><small>${rg(w)!==rg(x)?`Was ${rg(w)} before your changes`:`${x.ko?.text?x.ko.text.replace(/^\w/,q=>q.toUpperCase()):'From full HP, no critical hit'}`}</small></span>`}
 function mePaint(y,s,t){const el=$('mue'),z=by[s.id].mega&&!S.calc.base?.[s.id]?y.p.o:by[s.id].mega?baseOf(s):y.p.o,bs=dex.species.get(z.sid).baseStats,n=dex.natures.get(s.nature);el.querySelector('.meo').innerHTML=meOut(y,s,t);el.querySelector('.mel').textContent=`${66-spSum(s.sp)} of 66 left`;
   ST.forEach(([k])=>{const q=el.querySelector(`.sp[data-k="${k}"]`),i=q.querySelector('input');if(+i.value!==s.sp[k])i.value=s.sp[k];q.querySelector('output').textContent=s.sp[k];q.querySelector('.fin').textContent=stat(k,bs,s);q.querySelector('.sl').textContent=SN[k]+(n.plus===k?' +':n.minus===k?' −':'')})}
@@ -1459,7 +1474,8 @@ function mux(){if(S.view!=='mu')return;const T=S.team.filter(Boolean),no=notYet(
   $('mus').innerHTML=`${disc(p.o)}<span><small>You do</small><b>${pc(y.mine)}</b></span><span class="vd v-${y.v}">${VW[y.v]}</span><span><small>It does</small><b>${pc(y.theirs)}</b></span>${disc(f.o)}`;
   meHTML(y,s,t);
   const up=['wx','ter'].filter(k=>y.env[k]).map(k=>`${LBL[y.env[k]]} is up${y.from[k]?`, set by ${name(y.from[k])}`:''}.`),row=(h,x)=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:h.vary?'Varies':'No damage'}</b>${(q=>q.length?`<small>${esc(q.join('. '))}</small>`:'')([x,h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note].filter(Boolean))}</div>`,by2=(a,b)=>b.hi-a.hi;
-  const sv=saver(f.item,f.ab);
+  for(const[w,u]of[[n,y.pu],[t,y.fu]])if(u)up.push(spentSay(w,u));
+  const sv=saver(y.fu?'':f.item,f.ab);
   $('mut').innerHTML=`<div><h2>${esc(n)} vs ${esc(t)}</h2><p>${esc(tell(f,y))}</p>${[y.why,y.flip.length&&`Wins in ${y.flip.map(k=>VN[k]).join(' or in ')}.`,...up].filter(Boolean).map(q=>`<p class="hint" style="margin-top:6px">${esc(q)}</p>`).join('')}</div>
 <div class="pn mine"><h2>Your attacks</h2>${[...y.ho].sort(by2).map(h=>row(h)).join('')||'<p class="hint">No attacking moves on its set.</p>'}${sv&&y.ho.length?`<p class="hint" style="margin-top:8px">${sv} can let it survive a one-hit KO.</p>`:''}</div>
 <div class="pn its"><h2>Its attacks</h2>${[...y.hi].sort(by2).map(h=>row(h,`${h.use}% run it`)).join('')||'<p class="hint">No common attacks found.</p>'}</div>`;
@@ -1469,10 +1485,10 @@ function mux(){if(S.view!=='mu')return;const T=S.team.filter(Boolean),no=notYet(
 ${f.spr.length?`<div><h3>Spread</h3><div class="sq">${f.spr.map(q=>`<button data-sp="${q[0].join('/')}" data-who="${id}" aria-pressed="${q===now}"><span>${esc(spread(q[0])||'No points')}</span><small>${q[1]}%</small></button>`).join('')}</div></div>`:'<p class="hint">No spread data, so no points.</p>'}
 ${f.na.length?`<div><h3>Nature</h3><div class="nt">${f.na.map(q=>`<button data-na="${esc(q[0])}" data-who="${id}" aria-pressed="${q===nn}">${esc(q[0])}<small>${q[1]}%</small><small>${signs(q[0])}</small></button>`).join('')}</div></div>`:''}
 ${f.its.length?`<div><h3>Item</h3><div class="nt">${f.its.map(q=>`<button data-itm="${esc(q[0])}" data-who="${id}" aria-pressed="${q[0]===f.item}">${esc(q[0])}<small>${q[1]}%</small></button>`).join('')}</div></div>`:''}
-${ptBox(f.o.id,f.ab,y.hi)}${fk===OVER?overBox('fpw',f.o.id,foeK(f.o.id),common(f.o.id)?.ab||f.ab):fk?stackBox('fpw',f.o.id,fk,foeK(f.o.id)):''}<div><h3>Stat changes</h3>${stager('fst',f.o.id,f.su,foeB(f.o.id))}</div></div>
-<div class="bld pn mine"><div><h2>Your ${esc(n)}</h2><p class="hint">${esc([p.ab,p.item,s.nature,ST.filter(([k])=>s.sp?.[k]).map(([k])=>`${s.sp[k]} ${AB[k]}`).join(' / ')].filter(Boolean).join(', '))}. <button class="lnk" data-me1="open">Change its set</button></p></div>
+${usedBtn('fus',f.o.id,f,y.fu)}${ptBox(f.o.id,f.ab,y.hi)}${fk===OVER?overBox('fpw',f.o.id,foeK(f.o.id),common(f.o.id)?.ab||f.ab):fk?stackBox('fpw',f.o.id,fk,foeK(f.o.id)):''}<div><h3>Stat changes</h3>${stager('fst',f.o.id,f.su,foeB(f.o.id))}</div></div>
+<div class="bld pn mine"><div><h2>Your ${esc(n)}</h2><p class="hint">${esc([p.ab,y.pu?y.pu.item&&`${y.pu.item} (used)`:p.item,s.nature,ST.filter(([k])=>s.sp?.[k]).map(([k])=>`${s.sp[k]} ${AB[k]}`).join(' / ')].filter(Boolean).join(', '))}. <button class="lnk" data-me1="open">Change its set</button></p></div>
 ${by[s.id].mega?`<div class="tg"><button data-mb="" aria-pressed="${!c.base?.[s.id]}">Mega Evolved</button><button data-mb="1" aria-pressed="${!!c.base?.[s.id]}">Before Mega</button></div>`:''}
-${ptBox(s.id,p.ab,y.ho)}${mk===OVER?overBox('pw',s.id,mineK(s.id),p.ab):mk?stackBox('pw',s.id,mk,mineK(s.id)):''}<div><h3>Stat changes</h3>${stager('st',s.id,ms,mineB(s.id))}</div></div>`}
+${usedBtn('us',s.id,{o:p.o,ab:p.ab,item:s.item},y.pu)}${ptBox(s.id,p.ab,y.ho)}${mk===OVER?overBox('pw',s.id,mineK(s.id),p.ab):mk?stackBox('pw',s.id,mk,mineK(s.id)):''}<div><h3>Stat changes</h3>${stager('st',s.id,ms,mineB(s.id))}</div></div>`}
 function coverage(){
   if(S.view==='cov')board(S.team.filter(Boolean));
   if(S.view!=='cov')return;const T=S.team.filter(Boolean),F=upNow(),wait=!dex||!meta;
@@ -2000,8 +2016,9 @@ for(const z of['cov','mu'])$(z).addEventListener('click',e=>{const b=e.target.cl
   else if(d.med)meSP(d.k,meSet().sp[d.k]+ +d.med);
   else if(d.mq!==undefined){const w=meWays.L?.[+d.mq],s=meSet();if(!w||!s)return;meApply(w.sash?{item:'Focus Sash'}:{item:w.q.item,nature:w.q.nature,...(d.kp?{}:{sp:fitPts(s,w.b,(d.c||'').split(',').filter(Boolean)).sp})})}
   else if(d.mb!==undefined){S.calc.base={...S.calc.base,[S.mu.p]:!!d.mb};redo()}
-  else if(d.mrs){for(const k of['pick','nat','itm','fst','fpw','pt'])if(S.calc[k])S.calc[k]={...S.calc[k],[d.mrs]:undefined};redo()}
-  else if(d.cxz){S.field.wx=S.field.ter='';for(const k of['tw','otw','tr'])S.spd[k]=false;for(const k of[...Object.keys(FLAGS),'st','pw','pt'])delete S.calc[k];redo()}
+  else if(d.mrs){for(const k of['pick','nat','itm','fst','fpw','pt','fus'])if(S.calc[k])S.calc[k]={...S.calc[k],[d.mrs]:undefined};redo()}
+  else if(d.cxz){S.field.wx=S.field.ter='';for(const k of['tw','otw','tr','unb'])S.spd[k]=false;for(const k of[...Object.keys(FLAGS),'st','pw','pt','us'])delete S.calc[k];redo()}
+  else if(d.us){S.calc[d.us]={...S.calc[d.us],[d.who]:!S.calc[d.us]?.[d.who]};redo()}
   else if(d.cg){S.spd[d.cg]=!S.spd[d.cg];redo()}
   else if(d.c){S.calc[d.c]=!S.calc[d.c];redo()}else if(d.sf){stageFor=d.sf;conds()}
   else if(d.sv!==undefined){const q=b.closest('.stk').dataset;S.calc[q.side]={...S.calc[q.side],[q.sid]:+d.sv};redo()}

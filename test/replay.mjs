@@ -248,3 +248,8 @@ const fairy=go('Rillaboom','Whimsicott');near(fairy[0],2*split[0]);assert.equal(
 const gone=go('Rillaboom','Incineroar',[],s=>{s.p1.mons[1].ko=true;s.p1.mons[1].hp=0;s.p1.act=[0]});near(gone[0],2*split[0]);
 const draw=go('Rillaboom','Incineroar',[{k:'p1',i:0,o:{t:'redir',id:'followme',n:'Follow Me',pr:2,u:1}}]);near(draw[0],2*split[0]);assert.equal(draw[1],0);
 const wg=go('Rillaboom','Incineroar',[{k:'p1',i:0,o:{t:'wide',id:'wideguard',n:'Wide Guard',pr:3,u:1}}]);near(wg[0],split[0]);console.log('dragon darts: all checks passed')}
+
+// Unburden doubles Speed once the item is gone, and only then
+{const{timeline}=await import('../site/replay.js'),{table}=await import('../site/plays.js'),Bd=await import('../site/board.js'),C=await import('../site/calc.js'),meta=JSON.parse((await import('fs')).readFileSync(new URL('../site/meta.json',import.meta.url))),E=Bd.maker({C,set:Bd.setsFrom(meta.sets),seen:()=>[],acc:()=>1});
+const spd=(nm,l=[])=>{const g=parse(['|player|p1|Me','|player|p2|Foe','|teamsize|p1|4','|teamsize|p2|4',`|poke|p1|${nm}|`,'|poke|p1|Heatran|','|poke|p2|Rillaboom|','|start',`|switch|p1a: A|${nm}|100/100`,'|switch|p1b: H|Heatran|100/100','|switch|p2a: R|Rillaboom|100/100','|turn|1',...l,'|turn|2'].join('\n'),n),s=timeline(g).at(-1);return table(g,s,{side:()=>E,usage:()=>[],moves:()=>[],holds:()=>'',mine:'p1'}).speed(s,'p1',0)},end=['|-enditem|p1a: A|White Herb'];
+assert(spd('Sneasler')>0);assert.equal(spd('Sneasler',end),2*spd('Sneasler'));assert.equal(spd('Incineroar',['|-enditem|p1a: A|Sitrus Berry']),spd('Incineroar'));console.log('unburden: all checks passed')}

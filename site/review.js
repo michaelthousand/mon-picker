@@ -24,7 +24,7 @@ export function review(g,my,env){const{E,M}=env,S=timeline(g),foe=other(my),out=
     const died=(k,i)=>T.find(e=>e.k==='faint'&&e.s===k&&e.i===i),used=(k,i)=>{const e=mv(k,i);return e?e.m:''};
     // Who's out, as known when the turn began
     const box=(k,i,En)=>{const m=s[k].mons[i];return{i,k,m,c:En.mon(nm(k,i,s),!m.gone,m.b)}},A=s[my].act.map(i=>box(my,i,M)).filter(x=>x.c),B=s[foe].act.map(i=>box(foe,i,E)).filter(x=>x.c);
-    const spd=x=>x.c.spe*(s[x.k].tail?2:1)*(x.m.st==='par'?.5:1)*(x.k===my&&env.scarf(x.i)&&!x.m.gone?1.5:1),first=(x,y,pr=0)=>pr>0||(spd(x)>spd(y)*1.02)!==(s.tr>0)&&spd(x)!==spd(y);
+    const spd=x=>x.c.spe*(s[x.k].tail?2:1)*(x.m.st==='par'?.5:1)*(x.k===my&&env.scarf(x.i)&&!x.m.gone?1.5:1)*(x.m.gone?x.c.unb:1),first=(x,y,pr=0)=>pr>0||(spd(x)>spd(y)*1.02)!==(s.tr>0)&&spd(x)!==spd(y);
     const Fm=M.field(s,s[foe]),Ff=E.field(s,s[my]),brn=x=>x.m.st==='brn'&&x.c.ph?.5:1,fear=(y,x)=>E.best(y.c,x.c,y.m.mv,Ff,A.length<2)*brn(y);
     const rollOn=(x,y,n)=>darts(n)?M.dart(x.c,y.c,Fm,B.filter(z=>z!==y).map(z=>z.c)):M.roll(x.c,y.c,n,Fm);
     // Undo helpers for the "what if" board: give HP back, bringing back anyone who only fainted because of it

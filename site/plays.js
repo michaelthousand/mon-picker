@@ -11,7 +11,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // env: side(k) that side's evaluator, S the scorer, moves(k,i) for a side whose moves are fully known, or null
 export function table(g,s0,env){const nameOf=(b,k,i)=>b[k].mons[i].mega||g.sides[k].mons[i].species,cache=new Map;
   const who=(b,k,i)=>{const m=b[k].mons[i];return env.side(k).mon(nameOf(b,k,i),!m.gone,m.b)};
-  const speed=(b,k,i)=>{const m=b[k].mons[i],c=who(b,k,i);return c?c.spe*(b[k].tail?2:1)*(m.st==='par'?.5:1)*(m.gone?1:c.band):0};
+  const speed=(b,k,i)=>{const m=b[k].mons[i],c=who(b,k,i);return c?c.spe*(b[k].tail?2:1)*(m.st==='par'?.5:1)*(m.gone?c.unb:c.band):0};
   const hitOf=(b,k,i,n,y,L)=>{const E=env.side(k),a=who(b,k,i),f=other(k),d=who(b,f,y);if(!a||!d)return null;const Fd=E.field(b,b[f]),q=darts(n)?E.dart(a,d,Fd,(L||b[f].act).filter(z=>z!==y).map(z=>who(b,f,z)).filter(Boolean)):E.roll(a,d,n,Fd);if(!q)return null;const m=b[k].mons[i],x=m.st==='brn'&&a.ph?.5:1;return{lo:q.lo*x,hi:q.hi*x}};
   // Its Substitute takes this instead
   const held=(b,k,i,n,y)=>b[other(k)].mons[y].sub>0&&!pierces(who(b,k,i),n);
