@@ -231,6 +231,7 @@ dialog{border:0;padding:0;width:100%;max-width:520px;margin:auto auto 0;border-r
 dialog::backdrop{background:#000a}
 #sheet,#txb{padding:22px 20px max(20px,env(safe-area-inset-bottom));display:grid;gap:16px}
 .hd{display:flex;gap:18px;align-items:center;padding:4px}.hd .disc{width:62px;height:62px;font-size:23px}.hd h2{font-size:30px;margin-bottom:6px}
+.opt.abl{display:grid;grid-template-columns:minmax(0,1fr)}.opt.abl button{display:grid;gap:3px;text-align:left;padding:10px 14px;height:auto}.opt.abl b{font-weight:600}.opt.abl small{color:var(--dim);font-size:14px;line-height:1.35;font-weight:400}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{padding:8px 14px;border:1px solid var(--line);font-weight:500}
 .opt [aria-pressed=true]{border-color:var(--act);background:var(--soft);font-weight:600}
@@ -1775,17 +1776,20 @@ function speed(){
   $('order').innerHTML=[...m,...f].sort(cmp).map(x=>`<${x.me?`button data-i="${x.i}"`:'div'} class="sr${x.me?' me':''}"><b>${x.v}</b><span><span class="nm">${esc(name(x.o))}</span>${x.tags.length?`<small>${esc(x.tags.join(', '))}</small>`:''}</span>${x.me?'<small>Yours</small>':''}</${x.me?'button':'div'}>`).join('');
 }
 const opts=(label,key,a,on,f=x=>x)=>`<fieldset><legend>${label}</legend><div class="opt">${a.map(x=>`<button data-${key}="${esc(x)}" aria-pressed="${x===on}">${esc(f(x))}</button>`).join('')}</div></fieldset>`;
+// What an ability does, once the move and item data has loaded
+const abSay=a=>{const x=a&&dex?.abilities?.get(a);return x?.exists===false?'':x?.shortDesc||x?.desc||''};
+const abOpts=(label,key,a,on)=>!a.some(abSay)?opts(label,key,a,on):`<fieldset><legend>${label}</legend><div class="opt abl">${a.map(x=>`<button data-${key}="${esc(x)}" aria-pressed="${x===on}"><b>${esc(x)}</b>${abSay(x)?`<small>${esc(abSay(x))}</small>`:''}</button>`).join('')}</div></fieldset>`;
 const effText=a=>ATE[a]?`${a}: your Normal attacks become ${ATE[a]} and gain power.`:a==='Liquid Voice'?'Liquid Voice: your sound moves become Water.':a==='Mega Sol'?'Mega Sol: your moves act as if it were sunny. Weather Ball is always Fire with 100 power.':'';
 
 function sheet(keep){
   if(pick)return picker();
   const o=by[cur.id],b=baseOf(cur),forms=D.filter(x=>x.dex===o.dex),k=slotOf(o),on=k>=0,full=!on&&S.team.every(Boolean),y=$('dlg').scrollTop;
-  const e=[...new Set([effText(cur.pre),effText(cur.ability)].filter(Boolean))];
+  const e=[...new Set([cur.pre,cur.ability].filter(a=>a==='Mega Sol'||!abSay(a)).map(effText).filter(Boolean))];
   $('sheet').innerHTML=`<div class="hd">${disc(o)}<div><h2 id="dn">${esc(name(o))}</h2>${pills(o)}</div></div>`+
   (dex&&bldOf(o.dex).length?opts(on?'Your builds':'Start from','bl',[...(on?[]:['']),...bldOf(o.dex).map(b=>b.id)],(m=>m?.same&&(on||cur.bid)?m.b.id:'')(bldFor(cur)),i=>i?blds().find(b=>b.id===i).name:cur.moves.some(Boolean)||cur.bid?'Most common set':'Blank set'):'')+
   (forms.length>1?opts('Form','form',forms.map(f=>f.id),o.id,i=>name(by[i])):'')+
   (o.mega&&bases(o).length>1?opts('Form before Mega','base',bases(o).map(f=>f.id),b.id,i=>name(by[i])):'')+
-  (o.mega?opts('Ability before Mega','pre',b.abilities,cur.pre)+opts('Ability after Mega','ab',o.abilities,cur.ability):opts('Ability','ab',o.abilities,cur.ability))+
+  (o.mega?abOpts('Ability before Mega','pre',b.abilities,cur.pre)+abOpts('Ability after Mega','ab',o.abilities,cur.ability):abOpts('Ability','ab',o.abilities,cur.ability))+
   (e.length?`<p class="eff">${e.map(esc).join('<br>')}</p>`:'')+
   (!on&&!o.mega&&dex?`<fieldset><legend>Recommended items</legend>${itemRec(o)}</fieldset>`:'')+
   (on?setHTML(o,b):'')+(on&&dex?'<div id="sg"></div>':'')+(on&&dex?`<fieldset><legend>Roles and notes</legend><button data-x="plan" class="wide">${esc([RN[cur.main]||cur.main,...rolesOf(cur).filter(k=>k!==cur.main).map(k=>RN[k])].filter(Boolean).slice(0,4).join(', ')||'Add roles and notes')}</button></fieldset>`:'')+(full?'<p class="eff">Your team is full. Remove one first.</p>':on||!dex?'':`<p class="eff">${cur.bid?'Starts with your saved build. Change anything once it\'s added.':cur.moves.some(Boolean)?'Starts with its most common set. Change anything once it\'s added.':'There\'s no usage data for this one, so its set starts blank.'}</p>`)+
