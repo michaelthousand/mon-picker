@@ -1,6 +1,6 @@
 // Safest plays: lays out what each side could do on a turn, plays every pairing out, and scores the boards that come out of it.
 // Their likely choices come from a model of what ladder players really did in the same kind of spot (see LIKE).
-import{idOf,other,acted}from'./replay.js';export{acted};import{chance,pierces,wear}from'./board.js';
+import{idOf,other,acted}from'./replay.js';export{acted};import{chance,pierces,wear,darts}from'./board.js';
 export const GUARD=/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct)$/;
 const SKIP=/^(focuspunch|futuresight|doomdesire|meteorbeam|skyattack|fly|dig|dive|bounce|phantomforce|shadowforce|counter|mirrorcoat|metalburst|comeuppance|finalgambit|lastresort|belch|dreameater|steelroller|fling)$/;
 const BOOST={swordsdance:{atk:2},nastyplot:{spa:2},dragondance:{atk:1,spe:1},calmmind:{spa:1,spd:1},bulkup:{atk:1,def:1},quiverdance:{spa:1,spd:1,spe:1},irondefense:{def:2},amnesia:{spd:2},agility:{spe:2},cosmicpower:{def:1,spd:1}};
@@ -12,7 +12,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function table(g,s0,env){const nameOf=(b,k,i)=>b[k].mons[i].mega||g.sides[k].mons[i].species,cache=new Map;
   const who=(b,k,i)=>{const m=b[k].mons[i];return env.side(k).mon(nameOf(b,k,i),!m.gone,m.b)};
   const speed=(b,k,i)=>{const m=b[k].mons[i],c=who(b,k,i);return c?c.spe*(b[k].tail?2:1)*(m.st==='par'?.5:1)*(m.gone?1:c.band):0};
-  const hitOf=(b,k,i,n,y)=>{const E=env.side(k),a=who(b,k,i),f=other(k),d=who(b,f,y);if(!a||!d)return null;const q=E.roll(a,d,n,E.field(b,b[f]));if(!q)return null;const m=b[k].mons[i],x=m.st==='brn'&&a.ph?.5:1;return{lo:q.lo*x,hi:q.hi*x}};
+  const hitOf=(b,k,i,n,y,L)=>{const E=env.side(k),a=who(b,k,i),f=other(k),d=who(b,f,y);if(!a||!d)return null;const Fd=E.field(b,b[f]),q=darts(n)?E.dart(a,d,Fd,(L||b[f].act).filter(z=>z!==y).map(z=>who(b,f,z)).filter(Boolean)):E.roll(a,d,n,Fd);if(!q)return null;const m=b[k].mons[i],x=m.st==='brn'&&a.ph?.5:1;return{lo:q.lo*x,hi:q.hi*x}};
   // Its Substitute takes this instead
   const held=(b,k,i,n,y)=>b[other(k)].mons[y].sub>0&&!pierces(who(b,k,i),n);
   const pri=(b,k,i,n)=>{const id=idOf(n),m=env.side(k).move(n);if(PRI[id]!==undefined)return PRI[id];if(GUARD.test(id))return 4;if(m)return id==='grassyglide'?b.ter==='grassy'?1:0:m.priority||0;return who(b,k,i)?.p.ability==='Prankster'?1:0};
@@ -25,7 +25,7 @@ export function table(g,s0,env){const nameOf=(b,k,i)=>b[k].mons[i].mega||g.sides
       else if(kd==='ref'||kd==='ls'||kd==='veil'){if(!b[k][kd])O.push({i,n,id,u,t:'scr',sc:kd,pr:pri(b,k,i,n)})}
       else if(kd==='slp'||kd==='brn'||kd==='par'){foes.forEach((y,j)=>{const c=who(b,f,y);if(!b[f].mons[y].st&&c&&!held(b,k,i,n,y)&&!(c.types.includes('Grass')&&/powder|spore/.test(id))&&!(kd==='brn'&&c.types.includes('Fire'))&&!(kd==='par'&&c.types.some(t=>t==='Electric'||t==='Ground'))&&!(kd==='slp'&&(b.ter==='electric'||b.ter==='misty')))O.push({i,n,id,u,t:'st',st:kd,at:j,pr:pri(b,k,i,n),ac:E.acc(n,who(b,k,i),c,b.wx)})})}
       else if(kd)O.push({i,n,id,u,t:kd,pr:pri(b,k,i,n)});
-      else{const mv=E.move(n);if(!mv){O.push({i,n,id,u,t:'oth',pr:pri(b,k,i,n)});continue}const pr=pri(b,k,i,n),ac=E.acc(n,who(b,k,i),null,b.wx),sk=/^(suckerpunch|thunderclap|upperhand)$/.test(id);if(/^allAdjacent/.test(mv.target)&&foes.length>1)O.push({i,n,id,u,t:'atk',wide:true,at:-1,pr,ac,ally:mv.target==='allAdjacent'});else foes.forEach((y,j)=>{const q=hitOf(b,k,i,n,y);if(q&&q.hi>0)O.push({i,n,id,u,t:'atk',at:j,pr,ac:E.acc(n,who(b,k,i),who(b,f,y),b.wx),sk})})}}
+      else{const mv=E.move(n);if(!mv){O.push({i,n,id,u,t:'oth',pr:pri(b,k,i,n)});continue}const pr=pri(b,k,i,n),ac=E.acc(n,who(b,k,i),null,b.wx),sk=/^(suckerpunch|thunderclap|upperhand)$/.test(id);if(darts(n)&&foes.length>1){if(foes.some(y=>hitOf(b,k,i,n,y)?.hi>0))O.push({i,n,id,u,t:'atk',wide:true,dd:true,at:-1,pr,ac})}else if(/^allAdjacent/.test(mv.target)&&foes.length>1)O.push({i,n,id,u,t:'atk',wide:true,at:-1,pr,ac,ally:mv.target==='allAdjacent'});else foes.forEach((y,j)=>{const q=hitOf(b,k,i,n,y);if(q&&q.hi>0)O.push({i,n,id,u,t:'atk',at:j,pr,ac:E.acc(n,who(b,k,i),who(b,f,y),b.wx),sk})})}}
     b[k].mons.forEach((q,j)=>{if((q.seen||env.mine===k&&s0.known?.[j])&&!q.ko&&!b[k].act.includes(j)&&j!==i)O.push({i,n:'switch',id:'switch',u:1,t:'sw',to:j,pr:6})});
     // Someone they haven't shown yet: whichever of the rest of their six comes in best
     if(env.mine!==k&&b[k].size>b[k].mons.filter(q=>q.seen).length&&b[k].act.length+b[k].mons.filter((q,j)=>q.seen&&!q.ko&&!b[k].act.includes(j)).length<b[k].size){const L=b[k].mons.map((q,j)=>j).filter(j=>!b[k].mons[j].seen&&who(b,k,j)).map(j=>({j,x:takes(b,k,j)})).sort((x,y)=>x.x-y.x);if(L.length)O.push({i,n:'switch',id:'switch',u:1,t:'sw',to:L[0].j,unk:true,pr:6})}return O};
@@ -71,14 +71,15 @@ export function playOut(T,g,b0,acts,env){const out=[];
     if(o.id==='substitute'){const c=copy(b),w=c[k].mons[i];if(w.hp>25&&!w.sub){w.hp-=25;w.sub=25}return go(c,x,1)}
     if(o.t==='oth')return go(b,x,1);
     // Attacks and status moves: find who's in that spot now
-    let L=o.wide?[...b[f].act]:[(q=>q!==undefined?q:b[f].act[0])(x.slot[f][o.at]!==undefined?spot(b,x,f,o.at):undefined)].filter(q=>q!==undefined);const R=x.r[f];if(!o.wide&&R!==undefined&&!b[f].mons[R].ko&&b[f].act.includes(R)&&!(T.who(b,k,i)?.types.includes('Grass')))L=[R];
-    if(o.wide&&x.w[f]||!L.length)return go(b,x,1);
+    let L=o.wide?[...b[f].act]:[(q=>q!==undefined?q:b[f].act[0])(x.slot[f][o.at]!==undefined?spot(b,x,f,o.at):undefined)].filter(q=>q!==undefined);const R=x.r[f];if((!o.wide||o.dd)&&R!==undefined&&!b[f].mons[R].ko&&b[f].act.includes(R)&&!(T.who(b,k,i)?.types.includes('Grass')))L=[R];
+    else if(o.dd)L=L.filter(y=>!x.g[f+y]&&T.hitOf(b,k,i,o.n,y)?.hi>0); // a dart that would do nothing goes to the other one
+    if(o.wide&&!o.dd&&x.w[f]||!L.length)return go(b,x,1);
     if(o.t==='st'){const y=L[0];if(x.g[f+y]||b[f].mons[y].st||T.held(b,k,i,o.n,y))return go(b,x,1);const c=copy(b);c[f].mons[y].st=o.st;go(c,x,o.ac);if(o.ac<1)go(b,x,1-o.ac);return}
     if(o.sk&&!left.some(q=>q.k===f&&q.i===L[0]&&q.o.t==='atk'))return go(b,x,1);
     if(o.pr>0&&b.ter==='psychic')return go(b,x,1);
     let Z=[{c:b,q:1,y:x}];const any=[],brk=/^(feint|hyperspacefury|hyperspacehole)$/.test(o.id); // these hit through Protect and break it for everyone after
-    for(const y of L){if(x.g[f+y]&&!brk)continue;const h=T.hitOf(b,k,i,o.n,y);if(!h||h.hi<=0)continue;any.push(y);const up=(x.h[k+i]?1.5:1)*twin,lo=h.lo*up,hi=h.hi*up,N=[];
-      for(const z of Z){const t=z.c[f].mons[y];if(t.sub>0&&T.held(z.c,k,i,o.n,y)){const av=o.ac,c=copy(z.c);c[f].mons[y].sub=Math.max(0,t.sub-Math.round(50*(lo+hi)));const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}N.push({c,q:z.q*av,y:v});if(av<1)N.push({c:copy(z.c),q:z.q*(1-av),y:{...z.y}});continue}const hp=t.hp/100,d=T.who(z.c,f,y),ko=hi<=hp?0:lo>=hp?1:(hi-hp)/(hi-lo),sash=t.hp===100&&!t.gone?d?.sash||0:0,put=(q,to,ko,gone)=>{if(q<.04)return;const c=copy(z.c),w=c[f].mons[y];w.hp=to;if(gone)w.gone=true;if(ko){w.ko=true;w.b={};w.sub=0;c[f].act=c[f].act.filter(j=>j!==y)}else{if(SLOW.test(o.id))bump(w,{spe:-1})}const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}if(o.id==='fakeout'&&!ko)v.fl={...v.fl,[f+y]:1};N.push({c,q:z.q*q,y:v})};
+    for(const y of L){if(x.g[f+y]&&!brk)continue;const h=T.hitOf(b,k,i,o.n,y,L);if(!h||h.hi<=0)continue;any.push(y);const both=darts(o.n)&&L.length<2;const up=(x.h[k+i]?1.5:1)*twin,lo=h.lo*up,hi=h.hi*up,N=[];
+      for(const z of Z){const t=z.c[f].mons[y];if(t.sub>0&&T.held(z.c,k,i,o.n,y)){const av=o.ac,c=copy(z.c);c[f].mons[y].sub=Math.max(0,t.sub-Math.round(50*(lo+hi)));const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}N.push({c,q:z.q*av,y:v});if(av<1)N.push({c:copy(z.c),q:z.q*(1-av),y:{...z.y}});continue}const hp=t.hp/100,d=T.who(z.c,f,y),ko=hi<=hp?0:lo>=hp?1:(hi-hp)/(hi-lo),sash=t.hp===100&&!t.gone&&!both?d?.sash||0:0,put=(q,to,ko,gone)=>{if(q<.04)return;const c=copy(z.c),w=c[f].mons[y];w.hp=to;if(gone)w.gone=true;if(ko){w.ko=true;w.b={};w.sub=0;c[f].act=c[f].act.filter(j=>j!==y)}else{if(SLOW.test(o.id))bump(w,{spe:-1})}const v={...z.y};if(brk){v.g={...v.g,[f+y]:0};v.w={...v.w,[f]:0}}if(o.id==='fakeout'&&!ko)v.fl={...v.fl,[f+y]:1};N.push({c,q:z.q*q,y:v})};
         const w=t.st==='slp'&&o.id==='wakeupslap'?1:1;put(o.ac*ko*(1-sash)*w,0,true);put(o.ac*ko*sash,1,false,true);put(o.ac*(1-ko),Math.max(1,Math.round(100*(hp-Math.min(hp-.01,(lo+Math.min(hi,hp))/2)))),false);if(o.ac<1)put(1-o.ac,t.hp,false)}
       const s=N.reduce((a,q)=>a+q.q,0)||1,was=Z.reduce((a,q)=>a+q.q,0);N.forEach(q=>q.q*=was/s);Z=N}
     if(DROP[o.id]&&any.length)Z=Z.map(z=>{const c=z.c===b?copy(b):z.c;bump(c[k].mons[i],DROP[o.id]);return{...z,c}});
