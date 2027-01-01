@@ -351,3 +351,16 @@ export function planCheck(g,k,A,t=1){const S=g.sides,on=outOn(g,k,t),L=[];for(co
     if(did){st=(a.m?did.m===a.m:!did.m&&did.to===a.to)?'ok':'off';if(st==='ok'&&a.at&&did.at&&did.at!==a.at){const e=g.events.find(e=>e.t===t&&e.k==='move'&&e.s===k&&e.i===i&&!e.copied);aim=(e.hits||[]).some(h=>h.s!==k&&S[h.s].mons[h.i].no===a.at)?0:1}}
     L.push({no:+no,a,did,st,aim})}
   return{L,ok:!L.length||L.some(q=>q.st==='off')?L.length?false:null:L.every(q=>q.st==='ok')?true:null}}
+// ---- Threat report: every attack that did damage to the other side, as it really happened.
+// a, b: who hit and who got hit {s, i, sp: form at the time, no}. d: share of full HP lost, from: HP before, ko, cr: a crit, cap: HP or a Focus Sash cut it short, so it could have done more.
+export function hitsOf(g){const up={p1:{},p2:{}},who=(s,i)=>({s,i,sp:up[s][i]||g.sides[s].mons[i].species,no:g.sides[s].mons[i].no}),L=[];
+  for(const k in up)(g.sides[k].special||[]).forEach(z=>{if(z.kind==='mega'&&!z.t&&z.to)up[k][z.i]=z.to});
+  for(const e of g.events){if(e.k==='special'&&e.kind==='mega'&&e.to)up[e.s][e.i]=e.to;if(e.k!=='move')continue;
+    for(const h of e.hits||[]){if(h.s===e.s||!(h.n>0)||h.from==null||h.to==null||!(h.from>h.to))continue;const ko=h.to<=0;L.push({t:e.t,m:e.m,name:e.name,n:h.n,a:who(e.s,e.i),b:who(h.s,h.i),d:h.from-h.to,from:h.from,to:Math.max(0,h.to),ko,cr:!!h.crit,cap:ko||h.from>=99&&h.to<=1})}}return L}
+export const LOWHP=35;
+// How hard a move really hits. Cut-short hits only count when they already beat the average of the rest, and then it's an at-least. Crits are left out unless there's nothing else.
+export function hitAvg(H){const av=L=>L.reduce((a,h)=>a+h.d,0)/L.length,use=H.some(h=>!h.cr)?H.filter(h=>!h.cr):H,clean=use.filter(h=>!h.cap),base=clean.length?av(clean):0,more=use.filter(h=>h.cap&&h.d>Math.max(base,LOWHP)),L=[...clean,...more];return L.length?{avg:av(L),n:L.length,least:more.length>0,L}:null}
+// Groups hits by the one on the other end, then by move. end: 'a' for who's hitting us, 'b' for who we hit. H: hits with the game they came from as x.
+export function threats(H,end){const M=new Map;for(const h of H){const k=idOf(h[end].sp);if(!M.has(k))M.set(k,{k,sp:h[end].sp,H:[]});M.get(k).H.push(h)}
+  return[...M.values()].map(q=>{const mv=new Map;q.H.forEach(h=>{const k=h.m;if(!mv.has(k))mv.set(k,{m:k,name:h.name,H:[]});mv.get(k).H.push(h)});const ko=q.H.filter(h=>h.ko),low=ko.filter(h=>h.from<=LOWHP).length,dmg=q.H.reduce((a,h)=>a+h.d,0);
+    return{...q,games:new Set(q.H.map(h=>h.x)).size,ko:ko.length,low,dmg,score:dmg+50*(ko.length-low),moves:[...mv.values()].map(z=>({...z,ko:z.H.filter(h=>h.ko).length,avg:hitAvg(z.H)})).sort((a,b)=>b.H.reduce((t,h)=>t+h.d,0)-a.H.reduce((t,h)=>t+h.d,0))}}).sort((a,b)=>b.score-a.score||b.H.length-a.H.length)}
