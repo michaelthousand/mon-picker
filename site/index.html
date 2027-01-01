@@ -140,7 +140,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 </style>
 <section id="mu" hidden>
 <div><button class="lnkm" data-mbk="1">← Who beats what</button><div class="muf"><button data-ms="-1" aria-label="Previous Pokémon">‹</button><label><span class="vh">Against</span><select id="muf"></select></label><button data-ms="1" aria-label="Next Pokémon">›</button></div><div id="mus6"></div></div>
-<div id="mus"></div><div id="mut"></div><div id="muc" class="pn"></div><div id="mub"></div>
+<div id="mus"></div><div id="mue"></div><div id="mut"></div><div id="muc" class="pn"></div><div id="mub"></div>
 </section>
 <style>
 #cov>div,#mu>div{min-width:0}#mu{padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}#mu h2{margin-bottom:6px}
@@ -239,6 +239,8 @@ dialog::backdrop{background:#000a}
 .stw thead th{position:sticky;top:0;z-index:2}.stw th:nth-child(n+8){min-width:62px}.stw thead button{width:100%;height:44px;min-height:44px;padding:4px 3px;font-size:13px;line-height:1.15;color:var(--dim);background:none;border:0}.stw thead [aria-sort$=ending] button{color:var(--act);font-weight:600}
 .stw th:first-child{position:sticky;left:0;z-index:1;min-width:138px;max-width:138px;text-align:left;border-right:1px solid var(--line)}.stw thead th:first-child{z-index:4}.stw thead th:first-child button{text-align:left;padding-left:10px}.stw th span{display:flex;align-items:center}.stw .pn1{flex:none;width:44px;min-height:48px;padding:0;display:grid;place-items:center;background:none;border:0}.stw .pn1 .disc{width:34px;height:34px;font-size:12px}.stw .nm1{flex:1;min-width:0;min-height:48px;padding:4px 6px 4px 2px;text-align:left;font-size:14px;line-height:1.2;background:none;border:0;overflow-wrap:anywhere}
 .stw .pin th,.stw .pin td{position:sticky;top:45px;z-index:2;background:#2a2417;border-bottom:2px solid var(--act)}.stw .pin th{z-index:3}
+#mue{scroll-margin-top:84px}#mue .lh h2{margin:0}.mea,.mes label{display:grid;gap:4px;font-size:14px;color:var(--dim);margin:0;min-width:0}#mue select{width:100%;min-width:0;min-height:48px;padding:0 10px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}.mes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.meo{display:flex;gap:14px;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--line)}.meo p{margin:0}.meo small{display:block;font-size:14px;color:var(--dim);font-weight:400}.meb{font:700 20px var(--mono);white-space:nowrap}.meb.okk{color:#5cc481}.meb.noo{color:#f0605c}.mew{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.mew>span{flex:1 1 180px}.mew small{display:block;font-size:14px;color:var(--dim);line-height:1.35}.mew button{min-height:44px;padding:4px 14px;border:1px solid var(--act);background:var(--bg);color:var(--ink)}.mec{display:flex;flex-wrap:wrap;gap:8px}.mel{float:right;color:var(--act)}#mue details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{padding:8px 14px;border:1px solid var(--line);font-weight:500}
 .opt [aria-pressed=true]{border-color:var(--act);background:var(--soft);font-weight:600}
@@ -1357,7 +1359,9 @@ function clash(T,F){const c=S.calc,P=squad(T),mons={},fields={},arms={};
         else if(v!=='even'){const other=[...alt.map(q=>[q,null]),...(scarf?[[null,'Choice Scarf']]:[])].find(([q,it])=>run(z.tw,z.otw,z.tr,q,it).v!==v);if(other){why=other[1]?`Usually ${v==='win'?'wins':'loses'}, but Choice Scarf would change who moves first.`:`Some run ${other[0].nature}${other[0].nature===N?` with ${spread(ST.map(([k])=>other[0].sp[k]))||'no points'}`:''}, which changes who moves first.`;v='shaky'}}}
       return{v,why,me:now.me,it:now.it}},z={tw:!!S.spd.tw,otw:!!S.spd.otw,tr:!!S.spd.tr},{v,why,me,it}=full(z);
       const flip=[];if(v!=='win'&&v!=='none'){if(!z.tw&&!z.tr&&full({...z,tw:true}).v==='win')flip.push('TW');if(!z.tr&&full({...z,tr:true}).v==='win')flip.push('TR')}
-      return{p,v,why,flip,me,it,ho,hi,mine:best(ho),theirs:best(hi.filter(x=>B.mv.some(y=>y.id===x.m.id))),pa:A,pb:B,env,from}})}})}
+      return{p,v,why,flip,me,it,ho,hi,mine:best(ho),theirs:best(hi.filter(x=>B.mv.some(y=>y.id===x.m.id))),pa:A,pb:B,env,from,
+        // What one of its attacks would do to you with a different set
+        probe:(x,q)=>strike(x,fatk,mon(p.o.sid,{...set,nature:q.nature,evs:{...q.sp},item:q.item,boosts:addB(mb)}),fi)}})}})}
 const VL={win:'W',shaky:'?',lose:'L',even:'–',none:'–'},VW={win:'Win',shaky:'Shaky',lose:'Lose',even:'Even',none:'–'};
 const VN={TW:'your Tailwind',TR:'Trick Room'};
 function tell(f,y,mode=S.spd.tr?'tr':''){const n=name(y.p.o),t=name(f.o),q=[],tie=y.me===y.it,sp=`${Math.max(y.me,y.it)} Speed to ${Math.min(y.me,y.it)}`;
@@ -1402,12 +1406,58 @@ function board(T){const V=S.vs||={},say=h=>{$('ms').innerHTML=h;['mi','mn','mh',
 // ---- One matchup up close: both sides' moves, their build to play with, and the same conditions.
 let boardY=0;
 function toMu(f,p){if(S.view==='cov')boardY=scrollY;const T=S.team.filter(Boolean),x=!p&&engine&&dex&&meta&&T.length?boardOf(T).find(x=>x.f.o.id===f):null,w=x?.by.find(y=>y.v==='win');S.mu={f,p:p||w?.p.s.id||S.mu?.p};S.view='mu';views();save();scrollTo(0,0)}
-function mux(){if(S.view!=='mu')return;const T=S.team.filter(Boolean),no=notYet(T),wipe=()=>['mus6','mus','mut','mub'].forEach(i=>$(i).innerHTML='');$('mus').hidden=!!no;if(no){wipe();$('muf').innerHTML='';$('mut').innerHTML=`<p class="hint">${no}</p>`;return}
+// ---- Changing your set without leaving the matchup. meE: whose set is open here, and how it was when you opened it.
+let meE=null,meDrag=false,meWays={};
+const RBT={Fire:'Occa',Water:'Passho',Electric:'Wacan',Grass:'Rindo',Ice:'Yache',Fighting:'Chople',Poison:'Kebia',Ground:'Shuca',Flying:'Coba',Psychic:'Payapa',Bug:'Tanga',Rock:'Charti',Ghost:'Kasib',Dragon:'Haban',Dark:'Colbur',Steel:'Babiri',Normal:'Chilan',Fairy:'Roseli'};
+const spSum=q=>ST.reduce((a,[k])=>a+(q[k]||0),0),meSet=()=>S.team.find(q=>q?.id===meE?.id),ownedBy=(s,it)=>{const q=S.team.find(q=>q&&q.id!==s.id&&q.item===it);return q?short(name(by[q.id])):''};
+// The fewest HP and defense points that live through a hit at its strongest, or null if even the most don't
+function fewest(y,x,q){const hi=(h,k,v)=>{const z=y.probe(x,{...q,sp:{...q.sp,def:0,spd:0,hp:h,[k]:v}});return z.fail?999:z.hi},k=hi(0,'def',32)<hi(0,'spd',32)?'def':'spd';let b=null;
+  for(let h=32;h>=0;h--){if(hi(h,k,32)>=100)break;let lo=0,up=32;while(lo<up){const m=lo+up>>1;hi(h,k,m)<100?up=m:lo=m+1}if(!b||h+lo<b.h+b.v)b={h,v:lo,k}}return b}
+// Ways to live through the attack you're watching: points alone, then a nature, a berry or a vest on top
+function waysTo(y,x,s){const key=JSON.stringify([S.mu.f,x.m.id,s.id,s.nature,s.item,s.ability,s.pre,S.calc,S.field,S.spd,S.team.map(q=>q?.item)]);if(meWays.key===key)return meWays.L;
+  const ms=s.moves.filter(Boolean).map(i=>dex.moves.get(i)),ph=ms.some(m=>m.category==='Physical'),sp=ms.some(m=>m.category==='Special'),low=!ph?'atk':!sp?'spa':null,now=dex.natures.get(s.nature),L=[],add=(l,q)=>{const b=fewest(y,x,q);if(b)L.push({l,q,b})};
+  add('',s);const k=L[0]?.b.k||(x.m.category==='Special'?'spd':'def');
+  if(low&&now.plus!==k){const n=dex.natures.all().find(n=>n.plus===k&&n.minus===low);if(n)add(`${n.name} nature (+${AB[k]}, −${AB[low]})`,{...s,nature:n.name})}
+  if(!by[s.id].mega){const b=RBT[x.n.t]&&`${RBT[x.n.t]} Berry`,I=[b,x.m.category==='Special'&&ms.length&&ms.every(m=>m.category!=='Status')?'Assault Vest':''].filter(i=>i&&i!==s.item&&dex.items.get(i).exists);
+    const plain=y.probe(x,s).hi;I.forEach(i=>{if(y.probe(x,{...s,item:i}).hi<plain)add(i,{...s,item:i})});
+    if(s.item!=='Focus Sash'&&x.hi>0&&!x.m.multihit&&x.m.id!=='beatup')L.push({l:'Focus Sash',q:{...s,item:'Focus Sash'},sash:1})}
+  meWays={key,L};return L}
+// Fits the points a way needs into the 66 you have: spare ones first, then out of the stats named in cut
+function fitPts(s,b,cut){const sp={...s.sp,hp:b.h,[b.k]:b.v},o=b.k==='def'?'spd':'def';let over=spSum(sp)-66;for(const c of cut||[]){const t=Math.min(Math.max(0,over),sp[c]);sp[c]-=t;over-=t}return{sp,over,o}}
+function meWatch(y){const L=[...y.hi].filter(x=>!x.fail&&x.hi>0).sort((a,b)=>b.hi-a.hi);return{L,x:L.find(x=>x.m.id===S.mu.w)||L.find(x=>x.m.id===y.theirs?.m.id)||L[0]}}
+function meOut(y,s,t){const{x}=meWatch(y);if(!x)return`<p>${esc(t)} has no common attack that hurts it.</p>`;const w=y.probe(x,meE.s),rg=z=>`${Math.floor(z.lo)}–${Math.floor(z.hi)}%`,sv=saver(s.item,y.p.ab),one=x.hi>=100,say=!one?'Survives it':sv&&!x.m.multihit&&x.m.id!=='beatup'?`${sv} saves it from full HP`:x.lo>=100?'Always KOed':'Can be KOed';
+  return`<b class="meb ${!one||say.includes('saves')?'okk':'noo'}">${rg(x)}</b><span><b>${say}</b><small>${rg(w)!==rg(x)?`Was ${rg(w)} before your changes`:`${x.ko?.text?x.ko.text.replace(/^\w/,q=>q.toUpperCase()):'From full HP, no critical hit'}`}</small></span>`}
+function mePaint(y,s,t){const el=$('mue'),z=by[s.id].mega&&!S.calc.base?.[s.id]?y.p.o:by[s.id].mega?baseOf(s):y.p.o,bs=dex.species.get(z.sid).baseStats,n=dex.natures.get(s.nature);el.querySelector('.meo').innerHTML=meOut(y,s,t);el.querySelector('.mel').textContent=`${66-spSum(s.sp)} of 66 left`;
+  ST.forEach(([k])=>{const q=el.querySelector(`.sp[data-k="${k}"]`),i=q.querySelector('input');if(+i.value!==s.sp[k])i.value=s.sp[k];q.querySelector('output').textContent=s.sp[k];q.querySelector('.fin').textContent=stat(k,bs,s);q.querySelector('.sl').textContent=SN[k]+(n.plus===k?' +':n.minus===k?' −':'')})}
+function meHTML(y,s,t){const el=$('mue'),n=name(y.p.o);if(meE?.id!==s.id)meE=null;
+  if(!meE){el.innerHTML=`<button class="more" data-me1="open">Change ${esc(n)}'s set here</button>`;return}
+  if(meDrag&&el.querySelector('.meo')){mePaint(y,s,t);return}
+  const o=by[s.id],{L,x}=meWatch(y),ch=coreOf(s)!==coreOf(meE.s),opt=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`,rec=(meta?.sets?.[o.sid]?.it||meta?.items?.[o.sid]?.it||[]).map(q=>dex.items.get(q[0])).filter(i=>i.exists&&!i.megaStone).slice(0,6).map(i=>i.name),itl=i=>{const w=ownedBy(s,i);return i+(w?` (${w} has it)`:'')};
+  const ids=moveIds(baseOf(s)).map(i=>dex.moves.get(i)).filter(m=>m.exists).sort((a,b)=>a.name.localeCompare(b.name)),W=x?waysTo(y,x,s):[],sure=x&&x.hi<100;
+  const way=(w,i)=>{if(w.sash){const u=ownedBy(s,'Focus Sash');return`<div class="mew"><span><b>Focus Sash</b><small>Lives from full HP with no points moved.${u?` ${esc(u)} has it now.`:''}</small></span><button data-mq="${i}">Use it</button></div>`}
+    const kp=w.l?y.probe(x,{...w.q,sp:s.sp}):null;if(kp&&kp.hi<100){const u=w.q.item!==s.item?ownedBy(s,w.q.item):'';return`<div class="mew"><span><b>${esc(w.l)}</b><small>Takes ${Math.floor(kp.lo)}–${Math.floor(kp.hi)}% with the points you have now.${u?` ${esc(u)} has the item now.`:''}</small></span><button data-mq="${i}" data-kp="1">Use it</button></div>`}
+    const b=w.b,f=fitPts(s,b),need=`${b.h} HP, ${b.v} ${AB[b.k]}`,same=!w.l&&s.sp.hp===b.h&&s.sp[b.k]===b.v,u=w.q.item!==s.item?ownedBy(s,w.q.item):'',C=['atk','spa','spe',f.o].filter(k=>s.sp[k]),big=C.filter(k=>s.sp[k]>=f.over);
+    if(same)return'';const cost=f.over>0?`That's ${f.over} more than you have free, so take ${f.over} from:`:`Leaves ${-f.over} ${f.over===-1?'point':'points'} free.`;
+    return`<div class="mew"><span><b>${esc(w.l||(sure?'Fewest points that still live':'Points only'))}</b><small>${need}. ${cost}${u?` ${esc(u)} has the item now.`:''}</small></span>${f.over>0?`<div class="mec">${big.length?big.map(k=>`<button data-mq="${i}" data-c="${k}">${SN[k]}<small>${s.sp[k]} → ${s.sp[k]-f.over}</small></button>`).join(''):`<button data-mq="${i}" data-c="${[...C].sort((a,b)=>s.sp[b]-s.sp[a]).join()}">${esc(and(C.map(k=>SN[k])))}</button>`}</div>`:`<button data-mq="${i}">Use it</button>`}</div>`};
+  const ws=sure&&x.hi<75?'':sure?W.map((w,i)=>!w.l&&w.b.h+w.b.v<s.sp.hp+s.sp[w.b.k]?way(w,i):'').join(''):W.map(way).join('');
+  el.innerHTML=`<div class="pn mine bld"><div class="lh"><h2>Change your ${esc(n)}</h2><button class="lnk" data-me1="done">Done</button></div>
+${x?`<label class="mea">Against its<select data-mef="w">${L.map(z=>opt(z.m.id,`${z.m.name}, ${Math.round(z.use)}% run it`,z===x)).join('')}</select></label>`:''}<div class="meo" aria-live="polite"></div>
+${ch?'<button class="more" data-me1="undo">Undo my changes</button>':''}
+${ws?`<div><h3>${sure?'You could spend less':`Ways to survive ${esc(x.m.name)}`}</h3>${ws}<p class="hint">Worked out for its strongest normal hit from full HP. A critical hit can still KO.</p></div>`:x&&!sure?`<p class="hint">Nothing I can move around on this set lives through ${esc(x.m.name)}.</p>`:''}
+<div class="mes">${o.mega?'':`<label>Item<select data-mef="item">${opt('','No item',!s.item)}<optgroup label="Most common">${rec.map(i=>opt(i,itl(i),i===s.item)).join('')}</optgroup><optgroup label="All items">${dex.items.all().filter(i=>i.exists&&!i.isNonstandard&&!i.megaStone&&!rec.includes(i.name)).map(i=>i.name).sort().map(i=>opt(i,itl(i),i===s.item)).join('')}</optgroup></select></label>`}<label>Nature<select data-mef="nature">${dex.natures.all().map(q=>opt(q.name,`${q.name} ${q.plus?`(+${AB[q.plus]}, −${AB[q.minus]})`:'(neutral)'}`,q.name===s.nature)).join('')}</select></label>${o.abilities.length>1?`<label>Ability<select data-mef="ability">${o.abilities.map(a=>opt(a,a,a===s.ability)).join('')}</select></label>`:''}${o.mega&&baseOf(s).abilities.length>1?`<label>Ability before Mega<select data-mef="pre">${baseOf(s).abilities.map(a=>opt(a,a,a===s.pre)).join('')}</select></label>`:''}</div>
+<div><h3>Stat Points <span class="mel"></span></h3><div class="sps">${ST.map(([k,l])=>`<div class="sp" data-k="${k}"><span class="sl">${l}</span><span class="fin"></span><button data-med="-1" data-k="${k}" aria-label="${l} minus 1">−</button><input type="range" min="0" max="32" data-k="${k}" aria-label="${l}" value="${s.sp[k]}"><button data-med="1" data-k="${k}" aria-label="${l} plus 1">+</button><output></output></div>`).join('')}</div></div>
+<details${meE.mv?' open':''}><summary>Change moves ▾</summary><div class="mes">${s.moves.map((id,i)=>`<label>Move ${i+1}<select data-mef="mv${i}">${opt('','None',!id)}${ids.map(m=>opt(m.id,m.name,m.id===id)).join('')}</select></label>`).join('')}</div></details>
+<p class="hint">This changes the set on your team. <button class="lnk" data-me1="full">Open the full editor</button></p></div>`;mePaint(y,s,t)}
+// drag: still sliding, so only the numbers move
+function meApply(q,drag){const s=meSet();if(!s)return;S.team=S.team.map(z=>z===s?{...z,...q}:z);meDrag=!!drag;const a=document.activeElement,f=a&&$('mue').contains(a)?a.dataset.mef?`[data-mef="${a.dataset.mef}"]`:a.dataset.med?`button[data-k="${a.dataset.k}"][data-med="${a.dataset.med}"]`:a.type==='range'?`input[data-k="${a.dataset.k}"]`:'':'';if(drag){mux();return}all();if(f)$('mue').querySelector(f)?.focus({preventScroll:true})}
+function meSP(k,v,drag){const s=meSet();if(!s)return;const o=spSum(s.sp)-s.sp[k];meApply({sp:{...s.sp,[k]:Math.max(0,Math.min(32,66-o,v))}},drag)}
+function mux(){if(S.view!=='mu')return;const T=S.team.filter(Boolean),no=notYet(T),wipe=()=>['mus6','mus','mue','mut','mub'].forEach(i=>$(i).innerHTML='');$('mus').hidden=!!no;if(no){wipe();$('muf').innerHTML='';$('mut').innerHTML=`<p class="hint">${no}</p>`;return}
   const F=foesNow(),M=S.mu||={},f=F.find(q=>q.o.id===M.f)||F[0],s=T.find(q=>q.id===M.p)||T[0];M.f=f.o.id;M.p=s.id;
   const X=clash(T,[f])[0],y=X.by[T.indexOf(s)],p=y.p,c=S.calc,n=name(p.o),t=name(f.o),id=esc(f.o.id),pc=b=>b?`${Math.floor(b.lo)}–${Math.floor(b.hi)}%`:'None';
   $('muf').innerHTML=F.map(q=>`<option value="${esc(q.o.id)}"${q===f?' selected':''}>${esc(name(q.o))}${edited(q.o.id)?' (edited)':''}</option>`).join('');
   $('mus6').innerHTML=`<div class="bp">${X.by.map(z=>`<button data-mp="${esc(z.p.s.id)}" aria-pressed="${z===y}" aria-label="${esc(name(z.p.o))}: ${VW[z.v]}">${disc(z.p.o)}<span class="vd v-${z.v}">${VL[z.v]}</span></button>`).join('')}</div>`;
   $('mus').innerHTML=`${disc(p.o)}<span><small>You do</small><b>${pc(y.mine)}</b></span><span class="vd v-${y.v}">${VW[y.v]}</span><span><small>It does</small><b>${pc(y.theirs)}</b></span>${disc(f.o)}`;
+  meHTML(y,s,t);
   const up=['wx','ter'].filter(k=>y.env[k]).map(k=>`${LBL[y.env[k]]} is up${y.from[k]?`, set by ${name(y.from[k])}`:''}.`),row=(h,x)=>`<div class="dm"><span>${pill(h.n.t)}${esc(h.m.name)}</span><b>${h.fail?'Not available':h.hi?`${h.lo}–${h.hi}%`:h.vary?'Varies':'No damage'}</b>${(q=>q.length?`<small>${esc(q.join('. '))}</small>`:'')([x,h.ko?.text?.replace(/^\w/,q=>q.toUpperCase()),...h.note].filter(Boolean))}</div>`,by2=(a,b)=>b.hi-a.hi;
   const sv=saver(f.item,f.ab);
   $('mut').innerHTML=`<div><h2>${esc(n)} vs ${esc(t)}</h2><p>${esc(tell(f,y))}</p>${[y.why,y.flip.length&&`Wins in ${y.flip.map(k=>VN[k]).join(' or in ')}.`,...up].filter(Boolean).map(q=>`<p class="hint" style="margin-top:6px">${esc(q)}</p>`).join('')}</div>
@@ -1420,7 +1470,7 @@ ${f.spr.length?`<div><h3>Spread</h3><div class="sq">${f.spr.map(q=>`<button data
 ${f.na.length?`<div><h3>Nature</h3><div class="nt">${f.na.map(q=>`<button data-na="${esc(q[0])}" data-who="${id}" aria-pressed="${q===nn}">${esc(q[0])}<small>${q[1]}%</small><small>${signs(q[0])}</small></button>`).join('')}</div></div>`:''}
 ${f.its.length?`<div><h3>Item</h3><div class="nt">${f.its.map(q=>`<button data-itm="${esc(q[0])}" data-who="${id}" aria-pressed="${q[0]===f.item}">${esc(q[0])}<small>${q[1]}%</small></button>`).join('')}</div></div>`:''}
 ${ptBox(f.o.id,f.ab,y.hi)}${fk===OVER?overBox('fpw',f.o.id,foeK(f.o.id),common(f.o.id)?.ab||f.ab):fk?stackBox('fpw',f.o.id,fk,foeK(f.o.id)):''}<div><h3>Stat changes</h3>${stager('fst',f.o.id,f.su,foeB(f.o.id))}</div></div>
-<div class="bld pn mine"><div><h2>Your ${esc(n)}</h2><p class="hint">${esc([p.ab,p.item,s.nature,ST.filter(([k])=>s.sp?.[k]).map(([k])=>`${s.sp[k]} ${AB[k]}`).join(' / ')].filter(Boolean).join(', '))}. <button class="lnk" data-mes="1">Edit its set</button></p></div>
+<div class="bld pn mine"><div><h2>Your ${esc(n)}</h2><p class="hint">${esc([p.ab,p.item,s.nature,ST.filter(([k])=>s.sp?.[k]).map(([k])=>`${s.sp[k]} ${AB[k]}`).join(' / ')].filter(Boolean).join(', '))}. <button class="lnk" data-me1="open">Change its set</button></p></div>
 ${by[s.id].mega?`<div class="tg"><button data-mb="" aria-pressed="${!c.base?.[s.id]}">Mega Evolved</button><button data-mb="1" aria-pressed="${!!c.base?.[s.id]}">Before Mega</button></div>`:''}
 ${ptBox(s.id,p.ab,y.ho)}${mk===OVER?overBox('pw',s.id,mineK(s.id),p.ab):mk?stackBox('pw',s.id,mk,mineK(s.id)):''}<div><h3>Stat changes</h3>${stager('st',s.id,ms,mineB(s.id))}</div></div>`}
 function coverage(){
@@ -1924,6 +1974,8 @@ $('plan').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('pcs').addEventListener('submit',e=>{e.preventDefault();const s=planOf(e),v=e.target.querySelector('input').value.trim();if(!v)return;const k=Object.keys(RN).find(k=>RN[k].toLowerCase()===v.toLowerCase());if(k)s.on={...s.on,[k]:true};else if(!(s.own||=[]).includes(v))s.own.push(v);plan();save()});
 $('pcs').addEventListener('input',e=>{if(e.target.dataset.gt)draft[planOf(e).id].txt=e.target.value;const k=e.target.dataset.f,s=planOf(e);if(k&&k!=='main'){s[k]=e.target.value;save()}});
 $('mf').onchange=e=>{S.vs.f=e.target.value;coverage();save()};$('mub').addEventListener('change',e=>{const id=e.target.dataset.pt;if(id){S.calc.pt={...S.calc.pt,[id]:e.target.value};redo()}});$('muf').onchange=e=>{S.mu.f=e.target.value;mux();save()};
+$('mue').oninput=e=>{if(e.target.type==='range')meSP(e.target.dataset.k,+e.target.value,true)};
+$('mue').onchange=e=>{const t=e.target,k=t.dataset.mef;if(t.type==='range'){meSP(t.dataset.k,+t.value);return}if(!k)return;if(k==='w'){S.mu.w=t.value;meDrag=false;mux();save();return}const s=meSet();if(/^mv\d$/.test(k)){const i=+k[2],mv=[...s.moves],j=mv.indexOf(t.value);if(t.value&&j>=0&&j!==i)mv[j]=mv[i];mv[i]=t.value||null;meE.mv=1;meApply({moves:mv})}else meApply({[k]:t.value||(k==='item'?null:'')})};
 $('gn').onclick=()=>{S.view='plan';S.pv='mons';views();save();$('plan').scrollIntoView()};
 $('pcs').addEventListener('change',e=>{const k=e.target.dataset.gk;if(!k)return;const s=planOf(e),d=draft[s.id];d[k]=k==='x'?e.target.checked:k==='n'?+e.target.value:e.target.value;if(k==='t'||k==='foe'&&d.t==='live')d.mv='';if(k==='foe')d.their='';if(k==='t'||k==='mv'||k==='foe'&&d.t==='live')d.pw='';if(k==='t'){d.x=false;d.n=1;d.my=d.their=d.fld='';if(DO[d.t]){d.foe='';d.when||='';d.mv=ways(s,d.t)[0]||''}else{delete d.when;d.foe=by[d.foe]?d.foe:popular()[0].o.id}}if(k==='mv'&&DO[d.t]&&!aimed(d.mv))d.foe='';plan()});
 $('pcs').addEventListener('change',e=>{const k=e.target.dataset.f,s=planOf(e);if(k){s[k]=e.target.value;save();if(k==='main')plan();else setTimeout(()=>{if(!/TEXTAREA|INPUT/.test(document.activeElement?.tagName))plan()})}});
@@ -1941,7 +1993,9 @@ for(const z of['cov','mu'])$(z).addEventListener('click',e=>{const b=e.target.cl
   else if(d.ms){const F=foesNow(),k=F.findIndex(q=>q.o.id===S.mu?.f);S.mu.f=F[(k+ +d.ms+F.length)%F.length].o.id;mux();save()}
   else if(d.mbk){S.view='cov';views();save();scrollTo(0,boardY)}
   else if(d.mall){allNo=true;coverage()}
-  else if(d.mes)open(S.team.find(q=>q?.id===S.mu.p));
+  else if(d.me1){const s=S.team.find(q=>q?.id===S.mu.p);meDrag=false;if(d.me1==='full'){open(s);return}if(d.me1==='undo'){const b=meE.s;S.team=S.team.map(q=>q===s?structuredClone(b):q);all();return}if(d.me1==='open'){if(meE?.id!==s.id)meE={id:s.id,s:structuredClone(s)}}else meE=null;mux();if(d.me1==='open')$('mue').scrollIntoView({block:'start'})}
+  else if(d.med)meSP(d.k,meSet().sp[d.k]+ +d.med);
+  else if(d.mq!==undefined){const w=meWays.L?.[+d.mq],s=meSet();if(!w||!s)return;meApply(w.sash?{item:'Focus Sash'}:{item:w.q.item,nature:w.q.nature,...(d.kp?{}:{sp:fitPts(s,w.b,(d.c||'').split(',').filter(Boolean)).sp})})}
   else if(d.mb!==undefined){S.calc.base={...S.calc.base,[S.mu.p]:!!d.mb};redo()}
   else if(d.mrs){for(const k of['pick','nat','itm','fst','fpw','pt'])if(S.calc[k])S.calc[k]={...S.calc[k],[d.mrs]:undefined};redo()}
   else if(d.cxz){S.field.wx=S.field.ter='';for(const k of['tw','otw','tr'])S.spd[k]=false;for(const k of[...Object.keys(FLAGS),'st','pw','pt'])delete S.calc[k];redo()}
