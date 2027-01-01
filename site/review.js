@@ -23,10 +23,10 @@ export function review(g,my,env){const{E,M}=env,S=timeline(g),foe=other(my),out=
     const mv=(k,i)=>T.find(e=>e.k==='move'&&e.s===k&&e.i===i&&!e.copied),idx=e=>T.indexOf(e),left=(k,i)=>T.find(e=>e.k==='switch'&&e.s===k&&s[k].act.includes(i)&&e.slot&&T.slice(0,idx(e)).every(q=>!(q.k==='faint'&&q.s===k&&q.i===i))&&slotOf(g,k,i,t)===e.slot);
     const died=(k,i)=>T.find(e=>e.k==='faint'&&e.s===k&&e.i===i),used=(k,i)=>{const e=mv(k,i);return e?e.m:''};
     // Who's out, as known when the turn began
-    const box=(k,i,En)=>{const m=s[k].mons[i];return{i,k,m,c:En.mon(nm(k,i,s),!m.gone,m.b)}},A=s[my].act.map(i=>box(my,i,M)).filter(x=>x.c),B=s[foe].act.map(i=>box(foe,i,E)).filter(x=>x.c);
+    const box=(k,i,En)=>{const m=s[k].mons[i];return{i,k,m,c:En.mon(nm(k,i,s),!m.gone,m.b)}},A=s[my].act.map(i=>box(my,i,M)).filter(x=>x.c&&!x.m.inn),B=s[foe].act.map(i=>box(foe,i,E)).filter(x=>x.c&&!x.m.inn);
     const spd=x=>x.c.spe*(s[x.k].tail?2:1)*(x.m.st==='par'?.5:1)*(x.k===my&&env.scarf(x.i)&&!x.m.gone?1.5:1)*(x.m.gone?x.c.unb:1),first=(x,y,pr=0)=>pr>0||(spd(x)>spd(y)*1.02)!==(s.tr>0)&&spd(x)!==spd(y);
     const Fm=M.field(s,s[foe]),Ff=E.field(s,s[my]),brn=x=>x.m.st==='brn'&&x.c.ph?.5:1,fear=(y,x)=>E.best(y.c,x.c,y.m.mv,Ff,A.length<2)*brn(y);
-    const rollOn=(x,y,n)=>darts(n)?M.dart(x.c,y.c,Fm,B.filter(z=>z!==y).map(z=>z.c)):M.roll(x.c,y.c,n,Fm);
+    const rollOn=(x,y,n)=>M.on(x.c,y.c,n,Fm,B.filter(z=>z!==y).map(z=>z.c),A.length>1);
     // Undo helpers for the "what if" board: give HP back, bringing back anyone who only fainted because of it
     const heal=(b,k,i,d)=>{const m=b[k].mons[i];if(d<=0)return;const was=m.ko;m.hp=Math.min(100,m.hp+d);if(was&&m.hp>0){m.ko=false;m.st=s[k].mons[i].st;const sub=T.find((e,j)=>e.k==='switch'&&e.s===k&&j>idx(died(k,i)||T[0])&&e.slot===slotOf(g,k,i,t));if(sub){b[k].act=b[k].act.filter(q=>q!==sub.i);if(!s[k].mons[sub.i].seen)b[k].mons[sub.i].seen=true}if(b[k].act.length<2)b[k].act.push(i)}};
     const undo=(b,k,i)=>{for(const e of T)if(e.k==='move'&&e.s===k&&e.i===i)for(const h of e.hits)if(h.s!==k&&h.n>0)heal(b,h.s,h.i,h.from-h.to);if(T.some(e=>e.k==='side'&&e.on&&e.v==='tailwind'&&e.src?.s===k&&e.src.i===i))b[k].tail=0;if(T.some(e=>e.k==='field'&&e.what==='tr'&&e.s===k&&e.i===i))b.tr=s.tr>1?s.tr-1:0};
