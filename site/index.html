@@ -140,7 +140,7 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 .dm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line);align-items:center}.dm b{font-variant-numeric:tabular-nums;white-space:nowrap}.dm small{grid-column:1/-1;color:var(--dim);font-size:14px}.dm>span{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </style>
 <section id="mu" hidden>
-<div><button class="lnkm" data-mbk="1">← Who beats what</button><div class="muf"><button data-ms="-1" aria-label="Previous Pokémon">‹</button><label><span class="vh">Against</span><select id="muf"></select></label><button data-ms="1" aria-label="Next Pokémon">›</button></div><div id="mus6"></div></div>
+<div><button class="lnkm" data-mbk="1" id="mbk">← Who beats what</button><div class="muf"><button data-ms="-1" aria-label="Previous Pokémon">‹</button><label><span class="vh">Against</span><select id="muf"></select></label><button data-ms="1" aria-label="Next Pokémon">›</button></div><div id="mus6"></div></div>
 <div id="mus"></div><div id="mue"></div><div id="mut"></div><div id="muc" class="pn"></div><div id="mub"></div>
 </section>
 <style>
@@ -244,6 +244,7 @@ dialog::backdrop{background:#000a}
 .meo{display:flex;gap:14px;align-items:center;padding:10px 12px;background:var(--bg);border:1px solid var(--line)}.meo p{margin:0}.meo small{display:block;font-size:14px;color:var(--dim);font-weight:400}.meb{font:700 20px var(--mono);white-space:nowrap}.meb.okk{color:#5cc481}.meb.noo{color:#f0605c}.mew{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.mew>span{flex:1 1 180px}.mew small{display:block;font-size:14px;color:var(--dim);line-height:1.35}.mew button{min-height:44px;padding:4px 14px;border:1px solid var(--act);background:var(--bg);color:var(--ink)}.mec{display:flex;flex-wrap:wrap;gap:8px}.mel{float:right;color:var(--act)}#mue details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .usg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}.usg .usb{align-content:start}.usb{width:100%;min-height:46px;padding:6px 12px;text-align:left;border:1px solid var(--line);background:var(--bg)}.usb small{display:block;color:var(--dim);font-size:14px;font-weight:400}.usb[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}.usb[aria-pressed=true] small{color:var(--on)}
 .thb{display:grid;gap:16px}.thb h3{margin-bottom:8px}.thb>.hint{margin:0}.thm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.thm small{display:block;color:var(--dim);font-size:14px;font-weight:400;line-height:1.35}.thm .rec{text-align:right;font-weight:700;font-size:18px}.thm .rec.off small:last-child{color:var(--act)}.thr details,.th1{border-top:1px solid var(--line)}.thr summary,.th1 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--act);font-size:15px}.th1{margin-top:8px}.thb ul{margin:0 0 10px;padding:0;list-style:none}.thb li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}.thb li small{color:var(--dim);white-space:nowrap}
+.wb>p{margin:0 0 10px}.wbh{display:grid;grid-template-columns:35% minmax(0,1fr);margin-top:12px}.wbh .cg>span{display:grid;justify-items:center}.wbh .disc{width:30px;height:30px;max-width:100%}.wbh small{font-size:13px;color:var(--dim);line-height:1.1;padding-top:3px}.wb .tri button{border:1px solid var(--line);background:var(--bg)}.wb .tri button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}.wb .rw{display:grid;grid-template-columns:35% minmax(0,1fr);align-items:center;gap:0;padding:4px 0;border-top:1px solid var(--line)}.wb .rw .rn{padding:0 4px 0 0;gap:6px;border:0}.wb .rw .rn .disc{width:28px;height:28px}.wb .rw .rn .nm{font-size:13px;line-height:1.2}.wb button.vd{padding:0;width:100%;min-width:0;min-height:44px}.wb button.vd small{font-size:10px;line-height:1.1;overflow-wrap:normal}.wb .rn{background:none;border:0}.wb .rn .disc{flex:none}.wb .rn .nm{min-width:0;overflow-wrap:anywhere}.wb .rn .nm small{display:block;font-size:13px;color:var(--dim);font-weight:400}.wb .wbf{display:block;min-height:36px;padding:2px 0;background:none;border:0;color:var(--act);font-size:13px;text-align:left}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{padding:8px 14px;border:1px solid var(--line);font-weight:500}
 .opt [aria-pressed=true]{border-color:var(--act);background:var(--soft);font-weight:600}
@@ -743,8 +744,8 @@ function bestLead(P){const T=S.team.filter(s=>s&&by[s.id]);if(T.length<4)return'
 function predictor(){const c=S.pr||={six:[]},six=c.six=c.six.filter(k=>bySid(k)),el=$('prb'),T=teamNos(S.team);
   $('prt').textContent=T.length?`Against ${openTeam()?.name||'the team you have open'}. ${six.length<6?'Add the six from team preview.':'Tap one to take it out.'}`:'Add the six from team preview.';
   $('prs').innerHTML=six.length?`<div class="s6">${six.map(k=>`<button data-prx="${esc(k)}" aria-label="Remove ${esc(nmS(k))}">${icS(k)}</button>`).join('')}${'<span class="mt" aria-hidden="true"></span>'.repeat(6-six.length)}</div><button class="lnkr" data-prc="1">Clear</button>`:'';
-  $('prq').hidden=$('prg').hidden=six.length>=6;if(six.length<6)$('prg').innerHTML=sugL(six,RP.idOf($('prq').value));
-  if(six.length<4||!GAMES){el.innerHTML='';return}
+  $('prq').hidden=$('prg').hidden=six.length>=6;if(six.length<6)$('prg').innerHTML=sugL(six,$('prq').value.toLowerCase().replace(/[^a-z0-9]/g,''));
+  if(six.length<4||!GAMES){el.innerHTML=whoBox(six);return}
   if(prC?.L!==BR.L)prC={L:BR.L,C:RP.ladder(BR.L)};
   const own=GAMES.filter(counts).map(x=>ownRec(x,T)).filter(Boolean),nT=own.filter(q=>q.team).length,P=RP.foresee(six,prC.C,own),pc=v=>Math.round(100*v),nm=k=>nmS(k);
   const row=(ks,b,sub,p,top)=>`<div class="pr"><span class="ic">${ks.map(icS).join('')}</span><span><b>${esc(b)}</b><span class="bar"><i style="width:${top?100*p/top:0}%"></i></span>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="rec">${pc(p)}%</span></div>`;
@@ -752,10 +753,22 @@ function predictor(){const c=S.pr||={six:[]},six=c.six=c.six.filter(k=>bySid(k))
   const full=own.filter(q=>q.m.length===6).slice(0,60),hit=full.length>4?full.filter(q=>RP.foresee(q.m,prC.C,own.filter(z=>z!==q)).leads.slice(0,3).some(l=>l.k.includes(q.m[0])&&l.k.includes(q.m[1]))).length:0,X=P.mix;
   el.innerHTML=`${six.length<6?`<p class="hint">Only ${six.length} of their six so far, so expect this to move.</p>`:'<button class="gold" data-bfo="1">See your game brief</button>'}<div class="bnd"><h2>Likely leads</h2>${P.leads.slice(0,4).map(l=>row(l.k,and(l.k.map(nm)),l.back&&six.length===6?`Then ${and(l.back.map(nm))} in back`:'',l.p,P.leads[0].p)).join('')}</div>
 ${six.length<6?'':bestLead(P)}
+${whoBox(six,six.length===6?Object.fromEntries(P.mons.map(q=>[q.k,q.bring])):null)}
 ${six.length<6?'':`<div class="bnd"><h2>Who comes</h2><table class="pt3"><thead><tr><th></th><th>Brought</th><th>Leads</th></tr></thead><tbody>${P.mons.map(q=>`<tr><td><span class="ic">${icS(q.k)}</span>${esc(nm(q.k))}</td><td>${pc(q.bring)}%</td><td>${pc(q.lead)}%</td></tr>`).join('')}</tbody></table></div>
 <div class="bnd"><h2>Likely fours</h2>${P.fours.slice(0,3).map(q=>`<div class="pr"><span class="ic">${q.k.map(icS).join('')}</span><span></span><span class="rec">${pc(q.p)}%</span></div>`).join('')}</div>`}
 <div class="bnd"><h2>Where this comes from</h2><div class="mx"><i style="flex:${X.lad}"></i><i style="flex:${X.all}"></i><i style="flex:${X.team}"></i></div><p>${pc(X.lad)}% ladder, ${pc(X.all)}% your other games, ${pc(X.team)}% your games with this team.</p><p class="hint">${count(nT,'game')} with this team so far. Your games and ladder games count the same, so yours matter more as you add them.</p><p class="hint">${full.length>4?`On ${full.length} of your own games, the real leads were in its top three ${hit===1?'once':`${hit} times`}. `:''}On ladder games it hadn't seen, they were in its top three about 42% of the time. A blind guess gets 20%. Who gets brought is harder: it's only a little better than guessing. Use this to rule out surprises, not to bet on one pair.</p></div>
 ${S.lv?'<button class="more" data-lvs="1" style="margin:0">Back to your live game</button>':''}<button class="more" data-prl="1" style="margin:0">Log this game</button>`}
+// Who beats what against just their six: same sets, numbers and conditions as Matchups. bring: how likely each is to come, by sid
+const sixForms=k=>{const o=bySid(k),F=foesNow(),A=F.filter(q=>q.o.sid===o.sid||q.o.mega&&bases(q.o).some(b=>b.sid===o.sid));return A.length?A:F.filter(q=>q.o.dex===o.dex&&regOf(q.o.sid)===regOf(o.sid))};
+function sixFoe(k){const A=sixForms(k);if(A.length<2)return A[0];const it=(meta.sets?.[bySid(k).sid]?.it||[])[0],st=it&&it[1]>=50&&dex.items.get(it[0]).megaStone,f=st&&Object.values(st).map(v=>dex.species.get(v).id);return A.find(q=>q.o.id===S.pr.fm?.[k])||A.find(q=>f&&f.includes(q.o.sid))||A.find(q=>!q.o.mega)||A[0]}
+function whoBox(six,bring){if(!six.length)return'';const T=S.team.filter(Boolean),h='<div class="bnd wb"><h2>Who beats what</h2>',no=notYet(T);if(T.length&&dex&&meta)needEngine();if(no)return`${h}<p class="hint">${no}</p></div>`;
+  if(!T.some(s=>s.moves.some(q=>q&&dex.moves.get(q).category!=='Status')))return h+'<p class="hint">Choose some attacking moves for your team to see how they do.</p></div>';
+  const L=six.map(k=>({k,f:sixFoe(k),A:sixForms(k)})),on=L.filter(q=>q.f),R=on.length?clash(T,on.map(q=>q.f)):[];on.forEach((q,i)=>q.by=R[i].by);const P=R[0]?.by.map(y=>y.p)||[],un=on.filter(q=>!q.by.some(y=>y.v==='win')),tog=[['tw','Your Tailwind'],['otw','Their Tailwind'],['tr','Trick Room']],C=condOn().top.filter(q=>!['your Tailwind','their Tailwind','Trick Room'].includes(q));
+  return`${h}<p>${!on.length?'':un.length?`No clear answer to ${esc(and(un.map(q=>short(name(q.f.o)))))}.`:`Someone on your team beats ${on.length===1?'it':'each of them'} head-on.`}</p><div class="tri">${tog.map(([k,l])=>`<button data-wbt="${k}" aria-pressed="${!!S.spd[k]}">${l}</button>`).join('')}</div>${C.length?`<p class="hint">Also on in Matchups: ${esc(C.join(', '))}. <button class="lnk" data-wbz="1">Clear all</button></p>`:''}
+<div class="wbh"><span></span><div class="cg" style="--n:${T.length}">${P.map((p,i)=>`<span title="${esc(name(p.o))}">${disc(p.o)}<small>${R.filter(x=>x.by[i].v==='win').length}</small></span>`).join('')}</div></div>
+${L.map(({k,f,A,by:Y})=>{if(!f)return`<div class="rw"><div class="rn">${icS(k)}<span class="nm">${esc(nmS(k))}</span></div><small class="hint">No common set to compare with.</small></div>`;const id=esc(f.o.id),n=A[(A.indexOf(f)+1)%A.length],b=bring?.[k];
+    return`<div class="rw"><div><button class="rn" data-wbm="${id}" aria-label="${esc(name(f.o))}, open matchup">${disc(f.o)}<span class="nm">${esc(short(name(f.o)))}${b!==undefined?`<small>${Math.round(100*b)}% come</small>`:''}${edited(f.o.id)?'<small>Edited</small>':''}</span></button>${A.length>1?`<button class="wbf" data-wbf="${esc(k)}" data-wbn="${esc(n.o.id)}">Show ${esc(short(name(n.o)))}</button>`:''}</div><div class="cg" style="--n:${T.length}">${Y.map(y=>`<button class="vd v-${y.v}" data-wbm="${id}" data-wbp="${esc(y.p.s.id)}" aria-label="${esc(name(y.p.o))} against ${esc(name(f.o))}: ${VW[y.v]}${y.flip.length?`, wins in ${y.flip.map(q=>VN[q]).join(' or ')}`:''}">${VL[y.v]}${y.flip.length?`<small>${y.flip.join(' ')}</small>`:''}</button>`).join('')}</div></div>`}).join('')}
+<p class="hint">W wins, L loses, ? could go either way, – neither wins quickly. TW and TR mean it would win in your Tailwind or Trick Room. Tap a result to open that matchup.</p></div>`}
 // Groups of four that keep turning up together, with who usually fills the last two spots (see cores in replay.js)
 function coreBox(V,base,need){const n=V.length,h=`<div class="bnd"><h2>${need?'Cores it shows up in':'Common cores'}</h2>`;if(!RP){import('./replay.js').then(m=>{RP||=m;if(S.view==='plan')plan()}).catch(()=>{});return''}if(n<50)return need?'':h+'<p class="hint">Too few teams here to pick out cores. Widen the filters.</p></div>';
   const R=RP.cores(V,{all:base,need,most:need?6:10});if(!R.list.length)return need?'':h+'<p class="hint">No group of four stands out here.</p></div>';
@@ -1264,7 +1277,7 @@ function foes(){const g=S.spd,as=g.as||'com',p={max:[32,110],neu:[32,100],none:[
       const add=i=>{const u=spentOf({o:q.o,ab:q.ab,item:i},foeU(q.o.id),upNow().ter,S.calc.iint),x=fast(st,q.ab,u?null:i,g.otw,null,(foeB(q.o.id)?.spe||0)+(u?.b.spe||0)+(cmdB(q.o)?.spe||0),u?.unb);r.push({o:q.o,v:x.v,tags:[q.spr.length?`${z?.plus==='spe'||z?.minus==='spe'?`${N}, `:''}${sp[5]} Spe`:'No spread data',...x.tags]})};add(it);if(g.scarf&&!q.o.mega&&it!=='Choice Scarf')add('Choice Scarf')}return r}
   [...meta.base.map(x=>x[0]),...meta.mega].forEach(k=>{const o=bs[k];if(!o)return;const st=Math.floor((dex.species.get(k).baseStats.spe+p[0]+20)*p[1]/100);
     const add=it=>{const x=fast(st,o.abilities,it,g.otw,null,foeB(o.id)?.spe);r.push({o,v:x.v,tags:x.tags,scarf:!!it})};add(null);if(g.scarf&&!o.mega)add('Choice Scarf')});return r}
-function views(){const G=S.area==='games';['plan','cov','mu','speed'].forEach(v=>$(v).hidden=S.view!==v||G);
+function views(){const G=S.area==='games';if(G||S.view!=='mu')muFrom=null;['plan','cov','mu','speed'].forEach(v=>$(v).hidden=S.view!==v||G);
   const M=!G&&['cov','mu','speed'].includes(S.view);$('hteam').hidden=G||S.view!=='pick';$('tabs').hidden=!M;$('games').hidden=!G;if(G||S.view!=='pick')menu(false);crumb();card();
   document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.a==='games'?G:b.dataset.a?!G&&S.view==='pick':b.dataset.v==='cov'?M:!G&&S.view==='plan';b.toggleAttribute('data-on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});if(G){games();return}
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
@@ -1422,12 +1435,17 @@ const common=id=>popular().find(q=>q.o.id===id),picks=f=>{const c=S.calc,id=f.o.
   changes=id=>{const f=common(id);if(!f)return[];const n=foeK(id),m=n&&stackOf(f.mv.map(q=>q[0]),f.o);return[...picks(f),shifts(f.ab)&&S.calc.pt?.[id]&&`${S.calc.pt[id]} type`,foeU(id)&&'item used',m&&(m===OVER?`Supreme Overlord with ${OVER.say(n)}`:STACK[m.id].say(n)),stages(foeB(id))].filter(Boolean)},edited=id=>changes(id).length>0;
 const FLAGS={int:'You\'re Intimidated',hh:'your Helping Hand',irf:'your Reflect',ils:'your Light Screen',ifg:'your Friend Guard',iint:'they\'re Intimidated',ihh:'their Helping Hand',rf:'their Reflect',ls:'their Light Screen',fg:'their Friend Guard'};
 // The conditions panel. It's one panel that moves to whichever tab is open.
+// Every condition that's on in Matchups, in words
+function condOn(){
+  const T=S.team.filter(Boolean),c=S.calc,tv=T.filter(s=>S.calc.pt?.[s.id]).map(s=>`${name(by[s.id])} is ${S.calc.pt[s.id]}`),P=dex?squad(T).map(p=>({p,q:stackOf(p.atk,p.o,p.ab||'none')})).filter(z=>z.q):[],on=[...Object.keys(FLAGS).filter(k=>c[k]).map(k=>FLAGS[k]),...T.filter(s=>stages(mineB(s.id))).map(s=>`${name(by[s.id])} ${stages(mineB(s.id))}`),...T.filter(s=>mineU(s.id)).map(s=>`${name(by[s.id])}'s item used`),...T.filter(s=>mineK(s.id)).map(s=>{const m=dex&&stackIn(s.moves.filter(Boolean).map(i=>dex.moves.get(i)));return m?`${name(by[s.id])}'s ${m.name} at ${pwL(m.id,Math.min(mineK(s.id),STACK[m.id].max))}`:P.some(z=>z.p.s===s&&z.q===OVER)?`${name(by[s.id])} with ${OVER.say(mineK(s.id))}`:''}).filter(Boolean),...tv];
+  const top=[S.field.wx&&(S.field.wx==='none'?'no weather':LBL[S.field.wx]),S.field.ter&&(S.field.ter==='none'?'no terrain':LBL[S.field.ter]),S.spd.tw&&'your Tailwind',S.spd.otw&&'their Tailwind',S.spd.tr&&'Trick Room',S.spd.unb&&'Unburden',S.spd.cmd&&'Tatsugiri in Dondozo',...on].filter(Boolean);
+  return{T,P,on,top}}
 function conds(){if(!['cov','mu'].includes(S.view))return;const c=S.calc,mu=S.view==='mu',at=$(mu?'muc':'cxa');if($('cx').parentElement!==at)at.append($('cx'));$('bd').hidden=mu;
   document.querySelectorAll('#cx [data-c]').forEach(b=>b.setAttribute('aria-pressed',!!c[b.dataset.c]));document.querySelectorAll('#cx [data-cg]').forEach(b=>b.setAttribute('aria-pressed',!!S.spd[b.dataset.cg]));$('cwx').value=S.field.wx;$('cter').value=S.field.ter;
-  const T=S.team.filter(Boolean),tv=T.filter(s=>S.calc.pt?.[s.id]).map(s=>`${name(by[s.id])} is ${S.calc.pt[s.id]}`),P=dex?squad(T).map(p=>({p,q:stackOf(p.atk,p.o,p.ab||'none')})).filter(z=>z.q):[],on=[...Object.keys(FLAGS).filter(k=>c[k]).map(k=>FLAGS[k]),...T.filter(s=>stages(mineB(s.id))).map(s=>`${name(by[s.id])} ${stages(mineB(s.id))}`),...T.filter(s=>mineU(s.id)).map(s=>`${name(by[s.id])}'s item used`),...T.filter(s=>mineK(s.id)).map(s=>{const m=dex&&stackIn(s.moves.filter(Boolean).map(i=>dex.moves.get(i)));return m?`${name(by[s.id])}'s ${m.name} at ${pwL(m.id,Math.min(mineK(s.id),STACK[m.id].max))}`:P.some(z=>z.p.s===s&&z.q===OVER)?`${name(by[s.id])} with ${OVER.say(mineK(s.id))}`:''}).filter(Boolean),...tv];
+  const{T,P,on,top}=condOn();
   $('cw').textContent=on.length?`${on.length} on`:mu?'Intimidate, screens':['Intimidate','boosts',P[0]?.q.name||'screens'].join(', ');
   $('kb').innerHTML=mu?'':P.map(({p,q})=>q===OVER?overBox('pw',p.s.id,mineK(p.s.id),p.ab,disc(p.o)):stackBox('pw',p.s.id,q,mineK(p.s.id),disc(p.o))).join('');
-  const top=[S.field.wx&&(S.field.wx==='none'?'no weather':LBL[S.field.wx]),S.field.ter&&(S.field.ter==='none'?'no terrain':LBL[S.field.ter]),S.spd.tw&&'your Tailwind',S.spd.otw&&'their Tailwind',S.spd.tr&&'Trick Room',S.spd.unb&&'Unburden',S.spd.cmd&&'Tatsugiri in Dondozo',...on].filter(Boolean),s=top.join(', ');
+  const s=top.join(', ');
   $('cxo').hidden=!s;$('cxo').innerHTML=s?`On: ${esc(s)}. <button class="lnk" data-cxz="1">Clear all</button>`:'';
   if(!mu)$('bs').innerHTML=dex&&T.length?stageBox(squad(T)):'<p class="hint">Add Pokémon to your team first.</p>'}
 let allNo=false;
@@ -1443,7 +1461,7 @@ function board(T){const V=S.vs||={},say=h=>{$('ms').innerHTML=h;['mi','mn','mh',
     return`<div class="rw" data-mr="${id}"><button class="rn" data-mu="${id}" aria-label="${esc(name(f.o))}, open matchup">${disc(f.o)}<span class="nm">${esc(name(f.o))}${edited(f.o.id)?'<small>Edited</small>':''}</span></button><div class="cg" style="--n:${n6}">${x.by.map(y=>`<button class="vd v-${y.v}" data-mu="${id}" data-mp="${esc(y.p.s.id)}" aria-label="${esc(name(y.p.o))} against ${esc(name(f.o))}: ${VW[y.v]}${y.flip.length?`, wins in ${y.flip.map(k=>VN[k]).join(' or ')}`:''}">${VL[y.v]}${y.flip.length?`<small>${y.flip.join(' ')}</small>`:''}</button>`).join('')}</div></div>`}).join('')||'<p class="hint">None. Your team covers them all.</p>')
     +'<p class="hint tip" style="margin-top:12px">Uses their most common set and moves that at least 30% run, and says so when a rarer move or Speed spread changes it. Leaves out misses, crits, Protect, recoil, healing moves and partners. Megas count as already Mega Evolved.</p>'}
 // ---- One matchup up close: both sides' moves, their build to play with, and the same conditions.
-let boardY=0;
+let boardY=0,muFrom=null; // muFrom: {y, F}, set when a matchup was opened from the Predictor
 function toMu(f,p){if(S.view==='cov')boardY=scrollY;const T=S.team.filter(Boolean),x=!p&&engine&&dex&&meta&&T.length?boardOf(T).find(x=>x.f.o.id===f):null,w=x?.by.find(y=>y.v==='win');S.mu={f,p:p||w?.p.s.id||S.mu?.p};S.view='mu';views();save();scrollTo(0,0)}
 // ---- Changing your set without leaving the matchup. meE: whose set is open here, and how it was when you opened it.
 let meE=null,meDrag=false,meWays={};
@@ -1490,7 +1508,7 @@ ${ws?`<div><h3>${sure?'You could spend less':`Ways to survive ${esc(x.m.name)}`}
 // drag: still sliding, so only the numbers move
 function meApply(q,drag){const s=meSet();if(!s)return;S.team=S.team.map(z=>z===s?{...z,...q}:z);meDrag=!!drag;const a=document.activeElement,f=a&&$('mue').contains(a)?a.dataset.mef?`[data-mef="${a.dataset.mef}"]`:a.dataset.med?`button[data-k="${a.dataset.k}"][data-med="${a.dataset.med}"]`:a.type==='range'?`input[data-k="${a.dataset.k}"]`:'':'';if(drag){mux();return}all();if(f)$('mue').querySelector(f)?.focus({preventScroll:true})}
 function meSP(k,v,drag){const s=meSet();if(!s)return;const o=spSum(s.sp)-s.sp[k];meApply({sp:{...s.sp,[k]:Math.max(0,Math.min(32,66-o,v))}},drag)}
-function mux(){if(S.view!=='mu')return;const T=S.team.filter(Boolean),no=notYet(T),wipe=()=>['mus6','mus','mue','mut','mub'].forEach(i=>$(i).innerHTML='');$('mus').hidden=!!no;if(no){wipe();$('muf').innerHTML='';$('mut').innerHTML=`<p class="hint">${no}</p>`;return}
+function mux(){if(S.view!=='mu')return;$('mbk').textContent=muFrom?'← Predictor':'← Who beats what';const T=S.team.filter(Boolean),no=notYet(T),wipe=()=>['mus6','mus','mue','mut','mub'].forEach(i=>$(i).innerHTML='');$('mus').hidden=!!no;if(no){wipe();$('muf').innerHTML='';$('mut').innerHTML=`<p class="hint">${no}</p>`;return}
   const F=foesNow(),M=S.mu||={},f=F.find(q=>q.o.id===M.f)||F[0],s=T.find(q=>q.id===M.p)||T[0];M.f=f.o.id;M.p=s.id;
   const X=clash(T,[f])[0],y=X.by[T.indexOf(s)],p=y.p,c=S.calc,n=name(p.o),t=name(f.o),id=esc(f.o.id),pc=b=>b?`${Math.floor(b.lo)}–${Math.floor(b.hi)}%`:'None';
   $('muf').innerHTML=F.map(q=>`<option value="${esc(q.o.id)}"${q===f?' selected':''}>${esc(name(q.o))}${edited(q.o.id)?' (edited)':''}</option>`).join('');
@@ -1960,7 +1978,7 @@ function toast(t,plain){$('undo').hidden=!!plain;$('toast').firstElementChild.te
 
 const planOf=e=>{const id=e.target.closest('.pc')?.dataset.id;return S.team.find(s=>s?.id===id)};
 const ftAt1=(p,e)=>{const l=p?.lines[0],i=e.target.closest('.fto[data-f]')?.dataset.f;return i===undefined?null:{l,i,b:i==='u'?l.u:l.ifs[+i]}},gpOf=e=>S.plans.find(p=>p.id===e.target.closest('.gp')?.dataset.p);
-$('prq').oninput=()=>{$('prg').innerHTML=sugL(S.pr.six,RP.idOf($('prq').value))};
+$('prq').oninput=()=>{$('prg').innerHTML=sugL(S.pr.six,$('prq').value.toLowerCase().replace(/[^a-z0-9]/g,''))};
 $('ssrc').onclick=e=>{const v=e.target.dataset.ss;if(v){S.ss=v;scout();save()}};
 $('evv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.ere){evState='';events()}else if(d.eal){evAll=true;events()}else if(d.ev){evUp.has(d.ev)?evUp.delete(d.ev):evUp.add(d.ev);events();document.querySelector(`[data-ev="${CSS.escape(d.ev)}"]`)?.focus({preventScroll:true})}else if(!dex)toast('Moves are still loading. Try again in a moment.',true);else if(d.eo)evOpen(d.eo);else if(d.ep)evPlan(d.ep)};
 $('evv').onchange=e=>{const c=S.ec;if(e.target.id==='evw')c.w=e.target.value;else if(e.target.id==='evc')c.c=e.target.value;else return;evAll=false;const id=e.target.id;events();$(id).focus();save()};
@@ -1969,6 +1987,8 @@ $('scr').onchange=e=>{S.sc.r=e.target.value;scout();save()};$('scd').onchange=e=
 document.querySelector('#plan>div[data-pv=scout]').addEventListener('change',e=>{if(e.target.id==='sca'&&e.target.value){S.sc.w.push(e.target.value);scAll=false;scout();save()}});
 document.querySelector('#plan>div[data-pv=scout]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const d=b.dataset,c=S.sc,top=()=>{scAll=false;scout();save();$('scn').scrollIntoView({block:'center'})};
   if(d.ca){const c=S.pr;if(c.six.length<6&&!c.six.includes(d.ca))c.six.push(d.ca);$('prq').value='';scout();save();return}
+  if(d.wbm){const m={y:scrollY,F:S.pr.six.map(k=>sixFoe(k)?.o.id).filter(Boolean)};let q=d.wbp;if(!q){const T=S.team.filter(Boolean),f=foesNow().find(z=>z.o.id===d.wbm);q=(clash(T,[f])[0].by.find(y=>y.v==='win')||{}).p?.s.id}muFrom=m;toMu(d.wbm,q);return}
+  if(d.wbt){S.spd[d.wbt]=!S.spd[d.wbt];scout();save();return}if(d.wbf){S.pr.fm={...S.pr.fm,[d.wbf]:d.wbn};scout();save();return}if(d.wbz){clearCond();scout();save();return}
   if(d.prx){S.pr.six=S.pr.six.filter(k=>k!==d.prx);scout();save();return}if(d.prc){S.pr.six=[];scout();save();return}
   if(d.bfo){bfOpen();return}if(d.lvs){S.lv?liveOpen():liveNew();return}
   if(d.lda){ldAll=!ldAll;plan();return}
@@ -2031,19 +2051,20 @@ $('tg').onclick=e=>{const k=e.target.dataset.g;if(k){S.spd[k]=!S.spd[k];speed();
 $('opp').onchange=e=>{S.spd.as=e.target.value;speed();save()};
 for(const p of['','c']){const none=p?'<option value="">From abilities</option><option value="none">None</option>':'<option value="">None</option>';$(p+'wx').innerHTML=none+'<option value="sun">Sun</option><option value="rain">Rain</option><option value="sand">Sand</option><option value="snow">Snow</option>';$(p+'ter').innerHTML=none+'<option value="electric">Electric</option><option value="grassy">Grassy</option><option value="psychic">Psychic</option><option value="misty">Misty</option>';
   $(p+'wx').onchange=e=>{S.field.wx=e.target.value;views();save()};$(p+'ter').onchange=e=>{S.field.ter=e.target.value;views();save()}}
+const clearCond=()=>{S.field.wx=S.field.ter='';for(const k of['tw','otw','tr','unb','cmd'])S.spd[k]=false;for(const k of[...Object.keys(FLAGS),'st','pw','pt','us'])delete S.calc[k]};
 const redo=()=>{conds();coverage();mux();save()};
 for(const z of['cov','mu'])$(z).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.retry)loadDex();else if(d.w!==undefined){S.field[d.k]=S.field[d.k]===d.w?'':d.w;views();save()}else if(d.m!==undefined){S.mega=d.m;views();save()}else if(d.more){showAll=true;coverage()}
   else if(d.mu)toMu(d.mu,d.mp);else if(d.mp){S.mu.p=d.mp;mux();save()}
-  else if(d.ms){const F=foesNow(),k=F.findIndex(q=>q.o.id===S.mu?.f);S.mu.f=F[(k+ +d.ms+F.length)%F.length].o.id;mux();save()}
-  else if(d.mbk){S.view='cov';views();save();scrollTo(0,boardY)}
+  else if(d.ms){const F0=foesNow(),six6=muFrom?F0.filter(q=>muFrom.F.includes(q.o.id)):[],F=six6.length>1?six6:F0,k=F.findIndex(q=>q.o.id===S.mu?.f);S.mu.f=F[(k+ +d.ms+F.length)%F.length].o.id;mux();save()}
+  else if(d.mbk){const m=muFrom;S.view=m?'plan':'cov';if(m){S.pv='scout';S.ss='prd'}views();save();scrollTo(0,m?m.y:boardY)}
   else if(d.mall){allNo=true;coverage()}
   else if(d.me1){const s=S.team.find(q=>q?.id===S.mu.p);meDrag=false;if(d.me1==='full'){open(s);return}if(d.me1==='undo'){const b=meE.s;S.team=S.team.map(q=>q===s?structuredClone(b):q);all();return}if(d.me1==='open'){if(meE?.id!==s.id)meE={id:s.id,s:structuredClone(s)}}else meE=null;mux();if(d.me1==='open')$('mue').scrollIntoView({block:'start'})}
   else if(d.med)meSP(d.k,meSet().sp[d.k]+ +d.med);
   else if(d.mq!==undefined){const w=meWays.L?.[+d.mq],s=meSet();if(!w||!s)return;meApply(w.sash?{item:'Focus Sash'}:{item:w.q.item,nature:w.q.nature,...(d.kp?{}:{sp:fitPts(s,w.b,(d.c||'').split(',').filter(Boolean)).sp})})}
   else if(d.mb!==undefined){S.calc.base={...S.calc.base,[S.mu.p]:!!d.mb};redo()}
   else if(d.mrs){for(const k of['pick','nat','itm','fst','fpw','pt','fus'])if(S.calc[k])S.calc[k]={...S.calc[k],[d.mrs]:undefined};redo()}
-  else if(d.cxz){S.field.wx=S.field.ter='';for(const k of['tw','otw','tr','unb','cmd'])S.spd[k]=false;for(const k of[...Object.keys(FLAGS),'st','pw','pt','us'])delete S.calc[k];redo()}
+  else if(d.cxz){clearCond();redo()}
   else if(d.us){S.calc[d.us]={...S.calc[d.us],[d.who]:!S.calc[d.us]?.[d.who]};redo()}
   else if(d.cg){S.spd[d.cg]=!S.spd[d.cg];redo()}
   else if(d.c){S.calc[d.c]=!S.calc[d.c];redo()}else if(d.sf){stageFor=d.sf;conds()}
