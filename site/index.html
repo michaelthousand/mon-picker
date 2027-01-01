@@ -216,13 +216,15 @@ footer{color:var(--dim);font-size:14px;padding-block:28px 40px}footer a{color:va
 <div id="tc" hidden></div>
 <div id="pickv">
 <div class="tools">
-<input id="q" type="search" placeholder="Search name, type or ability" aria-label="Search name, type or ability" autocomplete="off">
+<input id="q" type="search" placeholder="Search name, type, ability or move" aria-label="Search name, type, ability or move" autocomplete="off">
+<div id="fmv" class="chips" aria-live="polite" hidden></div>
 <div class="row seg" id="kind"><button data-k="all">All</button><button data-k="base">Base forms</button><button data-k="mega">Megas</button><button data-k="new">New in M-D</button></div>
 <div class="scroll" id="types" role="group" aria-label="Filter by type, up to two"></div>
 </div>
 <div id="yb" hidden></div>
 <div class="cnt"><span id="c" aria-live="polite">Loading the roster…</span><button id="clear" hidden>Clear filters</button></div>
-<ul id="list"></ul></div>
+<div id="fsw" class="row seg"><button data-sv="list">List</button><button data-sv="stats">Stats</button><button data-sv="top">Most used only</button></div>
+<ul id="list"></ul><div id="stt" hidden></div></div>
 <footer><span id="reg">Regulation M-D, through March 3, 2027</span>. Roster: <a href="https://bulbapedia.bulbagarden.net/wiki/List_of_Pok%C3%A9mon_in_Pok%C3%A9mon_Champions">Bulbapedia</a>. Moves, items and stats: <a href="https://github.com/pkmn/ps">Pokémon Showdown data package</a>. <span id="usg">Usage: <a href="https://www.pikalytics.com">Pikalytics</a></span><span id="md"></span>. Damage: <a href="https://github.com/smogon/damage-calc">Smogon damage calculator</a>. Icons: <a href="https://championsbattledata.com">Pokémon Champions Battle Data</a> and Pokémon Showdown. Spreads and natures: battle data provided by <a href="https://championsbattledata.com">Pokémon Champions Battle Data</a><span id="sd"></span>. Leads and brings: public <a href="https://replay.pokemonshowdown.com">Pokémon Showdown replays</a>. Tournaments: <a href="https://play.limitlesstcg.com/tournaments?game=VGC">Limitless</a>. Your team is saved on this device only. Unofficial fan tool, not affiliated with Pokémon or Nintendo.</footer>
 </main>
 <style>
@@ -232,6 +234,11 @@ dialog::backdrop{background:#000a}
 #sheet,#txb{padding:22px 20px max(20px,env(safe-area-inset-bottom));display:grid;gap:16px}
 .hd{display:flex;gap:18px;align-items:center;padding:4px}.hd .disc{width:62px;height:62px;font-size:23px}.hd h2{font-size:30px;margin-bottom:6px}
 .opt.abl{display:grid;grid-template-columns:minmax(0,1fr)}.opt.abl button{display:grid;gap:3px;text-align:left;padding:10px 14px;height:auto}.opt.abl b{font-weight:600}.opt.abl small{color:var(--dim);font-size:14px;line-height:1.35;font-weight:400}
+.sth{display:flex;gap:12px;align-items:center;justify-content:space-between}.sth p{margin:0}.sth button{flex:none;min-height:44px}#fsw{margin:8px 0 14px}#fmv{margin:0}#fmv[hidden]{display:none}#fmv button{min-height:44px;padding:6px 12px;font-size:15px;border:1px solid var(--act)}#fmv [data-la]{background:none;color:var(--ink);border-color:var(--line)}
+.stw{overflow:auto;max-height:74vh;max-height:74dvh;border:1px solid var(--line);margin:10px 0;overscroll-behavior-x:contain}.stw table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}.stw th,.stw td{border-bottom:1px solid var(--line);padding:0;text-align:center;font-weight:400;min-width:46px;background:var(--bg)}.stw td{font-size:16px;padding:6px 2px}.stw td small{display:block;font-size:12px;color:var(--dim)}.stw td small.dhi{color:#5cc481}.stw td small.dlo{color:#f0605c}.stw .on{background:var(--soft);font-weight:600}
+.stw thead th{position:sticky;top:0;z-index:2}.stw th:nth-child(n+8){min-width:62px}.stw thead button{width:100%;height:44px;min-height:44px;padding:4px 3px;font-size:13px;line-height:1.15;color:var(--dim);background:none;border:0}.stw thead [aria-sort$=ending] button{color:var(--act);font-weight:600}
+.stw th:first-child{position:sticky;left:0;z-index:1;min-width:138px;max-width:138px;text-align:left;border-right:1px solid var(--line)}.stw thead th:first-child{z-index:4}.stw thead th:first-child button{text-align:left;padding-left:10px}.stw th span{display:flex;align-items:center}.stw .pn1{flex:none;width:44px;min-height:48px;padding:0;display:grid;place-items:center;background:none;border:0}.stw .pn1 .disc{width:34px;height:34px;font-size:12px}.stw .nm1{flex:1;min-width:0;min-height:48px;padding:4px 6px 4px 2px;text-align:left;font-size:14px;line-height:1.2;background:none;border:0;overflow-wrap:anywhere}
+.stw .pin th,.stw .pin td{position:sticky;top:45px;z-index:2;background:#2a2417;border-bottom:2px solid var(--act)}.stw .pin th{z-index:3}
 fieldset{border:0;margin:0;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{padding:8px 14px;border:1px solid var(--line);font-weight:500}
 .opt [aria-pressed=true]{border-color:var(--act);background:var(--soft);font-weight:600}
@@ -394,7 +401,7 @@ function norm(s){ // fills in and repairs a set, including teams saved before th
 function toForm(s,id){const o=by[id],was=by[s.id];
   return norm({...s,id,base:o.mega?(was.mega?s.base:was.id):id,pre:was.mega?s.pre:s.ability,ability:o.mega?o.abilities[0]:was.mega?s.pre:s.ability})}
 function moveIds(b){const own=learn[b.sid]?.learnset,root=b.species.toLowerCase().replace(/[^a-z0-9]/g,'');
-  return Object.keys(own&&Object.keys(own).length?own:learn[root]?.learnset||{})}
+  const n=own?Object.keys(own).length:0;return Object.keys(n>9?own:{...learn[root]?.learnset,...own})}
 const WB={sun:'Fire',rain:'Water',sand:'Rock',snow:'Ice'},TP={electric:'Electric',grassy:'Grass',psychic:'Psychic',misty:'Fairy'};
 // The one place that decides what a move really is. c: {ability, form, types, wx, ter, air}
 function moveNow(m,c){
@@ -1146,7 +1153,7 @@ function saveBuild(k,how){const s=S.team[k],m=bldFor(s),old=S.blds||[];if(m?.sam
 function fromBuild(b,was){const s=norm(structuredClone(b.set)),any=s.main||s.note||s.why||s.goals.length||s.own.length||Object.keys(s.on).length;if(was&&!any)EXTRA.forEach(k=>s[k]=structuredClone(was[k]));s.goals=s.goals.map(g=>({...g,id:gid()}));s.bid=b.id;return s}
 function useBuild(id){const b=blds().find(b=>b.id===id);if(!b)return false;const o=by[b.set.id],k=slotOf(o),at=k>=0?k:S.team[S.sl]===null?S.sl:S.team.indexOf(null);
   if(at<0){toast('Your team is full. Remove one first',true);return false}
-  save();last=snap();const s=fromBuild(b,S.team[k]);S.team=S.team.map((q,i)=>i===at?s:q);S.sl=at;S.q=$('q').value='';S.types=[];S.kind='all';all();toast(k>=0?`${name(o)} now has your ${b.name} build`:`${name(o)} added with your ${b.name} build`);scrollTo(0,0);return true}
+  save();last=snap();const s=fromBuild(b,S.team[k]);S.team=S.team.map((q,i)=>i===at?s:q);S.sl=at;noFilt();all();toast(k>=0?`${name(o)} now has your ${b.name} build`:`${name(o)} added with your ${b.name} build`);scrollTo(0,0);return true}
 const bldRow=(b,x='',y='')=>{const s=norm(b.set),o=by[s.id],on=S.team.some(q=>q&&q.bid===b.id&&bldFor(q)?.same);return`<button class="bd" ${x}>${disc(o)}<span><span class="nm">${esc(name(o))}</span><small><b>${esc(b.name)}</b></small><small>${esc(setLine(s))}</small><small>${esc(mvLine(s))}</small></span>${on?'<span class="in">On team</span>':y}</button>`};
 let bldRen=null;
 function builds(){const L=blds(),T=S.team.map((s,i)=>s&&!bldFor(s)?i:-1).filter(i=>i>=0);
@@ -1175,14 +1182,30 @@ function tray(){
   $('n').textContent=`${T.length} of 6`;$('n').hidden=T.length===6;$('clr').disabled=!hasWork();crumb();
   const un=T.filter(s=>gaps(s).length);$('note').textContent=[at===null&&un.length?un.length===T.length&&T.length>1?'None of these sets are finished. Tap one to see what it needs.':`Not finished: ${and(un.map(s=>name(by[s.id])))}. Tap to see what's missing.`:'',m>1?`${m} Megas on this team. Only one can Mega Evolve per battle.`:'',d.length?`More than one Pokémon holds ${d.join(' and ')}. Each item can be used once per team.`:''].filter(Boolean).join(' ');
 }
+// Which Pokemon can learn each move. Megas count with what they learn before evolving.
+let lmIx=null;
+function lmOf(id){if(!dex||!learn)return null;if(lmIx?.k!==learn||lmIx.n!==D.length){const m=new Map;D.forEach(o=>new Set((o.mega?bases(o):[o]).flatMap(moveIds)).forEach(v=>{if(!m.has(v))m.set(v,new Set);m.get(v).add(o.id)}));lmIx={k:learn,n:D.length,m,L:[...m.keys()].map(v=>dex.moves.get(v)).filter(x=>x.exists).map(x=>({id:x.id,n:x.name,l:x.name.toLowerCase()})).sort((a,b)=>a.n.localeCompare(b.n))}}return id?lmIx.m.get(id)||new Set:lmIx.L}
+const noFilt=()=>{S.q=$('q').value='';S.types=[];S.kind='all';S.lm=[];S.topo=false};
+// The stats table. Bulk multiplies HP by a defense, over 100, since neither number says much alone.
+const STC=[['hp','HP'],['atk','Atk'],['def','Def'],['spa','SpA'],['spd','SpD'],['spe','Spe'],['pb','Phys bulk'],['sb','Spec bulk']],bsOf=o=>{const b=dex.species.get(o.sid).baseStats;return{...b,pb:Math.round(b.hp*b.def/100),sb:Math.round(b.hp*b.spd/100)}};
+function statTb(R){const el=$('stt');if(!dex){el.innerHTML=`<p class="hint">${dexState==='error'?'Stats didn\'t load. Check your connection and reopen the app.':'Loading stats…'}</p>`;return}
+  const[c,d]=S.sso||['atk',-1],pin=by[S.pin],pv=pin&&bsOf(pin),L=R.filter(o=>o!==pin).map(o=>({o,v:bsOf(o)})).sort((a,b)=>c==='n'?-d*name(b.o).localeCompare(name(a.o)):d*(a.v[c]-b.v[c])||name(a.o).localeCompare(name(b.o)));
+  const row=({o,v},p)=>`<tr${p?' class="pin"':''}><th scope="row"><span><button class="pn1" data-pn="${esc(o.id)}" aria-pressed="${!!p}" aria-label="${p?'Stop comparing with':'Compare with'} ${esc(name(o))}">${disc(o)}</button><button class="nm1" data-id="${esc(o.id)}">${esc(name(o))}</button></span></th>${STC.map(([k])=>{const q=pv&&!p?v[k]-pv[k]:0;return`<td class="${k===c?'on':''}">${v[k]}${pv&&!p?`<small class="${q>0?'dhi':q<0?'dlo':''}">${q>0?'+':q<0?'−':'='}${q?Math.abs(q):''}</small>`:''}</td>`}).join('')}</tr>`;
+  const at=pin?L.filter(x=>d<0?x.v[c]>pv[c]:x.v[c]<pv[c]).length+1:0,lab=STC.find(q=>q[0]===c)?.[1];
+  const old=el.querySelector('.stw'),x=old?.scrollLeft||0;
+  el.innerHTML=`<div class="sth"><p class="hint">${pin?`${esc(name(pin))} is pinned, so + and − show how the others compare. ${lab&&R.length?`By ${esc(lab)}, it's number ${at} of ${L.length+1}${d<0?'':', counting from the lowest'}.`:''}</p><button class="lnk" data-pn="${esc(pin.id)}">Unpin</button>`:'Tap a picture to pin that Pokémon and compare the rest with it. Tap a name to open it, or a heading to sort.</p>'}</div><div class="stw" tabindex="0" role="region" aria-label="Base stats"><table><thead><tr><th scope="col" aria-sort="${c==='n'?d<0?'descending':'ascending':'none'}"><button data-so="n">Name</button></th>${STC.map(([k,n])=>`<th scope="col" aria-sort="${k===c?d<0?'descending':'ascending':'none'}"><button data-so="${k}">${n}${k===c?d<0?'\u00a0↓':'\u00a0↑':''}</button></th>`).join('')}</tr></thead><tbody>${pin?row({o:pin,v:pv},1):''}${L.map(q=>row(q)).join('')}</tbody></table></div><p class="hint">Base stats, before Stat Points, natures, items and abilities. Bulk is HP times Defense or Sp. Def, divided by 100. Use it only to compare.</p>`;
+  el.querySelector('.stw').scrollLeft=x}
 function list(){
+  const lm=S.lm||[],LX=dex&&lmOf(),mvn=id=>LX?dex.moves.get(id).name||id:id,tq=S.q.trim().toLowerCase(),sg=LX&&tq.length>2?LX.filter(x=>x.l.includes(tq)&&!lm.includes(x.id)&&lmOf(x.id).size).sort((a,b)=>b.l.startsWith(tq)-a.l.startsWith(tq)).slice(0,5):[],TP=S.topo&&meta?new Set([...meta.base.map(q=>q[0]),...meta.mega]):null,also=o=>lm.every(v=>!LX||lmOf(v).has(o.id))&&(!TP||TP.has(o.sid));
+  $('fmv').hidden=!lm.length&&!sg.length;$('fmv').innerHTML=lm.map(v=>`<button data-lx="${esc(v)}" aria-pressed="true" aria-label="Stop filtering by ${esc(mvn(v))}">Learns ${esc(mvn(v))} ✕</button>`).join('')+sg.map(x=>`<button data-la="${esc(x.id)}">Learns ${esc(x.n)}</button>`).join('');
   const w=S.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const r=D.filter(o=>(S.kind==='all'||(S.kind==='new'?o.added===newest:o.mega===(S.kind==='mega')))&&S.types.every(t=>o.types.includes(t))&&w.every(x=>o.hay.includes(x)));
-  $('list').innerHTML=r.map(o=>{const k=slotOf(o),me=k>=0&&S.team[k].id===o.id;return`<li><button data-id="${esc(o.id)}">${disc(o)}<span class="tx"><span class="nm">${esc(name(o))}</span><span>${pills(o)}</span><small>${esc(o.abilities.join(', '))}</small></span>${me?'<span class="in">On team</span>':''}</button></li>`}).join('');
-  const yb=blds().filter(({set,name:n})=>{const o=by[set.id];return(S.kind==='all'||(S.kind==='new'?o.added===newest:o.mega===(S.kind==='mega')))&&S.types.every(t=>o.types.includes(t))&&w.every(x=>`${o.hay} ${n.toLowerCase()}`.includes(x))}),cap=w.length||S.types.length?12:3;
-  $('yb').hidden=!yb.length;$('yb').innerHTML=yb.length?`<h2>Your builds</h2>${yb.slice(0,cap).map(b=>bldRow(b,`data-b="${b.id}"`)).join('')}${yb.length>cap?`<button class="more" data-b="">See all ${blds().length}</button>`:''}`:'';
-  $('c').textContent=r.length?`${r.length} ${r.length===1?'entry':'entries'}`:'No matches. Try fewer filters.';
-  $('clear').hidden=!(S.q||S.types.length||S.kind!=='all');
+  const r=D.filter(o=>(S.kind==='all'||(S.kind==='new'?o.added===newest:o.mega===(S.kind==='mega')))&&S.types.every(t=>o.types.includes(t))&&w.every(x=>o.hay.includes(x))&&also(o)),stv=!!S.stb;
+  $('list').hidden=stv;$('stt').hidden=!stv;if(stv){statTb(r);$('list').innerHTML=''}else $('list').innerHTML=r.map(o=>{const k=slotOf(o),me=k>=0&&S.team[k].id===o.id;return`<li><button data-id="${esc(o.id)}">${disc(o)}<span class="tx"><span class="nm">${esc(name(o))}</span><span>${pills(o)}</span><small>${esc(o.abilities.join(', '))}</small></span>${me?'<span class="in">On team</span>':''}</button></li>`}).join('');
+  const yb=blds().filter(({set,name:n})=>{const o=by[set.id];return(S.kind==='all'||(S.kind==='new'?o.added===newest:o.mega===(S.kind==='mega')))&&S.types.every(t=>o.types.includes(t))&&w.every(x=>`${o.hay} ${n.toLowerCase()}`.includes(x))&&also(o)}),cap=w.length||S.types.length?12:3;
+  $('yb').hidden=!yb.length||stv;$('yb').innerHTML=yb.length?`<h2>Your builds</h2>${yb.slice(0,cap).map(b=>bldRow(b,`data-b="${b.id}"`)).join('')}${yb.length>cap?`<button class="more" data-b="">See all ${blds().length}</button>`:''}`:'';
+  $('c').textContent=r.length?`${r.length} ${r.length===1?'entry':'entries'}`:sg.length?'No Pokémon by that name. Tap a move above to see who learns it.':'No matches. Try fewer filters.';
+  document.querySelectorAll('#fsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv==='top'?!!S.topo:(b.dataset.sv==='stats')===stv));
+  $('clear').hidden=!(S.q||S.types.length||S.kind!=='all'||lm.length||S.topo);
   document.querySelectorAll('#kind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.kind));
   $('types').classList.toggle('on',S.types.length>0);
   document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',S.types.includes(b.dataset.t)));
@@ -1946,7 +1969,10 @@ $('yb').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.b?useBuild
 $('q').oninput=e=>{S.q=e.target.value;list();save()};
 $('kind').onclick=e=>{const k=e.target.dataset.k;if(k){S.kind=k;list();save()}};
 $('types').onclick=e=>{const t=e.target.dataset.t;if(!t)return;S.types=S.types.includes(t)?S.types.filter(x=>x!==t):[...S.types,t].slice(-2);list();save()};
-$('clear').onclick=()=>{S.q=$('q').value='';S.types=[];S.kind='all';list();save()};
+$('clear').onclick=()=>{noFilt();list();save()};
+$('fmv').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.lx)S.lm=(S.lm||[]).filter(v=>v!==d.lx);else{S.lm=[...(S.lm||[]),d.la].slice(-4);S.q=$('q').value='';$('q').blur()}list();save()};
+$('fsw').onclick=e=>{const v=e.target.closest('button')?.dataset.sv;if(!v)return;if(v==='top')S.topo=!S.topo;else S.stb=v==='stats';list();save()};
+$('stt').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.id){const k=slotOf(by[d.id]);open(k>=0?S.team[k]:{id:d.id,...usual(by[d.id])});return}if(d.so){const[c,z]=S.sso||['atk',-1];S.sso=[d.so,d.so===c?-z:d.so==='n'?1:-1]}else if(d.pn)S.pin=S.pin===d.pn?null:d.pn;list();save();if(d.pn&&S.pin)$('stt').querySelector('.stw').scrollTop=0;else if(d.so)$('stt').querySelector(`[data-so="${d.so}"]`)?.focus({preventScroll:true})};
 $('dlg').oninput=e=>{const t=e.target;if(t.id==='pq')plist();else if(t.type==='range')setSP(t.dataset.s,+t.value);else if(t.id==='nat'){cur.nature=t.value;paint();commit()}};
 $('dlg').oncancel=e=>{if(pick){e.preventDefault();pick=null;sheet()}};
 $('dlg').onclick=e=>{
@@ -1967,7 +1993,7 @@ $('dlg').onclick=e=>{
   else if(d.x==='zero'){ST.forEach(([k])=>cur.sp[k]=0);paint();commit()}
   else if(d.x==='retry')loadDex();
   else if(d.x==='plan'){planOpen.add(cur.id);$('dlg').close();S.view='plan';S.pv='mons';views();save();document.querySelector(`.pc[data-id="${cur.id}"]`)?.scrollIntoView()}
-  else if(d.x==='ok'){const at=S.team.indexOf(null);S.team[at]=structuredClone(cur);S.sl=S.team.includes(null)?S.team.indexOf(null):at;S.q=$('q').value='';S.types=[];S.kind='all';all();$('dlg').close()}
+  else if(d.x==='ok'){const at=S.team.indexOf(null);S.team[at]=structuredClone(cur);S.sl=S.team.includes(null)?S.team.indexOf(null):at;noFilt();all();$('dlg').close()}
   else if(d.x==='rm'){dropMon(slotOf(by[cur.id]));$('dlg').close()}
   else if(d.x==='close')$('dlg').close();
 };
