@@ -205,11 +205,14 @@ function chance(m,a,d,f){let p=m.acc;if(p===true||p===undefined||a.ab==='No Guar
   p=p/100*(a.ab==='Compound Eyes'?1.3:a.ab==='Victory Star'?1.1:a.ab==='Hustle'&&m.phys?.8:1)*(d.ab==='Sand Veil'&&f.wx==='sand'||d.ab==='Snow Cloak'&&f.wx==='snow'?.8:1)*(d.item==='Bright Powder'?.9:1)*(f.grav?5/3:1);
   const n=Math.max(-6,Math.min(6,f.acc-f.eva));p*=n>=0?(3+n)/3:3/(3-n);return p>=1?null:{p0:p,p1:Math.min(1,p*1.1)}}
 // How much each extra is worth next to losing a move, from which side won 3,654 ladder games when they landed more or less often than they should (December 2026).
-const WORTH={crit:.4,st:.5,stat:.2};
+// prot: Protect used again right after it worked, with an attack coming. 544 of those swung games about 80% as much as a hit or a miss did (January 2027).
+const WORTH={crit:.4,st:.5,stat:.2,prot:.8};
+// Share one counter: each success in a row makes the next a third as likely. On ladder games a second worked 197 times in 578 and a third 6 in 52.
+const STALL=/^(protect|detect|spikyshield|kingsshield|banefulbunker|silktrap|burningbulwark|obstruct|endure)$/;
 // Abilities that go off 30% of the time. foe: it sits on the one being hit, and lands on the attacker. ct: only on contact.
 // Checked on ladder games (December 2026): Flame Body went off 34 times in 123, Cursed Body 12 in 40.
 export const MAYBE={'Flame Body':{st:'brn',foe:1,ct:1},Static:{st:'par',foe:1,ct:1},'Poison Point':{st:'psn',foe:1,ct:1},'Effect Spore':{any:1,foe:1,ct:1},'Cursed Body':{dis:1,foe:1},'Poison Touch':{st:'psn',ct:1},'Toxic Chain':{st:'tox'}};
-export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},stat={p1:{n:0,x:0},p2:{n:0,x:0}},ex=[],rolls={};let wx='',ter='',grav=false,turn=-1,acted=new Set,pend={};
+export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.sides[k],crit={p1:{n:0,x:0},p2:{n:0,x:0}},fx={p1:{n:0,x:0},p2:{n:0,x:0}},stat={p1:{n:0,x:0},p2:{n:0,x:0}},prot={p1:{n:0,x:0},p2:{n:0,x:0}},ex=[],rolls={};let wx='',ter='',grav=false,turn=-1,acted=new Set,pend={};
   const q=e=>Q[e.s][e.i]??={st:'',miss:0,rest:false,acc:0,eva:0,inv:false,conf:false,mega:side(e.s).special.find(z=>z.i===e.i&&z.kind==='mega'&&!z.t)?.to||''},key=e=>e.s+e.i,kn=e=>env.known(e.s,side(e.s).mons[e.i],q(e).mega);
   const add=(e,kind,p,ok,m='')=>X.push({s:e.s,i:e.i,t:e.t,kind,p,ok,w:1,m});
   const next=(k,e)=>{for(let j=k+1;j<E.length&&E[j].t===e.t;j++)if(key(E[j])===key(e)&&['move','cant','chip'].includes(E[j].k))return E[j];return null};
@@ -217,7 +220,7 @@ export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.s
     // A flinch chance is settled when its target gets to its action
     if((e.k==='move'&&!e.copied||e.k==='cant')&&!acted.has(key(e))&&pend[key(e)]){const c=pend[key(e)];if(!c.sure&&(e.k==='move'||e.why==='flinch'||e.why==='par'))add(e,'flinch',1-c.c,e.why!=='flinch',c.m)}
     if(z?.conf&&['move','cant','chip'].includes(e.k)){z.conf=false;add(e,'conf',2/3,!(e.k==='chip'&&e.by==='confusion'))}
-    if(e.k==='start'&&z&&e.v==='Disable')z.dis=e.t+4;if(e.k==='switch'){z.dis=0;z.acc=z.eva=0;z.inv=z.conf=z.cf=false}
+    if(e.k==='start'&&z&&e.v==='Disable')z.dis=e.t+4;if(e.k==='switch'){z.gd=null;z.dis=0;z.acc=z.eva=0;z.inv=z.conf=z.cf=false}
     else if(e.k==='special'){if(e.kind==='mega')z.mega=e.to}
     else if(e.k==='field'){if(e.what==='wx')wx=e.on?e.v:'';else if(e.what==='ter')ter=e.on?e.v:'';else if(e.what==='gravity')grav=e.on}
     else if(e.k==='boost'){if(e.stat==='accuracy')z.acc+=e.n;else if(e.stat==='evasion')z.eva+=e.n}
@@ -227,6 +230,8 @@ export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.s
       if(own&&e.v==='slp'&&z.st==='slp'&&!z.rest&&z.miss===1)add(e,'slp',1/3,true);if(own&&e.v==='frz'&&z.st==='frz'&&z.miss<2&&!(n.k==='move'&&env.mv(n.m).thaw))add(e,'frz',1/4,true);z.st=''}
     else if(e.k==='cant'){if(e.why==='par')add(e,'par',7/8,false);else if(e.why==='slp'){if(!z.rest&&z.miss===1)add(e,'slp',1/3,false);z.miss++}else if(e.why==='frz'){if(z.miss<2)add(e,'frz',1/4,false);z.miss++}acted.add(key(e))}
     else if(e.k==='move'&&!e.copied){if(z.st==='par')add(e,'par',7/8,true);const m={...env.mv(e.m),id:e.m},a=kn(e),T=e.hits.filter(h=>key(h)!==key(e)&&(!h.res||h.res==='missed'));z.inv=false;
+      // Only when something was aimed at it afterwards: otherwise it didn't matter, or it moved last and had to fail
+      if(STALL.test(e.m)){const n=z.gd?.t===e.t-1?z.gd.n:0,ok=!e.fail;if(n&&E.slice(k+1).some(x=>x.t===e.t&&x.k==='move'&&x.s!==e.s&&x.hits?.some(h=>key(h)===key(e)))){const p=3**-n;prot[e.s].x+=p;if(ok)prot[e.s].n++;ex.push({s:e.s,i:e.i,t:e.t,kind:'prot',p,ok,got:ok?1:0,w:WORTH.prot,m:e.name,n,d:WORTH.prot*((ok?1:0)-p)*(e.s===my?1:-1)})}z.gd=ok?{t:e.t,n:n+1}:null}else z.gd=null;
       const plus=(kind,r,ok,h,more)=>{const w=kind==='crit'?crit:kind==='stat'?stat:fx;w[e.s].x+=r;if(ok)w[e.s].n++;ex.push({s:e.s,i:e.i,t:e.t,kind,p:r,ok,got:ok?1:0,w:WORTH[kind],m:e.name,to:h,...more,d:WORTH[kind]*((ok?1:0)-r)*(e.s===my?1:-1)})};
       const soon=f=>{for(let j=k+1;j<E.length&&!['move','switch','cant'].includes(E[j].k);j++)if(f(E[j]))return E[j];return null},moved=(s,i,b)=>soon(x=>x.k==='boost'&&x.s===s&&x.i===i&&b[x.stat]);
       T.forEach(h=>{const hz=q(h),d=kn(h),ok=!h.res,c=hz.inv?null:chance(m,a,d,{wx,grav,acc:z.acc,eva:hz.eva});
@@ -251,7 +256,7 @@ export function luck(g,my,env){const E=g.events,X=[],Q={p1:{},p2:{}},side=k=>g.s
   const mean=(p,n)=>{let e=0;for(let j=1;j<=n;j++)e+=p**j;return e/n};
   for(const x of X){if(x.kind==='acc'){const f=v=>x.multi?mean(v,x.multi):v;x.odds=x.v===undefined?x.p:x.v*x.c.p1+(1-x.v)*x.c.p0;x.p=x.v===undefined?f(x.p):x.v*f(x.c.p1)+(1-x.v)*f(x.c.p0);x.got=x.multi?x.n/x.multi:x.ok?1:0}else x.got=x.ok?1:0;x.d=x.w*(x.got-x.p)*(x.s===my?1:-1)}
   const base=X.reduce((a,x)=>a+x.d,0),net=base+ex.reduce((a,x)=>a+x.d,0),sd=Math.sqrt([...X,...ex].reduce((a,x)=>a+x.w*x.w*x.p*(1-x.p),0));
-  return{net,base,sd,list:X,ex,all:[...X,...ex],crit,fx,stat,lens}}
+  return{prot,net,base,sd,list:X,ex,all:[...X,...ex],crit,fx,stat,lens}}
 // Adds up a list of games. Each is {g, my, early, goals:[{key, name, st}]}. An early forfeit only counts for who was brought and the result; the caller decides which games belong together.
 export function patterns(list){
   const rec=()=>({n:0,w:0,l:0}),add=(r,res)=>{r.n++;if(res)r[res]++;return r},get=(m,k,f)=>m[k]??=f(),foes={},leads={},fours={},mine={},special={},goals={},all=rec(),fresh=m=>({no:m.no,species:m.species,brought:rec(),of:0,led:0,kos:0,lost:0,moves:{},dealt:0,taken:0,dk:0,tk:0,kn:0,mk:0});let sets=new Set;
